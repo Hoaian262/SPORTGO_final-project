@@ -12,10 +12,11 @@
     <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
     <link rel="stylesheet" href="CSS/style.css">
+    <link rel="stylesheet" href="CSS/hero-motion.css">
 </head>
 <body>
 
-    <header class="site-header">
+    <header class="site-header" data-hero-3d>
         <div class="header-container">
             <a href="index.html" class="header-logo">
                 <img src="images/logo-light.png" alt="SportGo">
@@ -39,6 +40,10 @@
         <div class="hero-content">
             <h1>FIND YOUR COURT</h1>
             <p>Kết nối đam mê thể thao. Tìm kiếm và đặt sân dễ dàng cùng SportGo.</p>
+            <div class="hero-cta">
+                <a href="courts.html" class="hero-btn hero-btn--primary">Đặt sân ngay</a>
+                <a href="#home-stats" class="hero-btn">Khám phá thêm</a>
+            </div>
         </div>
     </header>
 
@@ -63,6 +68,13 @@
                     Tìm kiếm
                 </button>
             </form>
+        </section>
+
+        <section class="home-stats home-container" id="home-stats" aria-label="Số liệu SportGo">
+            <div class="home-stat"><strong data-count="courts">20</strong><span>Địa điểm thể thao</span></div>
+            <div class="home-stat"><strong data-count="sports">5</strong><span>Môn thể thao</span></div>
+            <div class="home-stat"><strong data-count>8</strong><span>Khu vực trong bộ lọc</span></div>
+            <div class="home-stat"><strong data-count>24</strong><span>Giờ đặt sân trực tuyến (24/7)</span></div>
         </section>
 
         <!-- 2. DANH MỤC MÔN THỂ THAO -->
@@ -351,5 +363,7 @@
     <script src="JS/courts-page.js"></script>
     <script src="JS/court-filter.js"></script>
     <script src="JS/court-search.js"></script>
+    <script src="JS/motion.js"></script>
+    <script type="module" src="JS/hero-3d.js"></script>
 </body>
 </html>
