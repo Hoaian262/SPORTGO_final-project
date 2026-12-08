@@ -29,7 +29,7 @@ Phạm vi đồ án hiện tại tập trung phát triển phần mềm dành ch
 - Lê Hoài An – Business Analyst.
 - Nguyễn Lê Vân Khánh – UI/UX Designer.
 - Nguyễn Đặng Ngọc Minh – Front-end (User).
-- Lê Diễm Quỳnh – Front-end (Admin), theo phân công ban đầu; cần xác nhận lại phạm vi triển khai.
+- Lê Diễm Quỳnh – Front-end (Admin).
 - Ngô Quốc Hùng – Back-end (1).
 - Ngô Khánh Linh – Back-end (2).
 - Trần Nữ Huyền My – QA.
