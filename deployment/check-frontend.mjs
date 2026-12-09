@@ -1,0 +1,51 @@
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { readFileSync, readdirSync } from 'node:fs';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const dist = fileURLToPath(new URL('../SportGo_project/Front-end/dist/', import.meta.url));
+const site = 'https://frontend-check.invalid';
+const api = new URL(process.env.SPORTGO_API_URL).origin;
+const pages = [
+    'index.html', 'about.html', 'booking-history.html', 'change-password.html',
+    'checkout.html', 'contact.html', 'courts-details.html', 'courts.html',
+    'payment-result.html', 'profile.html', 'host/index.html', 'admin/index.html'
+];
+
+function checkTarget(value, from) {
+    if (!value || value.startsWith('#')) return;
+    const url = new URL(value, `${site}/${from}`);
+    if (url.origin !== site) return;
+    const parts = decodeURIComponent(url.pathname).split('/').filter(Boolean);
+    if (url.pathname.endsWith('/')) parts.push('index.html');
+    let directory = dist;
+    for (const part of parts) {
+        assert.ok(readdirSync(directory).includes(part), `${from}: target missing or wrong case: ${value}`);
+        directory = join(directory, part);
+    }
+}
+
+for (const page of pages) {
+    checkTarget('/' + page, 'index.html');
+    const html = readFileSync(join(dist, page), 'utf8');
+    assert.ok(html.includes(`<meta name="sportgo-api-url" content="${api}">`), `${page}: API origin missing`);
+    for (const [, target] of html.matchAll(/\b(?:href|src)=["']([^"']+)["']/gi)) checkTarget(target, page);
+}
+
+for (const file of readdirSync(join(dist, 'CSS'))) {
+    const from = 'CSS/' + file;
+    const css = readFileSync(join(dist, from), 'utf8');
+    for (const [, doubleQuoted, singleQuoted, bare] of css.matchAll(/url\(\s*(?:"([^"]+)"|'([^']+)'|([^\s)]+))\s*\)/gi)) {
+        checkTarget(doubleQuoted ?? singleQuoted ?? bare, from);
+    }
+}
+
+for (const file of readdirSync(join(dist, 'JS'))) {
+    const from = 'JS/' + file;
+    execFileSync(process.execPath, ['--check', join(dist, from)], { stdio: 'inherit' });
+    const js = readFileSync(join(dist, from), 'utf8');
+    for (const [, target] of js.matchAll(/\bfrom\s*["'](\.\.?\/[^"']+)["']/g)) checkTarget(target, from);
+}
+
+console.log(`${pages.length} pages, production API origin, static links and JavaScript checked.`);

@@ -1,0 +1,21 @@
+services:
+  - type: web
+    name: sportgo-api
+    runtime: docker
+    plan: free
+    region: singapore
+    branch: main
+    rootDir: SportGo_project/Back-end
+    dockerfilePath: ./SportGo.Api/Dockerfile
+    dockerContext: .
+    healthCheckPath: /api/health
+    autoDeployTrigger: "off"
+    envVars:
+      - key: ConnectionStrings__DefaultConnection
+        sync: false
+      - key: Supabase__Url
+        sync: false
+      - key: Supabase__PublishableKey
+        sync: false
+      - key: Cors__AllowedOrigins__0
+        value: https://sportgo-five.vercel.app

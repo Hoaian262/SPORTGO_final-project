@@ -1,0 +1,49 @@
+import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const root = realpathSync(dirname(fileURLToPath(import.meta.url)));
+const output = join(root, 'dist');
+const apiUrl = URL.parse(process.env.SPORTGO_API_URL?.trim() ?? '');
+if (!apiUrl || apiUrl.protocol !== 'https:' || apiUrl.username || apiUrl.password ||
+    apiUrl.pathname !== '/' || apiUrl.search || apiUrl.hash) {
+    throw new Error('Set SPORTGO_API_URL to the HTTPS origin of the Render service, without /api.');
+}
+
+if (existsSync(output)) {
+    if (realpathSync(output) !== output) throw new Error('dist must be a directory inside the frontend.');
+    rmSync(output, { recursive: true });
+}
+mkdirSync(output);
+
+const assets = {
+    CSS: /\.css$/i,
+    JS: /\.js$/i,
+    images: /\.(?:avif|gif|ico|jpe?g|png|svg|webp)$/i
+};
+for (const [directory, allowed] of Object.entries(assets)) {
+    const source = join(root, directory);
+    const target = join(output, directory);
+    mkdirSync(target);
+    for (const entry of readdirSync(source, { withFileTypes: true })) {
+        if (entry.isFile() && allowed.test(entry.name)) {
+            cpSync(join(source, entry.name), join(target, entry.name));
+        }
+    }
+}
+
+for (const directory of ['', 'host', 'admin']) {
+    const source = join(root, directory);
+    const destination = join(output, directory);
+    mkdirSync(destination, { recursive: true });
+    for (const entry of readdirSync(source, { withFileTypes: true })) {
+        if (!entry.isFile() || !entry.name.endsWith('.html')) continue;
+        const html = readFileSync(join(source, entry.name), 'utf8');
+        const meta = `<meta name="sportgo-api-url" content="${apiUrl.origin}">`;
+        const page = html.replace('</head>', `    ${meta}\n</head>`);
+        if (page === html) throw new Error(`Missing closing head in ${join(directory, entry.name)}`);
+        writeFileSync(join(destination, entry.name), page);
+    }
+}
+
+console.log('SportGo static site built in dist/');

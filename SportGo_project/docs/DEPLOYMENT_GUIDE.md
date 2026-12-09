@@ -1,5 +1,24 @@
 # Chạy và triển khai SportGo
 
+Để nhập cấu hình Production từng bước, xem [bộ tài liệu triển khai](../../deployment/DEPLOYMENT_GUIDE.md).
+
+```text
+SPORTGO_final-project/
+├── render.yaml
+└── SportGo_project/
+    ├── Front-end/                 # Vercel
+    │   ├── *.html, host/, admin/
+    │   ├── CSS/, JS/, images/
+    │   ├── build.mjs
+    │   └── vercel.json
+    └── Back-end/                  # Render
+        ├── SportGo.Api/
+        │   ├── Controllers/, Services/, Repositories/
+        │   ├── Program.cs
+        │   └── Dockerfile
+        └── certs/prod-ca-2021.crt
+```
+
 ## Local
 
 1. Sử dụng .NET SDK 10. Tại `SportGo_project/Back-end`, cấu hình `.env` dựa trên `.env.example`. Giữ giá trị tuyệt mật trong máy.
@@ -50,7 +69,12 @@ Gói Free phù hợp cho demo. Render ghi nhận thời gian chờ khởi độn
 
 ## Vercel
 
-Chọn Root Directory `SportGo_project/Front-end` và preset Other cho website tĩnh. Frontend gọi đường dẫn tương đối `/api/` ngoài môi trường local. Cấu hình external rewrite từ `/api/:path*` sang `https://<api-host>/api/:path*` sau khi có URL Render. Cấu hình CORS cho origin Vercel nếu dùng API URL trực tiếp. [Vercel rewrites](https://vercel.com/docs/rewrites)
+Chọn Root Directory `SportGo_project/Front-end`, preset **Other** và Node.js 22.x trở lên cho bước build. File `vercel.json` đặt Build Command là `node build.mjs` và Output Directory là `dist`. Thêm biến `SPORTGO_API_URL` với giá trị là origin HTTPS Render, ví dụ `https://sportgo-api.onrender.com` nếu đó là URL thực tế. Giá trị không có hậu tố `/api`. Script đưa origin công khai này vào các trang tĩnh khi build. [Vercel project configuration](https://vercel.com/docs/project-configuration/vercel-json)
+
+1. Deploy Render trước và lấy URL thật từ Dashboard. Có thể dùng cấu hình thủ công ở trên hoặc import Blueprint `render.yaml` nếu chưa tạo Web Service. Nếu service đã có, dùng cấu hình thủ công để tránh tạo thêm service.
+2. Deploy Vercel với `SPORTGO_API_URL`.
+3. Trên Render, đặt `Cors__AllowedOrigins__0` thành origin HTTPS chính xác của Vercel, không kèm đường dẫn hoặc dấu slash cuối, rồi áp dụng lại deployment. Với domain phụ, dùng index tiếp theo.
+4. Mở trang chủ, `/profile.html`, `/host/` và `/admin/` trên Vercel để kiểm tra. Chỉ nhập DB credentials và secret thanh toán ở Render.
 
 ## Xác minh sau triển khai
 
