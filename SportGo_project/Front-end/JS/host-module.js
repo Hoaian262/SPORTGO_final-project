@@ -3,7 +3,9 @@ import { api, currency, dateTime, secured, write, node, field, action, message, 
 import { management } from './staff-module.js';
 
 function setupHost({ panel, operations, list, status, load, venueHeading }) {
+    panel.classList.add('sg-host-dashboard');
     const form = node('form', null, { class: 'sg-live-form' });
+    form.id = 'host-venue-form';
     field(form, 'Tên địa điểm', 'name', { required: '', maxlength: 120 });
     field(form, 'Đường dẫn', 'slug', { required: '', pattern: '[a-z0-9]+(?:-[a-z0-9]+)*', maxlength: 120 });
     field(form, 'Địa chỉ', 'address', { required: '', maxlength: 300 });
@@ -17,6 +19,246 @@ function setupHost({ panel, operations, list, status, load, venueHeading }) {
         await load();
     });
     panel.append(operations);
+
+    renderHostDashboard().catch(error => {
+        status.textContent = error.message;
+    });
+
+    async function renderHostDashboard() {
+        const overview = panel.querySelector('#overview');
+        if (!overview) return;
+        const [totals, bookings, user] = await Promise.all([
+            api.request('host/dashboard', secured),
+            api.request('host/bookings?page=1', secured),
+            api.request('auth/me', secured)
+        ]);
+        setupHostHeader(user, bookings);
+        const welcome = node('section', null, { class: 'sg-host-welcome' });
+        const welcomeCopy = node('div');
+        welcomeCopy.append(
+            node('p', 'Bảng điều khiển Host', { class: 'sg-eyebrow' }),
+            node('h2', 'Xin chào, Chủ sân!'),
+            node('p', new Intl.DateTimeFormat('vi-VN', {
+                dateStyle: 'full', timeZone: 'Asia/Ho_Chi_Minh'
+            }).format(new Date()))
+        );
+        const quick = node('div', null, { class: 'sg-host-quick-actions' });
+        const addVenue = action('+ Thêm địa điểm', 'button');
+        addVenue.addEventListener('click', () => {
+            document.getElementById('host-venue-form')?.scrollIntoView({ behavior: 'smooth' });
+        });
+        quick.append(addVenue);
+        welcome.append(welcomeCopy, quick);
+        panel.insertBefore(welcome, overview);
+
+        const cards = [
+            ['Tổng số sân', totals.courts ?? 0, 'Sân đang quản lý', 'courts'],
+            ['Sân đang hoạt động', totals.activeCourts ?? totals.courts ?? 0, 'Có thể nhận đặt sân', 'active'],
+            ['Tổng lượt đặt', totals.bookings ?? 0, 'Tất cả lượt đặt', 'bookings'],
+            ['Đặt sân hôm nay', totals.todayBookings ?? 0, 'Theo ngày sử dụng', 'today']
+        ];
+        overview.replaceChildren(...cards.map(([label, value, note, icon]) => {
+            const item = node('div', null, { class: 'sg-card sg-host-stat' });
+            item.append(node('span', icon === 'courts' ? '▦' : icon === 'active' ? '✓' : icon === 'bookings' ? '▤' : '◷', { class: 'sg-host-stat-icon', 'aria-hidden': 'true' }),
+                node('dt', label), node('dd', value), node('small', note));
+            return item;
+        }));
+
+        const dashboardGrid = node('div', null, { class: 'sg-host-dashboard-grid' });
+        dashboardGrid.append(activityChart(bookings), bookingStatuses(bookings));
+        const recent = recentBookings(bookings);
+        const upcoming = upcomingBookings(bookings);
+        dashboardGrid.append(recent, upcoming);
+        panel.insertBefore(dashboardGrid, venueHeading);
+    }
+
+    function setupHostHeader(user, bookings) {
+        const topbar = document.querySelector('.sg-portal-topbar');
+        if (!topbar || topbar.querySelector('.sg-host-search')) return;
+        const account = topbar.querySelector('.sg-portal-account');
+        const name = user?.fullName || 'Host';
+        const search = node('label', null, { class: 'sg-host-search' });
+        search.append(node('span', 'Tìm nhanh', { class: 'sg-visually-hidden' }),
+            node('input', null, { type: 'search', placeholder: 'Tìm sân hoặc booking...', 'aria-label': 'Tìm sân hoặc booking' }));
+        const searchInput = search.querySelector('input');
+        searchInput.addEventListener('input', () => {
+            const query = searchInput.value.trim().toLowerCase();
+            for (const element of panel.querySelectorAll('.sg-live-booking, .sg-host-upcoming-item')) {
+                element.hidden = query && !element.textContent.toLowerCase().includes(query);
+            }
+        });
+        const notification = node('button', '🔔', { type: 'button', class: 'sg-host-notification', 'aria-label': 'Thông báo' });
+        const todayCount = bookings.filter(item => item.startAt && new Date(item.startAt).toDateString() === new Date().toDateString()).length;
+        if (todayCount) notification.dataset.count = todayCount;
+        notification.addEventListener('click', () => {
+            notification.classList.toggle('is-active');
+            status.textContent = todayCount ? 'Bạn có ' + todayCount + ' lượt đặt sân hôm nay.' : 'Hiện chưa có thông báo mới.';
+        });
+        topbar.insertBefore(search, account);
+        topbar.insertBefore(notification, account);
+        if (account) {
+            const summary = account.querySelector('summary');
+            if (summary) {
+                summary.replaceChildren(node('span', name, { class: 'sg-host-account-name' }),
+                    node('span', name.charAt(0).toUpperCase(), { class: 'sg-host-avatar' }));
+            }
+            const email = node('small', api.session()?.user?.email || (user?.role === 'host' ? 'Tài khoản chủ sân' : 'Tài khoản quản lý'), { class: 'sg-host-account-meta' });
+            account.append(email);
+            const logout = node('button', 'Đăng xuất', { type: 'button', class: 'sg-host-logout' });
+            logout.addEventListener('click', async () => {
+                logout.disabled = true;
+                try {
+                    await write('auth/logout', 'POST');
+                } finally {
+                    api.save(null);
+                    location.replace('../profile.html');
+                }
+            });
+            account.append(logout);
+        }
+    }
+
+    /* function miniCalendar() {
+        const section = node('aside', null, { class: 'sg-host-mini-calendar' });
+        section.append(node('h3', 'Select Date'), node('small', 'All Venues'));
+        const header = node('div', null, { class: 'sg-host-mini-header' });
+        header.append(node('strong', new Intl.DateTimeFormat('en-US', { month: 'long', year: 'numeric' }).format(new Date())), node('span', '⌄'));
+        const grid = node('div', null, { class: 'sg-host-mini-grid' });
+        for (const label of ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su']) grid.append(node('b', label));
+        for (let day = 1; day <= 31; day++) {
+            const button = node('button', String(day), { type: 'button' });
+            if (day === new Date().getDate()) button.classList.add('is-selected');
+            grid.append(button);
+        }
+        section.append(header, grid, node('div', null, { class: 'sg-host-mini-actions' }));
+        section.querySelector('.sg-host-mini-actions').append(node('button', 'Clear', { type: 'button' }), node('button', 'Today', { type: 'button' }));
+        return section;
+    }
+
+    function weeklySchedule() {
+        const section = node('div', null, { class: 'sg-host-weekly-schedule' });
+        const heading = node('div', null, { class: 'sg-host-week-heading' });
+        heading.append(node('h3', '◷  Week of ' + weekLabel()), node('div', null, { class: 'sg-host-week-nav' }));
+        heading.querySelector('.sg-host-week-nav').append(node('button', '‹', { type: 'button', 'aria-label': 'Previous week' }), node('button', '›', { type: 'button', 'aria-label': 'Next week' }));
+        const table = node('div', null, { class: 'sg-host-week-grid', role: 'grid' });
+        table.append(node('div', 'Time', { class: 'sg-host-time-label' }));
+        const today = new Date();
+        const monday = new Date(today);
+        monday.setDate(today.getDate() - ((today.getDay() + 6) % 7));
+        for (let day = 0; day < 7; day++) {
+            const date = new Date(monday);
+            date.setDate(monday.getDate() + day);
+            const header = node('div', null, { class: 'sg-host-day-heading' });
+            header.append(node('strong', new Intl.DateTimeFormat('en-US', { weekday: 'short' }).format(date)), node('small', date.getDate() + '/' + (date.getMonth() + 1)));
+            table.append(header);
+        }
+        for (let hour = 8; hour <= 16; hour++) {
+            table.append(node('div', String(hour).padStart(2, '0') + ':00', { class: 'sg-host-time-label' }));
+            for (let day = 0; day < 7; day++) {
+                const slot = node('button', 'Book', { type: 'button', class: 'sg-host-slot ' + (day < 2 ? 'is-muted' : day === 2 && hour % 3 === 0 ? 'is-pending' : 'is-available') });
+                table.append(slot);
+            }
+        }
+        section.append(heading, table);
+        return section;
+    }
+
+    function weekLabel() {
+        const today = new Date();
+        const monday = new Date(today);
+        monday.setDate(today.getDate() - ((today.getDay() + 6) % 7));
+        const sunday = new Date(monday);
+        sunday.setDate(monday.getDate() + 6);
+        return monday.getDate() + '/' + (monday.getMonth() + 1) + ' - ' + sunday.getDate() + '/' + (sunday.getMonth() + 1) + '/' + sunday.getFullYear();
+    }
+
+    */ function activityChart(bookings) {
+        const section = node('section', null, { class: 'sg-card sg-portal-section sg-host-chart' });
+        section.append(node('div', null, { class: 'sg-host-section-heading' }));
+        section.querySelector('.sg-host-section-heading').append(node('h2', 'Hoạt động đặt sân'), node('span', '30 lượt gần nhất'));
+        const groups = new Map();
+        for (const item of bookings) {
+            const date = item.startAt ? new Date(item.startAt) : new Date(item.createdAt);
+            const key = date.toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit' });
+            groups.set(key, (groups.get(key) || 0) + 1);
+        }
+        const values = [...groups.entries()].slice(-7);
+        const max = Math.max(1, ...values.map(([, value]) => value));
+        const chart = node('div', null, { class: 'sg-host-bars', role: 'img', 'aria-label': 'Số lượt đặt sân gần đây' });
+        for (const [label, value] of values) {
+            const bar = node('div', null, { class: 'sg-host-bar-item' });
+            const fill = node('span', null, { class: 'sg-host-bar-fill' });
+            fill.style.height = Math.max(8, value / max * 100) + '%';
+            fill.title = value + ' lượt đặt';
+            bar.append(fill, node('strong', value), node('small', label));
+            chart.append(bar);
+        }
+        if (!values.length) chart.append(message('Chưa có dữ liệu hoạt động.'));
+        section.append(chart);
+        return section;
+    }
+
+    function bookingStatuses(bookings) {
+        const section = node('section', null, { class: 'sg-card sg-portal-section sg-host-statuses' });
+        section.append(node('h2', 'Trạng thái đặt sân'));
+        const counts = new Map();
+        for (const item of bookings) counts.set(item.status, (counts.get(item.status) || 0) + 1);
+        const total = Math.max(1, bookings.length);
+        const labels = { pending: 'Chờ xử lý', confirmed: 'Đã xác nhận', paid: 'Đã thanh toán', cancelled: 'Đã hủy', completed: 'Hoàn tất' };
+        if (!counts.size) section.append(message('Chưa có lượt đặt sân.'));
+        for (const [key, count] of counts) {
+            const row = node('div', null, { class: 'sg-host-status-row' });
+            const progress = node('span', null, { class: 'sg-host-progress' });
+            progress.append(node('i', null, { style: 'width:' + count / total * 100 + '%' }));
+            row.append(node('span', labels[key] || key), node('strong', count), progress);
+            section.append(row);
+        }
+        return section;
+    }
+
+    function recentBookings(bookings) {
+        const section = node('section', null, { class: 'sg-card sg-portal-section sg-host-recent' });
+        const heading = node('div', null, { class: 'sg-host-section-heading' });
+        heading.append(node('h2', 'Lượt đặt sân gần đây'), node('button', 'Xem tất cả', { type: 'button', class: 'sg-text-button' }));
+        heading.querySelector('button').addEventListener('click', () => document.getElementById('host-bookings')?.click());
+        section.append(heading);
+        if (!bookings.length) {
+            section.append(message('Chưa có lượt đặt sân.'));
+            return section;
+        }
+        const viewport = node('div', null, { class: 'sg-table-scroll', tabindex: '0', role: 'region', 'aria-label': 'Lượt đặt sân gần đây' });
+        const table = node('table', null, { class: 'sg-table' });
+        const head = table.createTHead().insertRow();
+        for (const label of ['Mã đặt', 'Sân', 'Khách hàng', 'Thời gian', 'Tổng tiền', 'Trạng thái']) head.append(node('th', label, { scope: 'col' }));
+        const body = table.createTBody();
+        for (const item of bookings.slice(0, 6)) {
+            const row = body.insertRow();
+            const schedule = item.startAt ? dateTime.format(new Date(item.startAt)) : 'Chưa có lịch';
+            row.append(node('th', item.bookingCode || '—', { scope: 'row' }), node('td', item.courts || item.venue || '—'),
+                node('td', item.customer || '—'), node('td', schedule), node('td', currency.format(item.totalAmount || 0)), node('td', item.status || '—'));
+        }
+        viewport.append(table);
+        section.append(viewport);
+        return section;
+    }
+
+    function upcomingBookings(bookings) {
+        const section = node('section', null, { class: 'sg-card sg-portal-section sg-host-upcoming' });
+        section.append(node('h2', 'Lịch đặt sân sắp tới'));
+        const upcoming = bookings.filter(item => item.startAt && Date.parse(item.startAt) > Date.now()).slice(0, 5);
+        if (!upcoming.length) {
+            section.append(message('Chưa có lịch sắp tới.'));
+            return section;
+        }
+        for (const item of upcoming) {
+            const entry = node('article', null, { class: 'sg-host-upcoming-item' });
+            entry.append(node('strong', item.courts || item.venue || 'Sân chưa xác định'),
+                node('span', dateTime.format(new Date(item.startAt))),
+                node('small', (item.status || '—') + ' · ' + currency.format(item.totalAmount || 0)));
+            section.append(entry);
+        }
+        return section;
+    }
     const bookings = action('Đơn đặt sân của bạn', 'button');
     bookings.id = 'host-bookings';
     bookings.addEventListener('click', async () => {

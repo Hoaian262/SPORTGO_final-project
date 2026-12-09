@@ -1,0 +1,120 @@
+
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Quản lý sân | SportGo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=Montserrat:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+<link rel="stylesheet" href="../CSS/host.css">
+</head>
+<body>
+<div class="host-layout">
+<aside class="sidebar" id="sidebar">
+    <div class="sidebar-logo">
+        <a href="index.html" class="logo"><span class="logo-icon"><i class="fa-solid fa-trophy"></i></span><span class="logo-text">SportGo</span></a>
+        <button class="sidebar-toggle" id="sidebarToggle"><i class="fa-solid fa-bars"></i></button>
+    </div>
+    <div class="sidebar-label">MENU CHÍNH</div>
+    <nav class="sidebar-menu">
+        <a href="index.html" class="menu-item"><i class="fa-solid fa-chart-pie"></i><span>Tổng quan</span></a>
+        <a href="venues.html" class="menu-item active"><i class="fa-solid fa-building"></i><span>Quản lý sân</span></a>
+        <a href="schedules.html" class="menu-item"><i class="fa-solid fa-calendar-days"></i><span>Giá & khung giờ</span></a>
+        <a href="services.html" class="menu-item"><i class="fa-solid fa-concierge-bell"></i><span>Dịch vụ bổ trợ</span></a>
+        <a href="bookings.html" class="menu-item"><i class="fa-solid fa-clipboard-list"></i><span>Quản lý đặt sân</span></a>
+    </nav>
+    <div class="sidebar-label">TÀI KHOẢN</div>
+    <nav class="sidebar-menu"><a href="#" class="menu-item" data-profile-action="profile"><i class="fa-solid fa-user-gear"></i><span>Thông tin cá nhân</span></a></nav>
+    <div class="sidebar-footer"><div class="sidebar-footer-icon"><i class="fa-solid fa-headset"></i></div><div class="sidebar-footer-content"><strong>Cần hỗ trợ?</strong><span>Liên hệ SportGo</span></div></div>
+</aside>
+
+<div class="main-area">
+<header class="top-header">
+    <div class="header-left">
+        <button class="mobile-menu-btn" id="mobileMenuBtn"><i class="fa-solid fa-bars"></i></button>
+        <div class="breadcrumb"><span>Host</span><i class="fa-solid fa-chevron-right"></i><strong>Quản lý sân</strong></div>
+    </div>
+    <div class="header-right">
+        <button class="header-icon-btn" id="notificationBtn"><i class="fa-regular fa-bell"></i><span class="notification-dot"></span></button>
+        <div class="profile-wrapper" id="profileWrapper">
+            <button class="profile-trigger" id="profileTrigger">
+                <img src="https://ui-avatars.com/api/?name=Host+SportGo&background=005B3B&color=fff" class="header-avatar" alt="Avatar">
+                <div class="profile-info"><strong>Host SportGo</strong><span>Chủ sân</span></div>
+                <i class="fa-solid fa-chevron-down profile-arrow"></i>
+            </button>
+            <div class="profile-dropdown" id="profileDropdown">
+                <div class="dropdown-user"><img src="https://ui-avatars.com/api/?name=Host+SportGo&background=005B3B&color=fff" alt="Avatar"><div><strong>Host SportGo</strong><span>host@sportgo.vn</span></div></div>
+                <div class="dropdown-divider"></div>
+                <button class="dropdown-item" data-profile-action="profile"><i class="fa-regular fa-user"></i>Thông tin cá nhân</button>
+                <button class="dropdown-item" data-profile-action="password"><i class="fa-solid fa-lock"></i>Đổi mật khẩu</button>
+                <div class="dropdown-divider"></div>
+                <button class="dropdown-item logout-item" id="logoutBtn"><i class="fa-solid fa-right-from-bracket"></i>Đăng xuất</button>
+            </div>
+        </div>
+    </div>
+</header>
+
+<main class="page-content">
+    <section class="page-heading">
+        <div><p class="welcome-text">QUẢN LÝ KINH DOANH</p><h1>Quản lý sân</h1><p class="page-description">Quản lý thông tin và trạng thái các sân thể thao của bạn.</p></div>
+        <button class="btn btn-primary" id="addVenueBtn"><i class="fa-solid fa-plus"></i>Thêm sân mới</button>
+    </section>
+
+    <section class="stats-grid">
+        <div class="stat-card"><div class="stat-card-top"><div class="stat-icon green"><i class="fa-solid fa-building"></i></div><span class="stat-label">TỔNG SỐ SÂN</span></div><h2 id="venueCount">04</h2><p>Sân đang quản lý</p></div>
+        <div class="stat-card"><div class="stat-card-top"><div class="stat-icon lime"><i class="fa-solid fa-circle-check"></i></div><span class="stat-label">ĐANG HOẠT ĐỘNG</span></div><h2 id="venueActive">03</h2><p>Sân đang cung cấp dịch vụ</p></div>
+        <div class="stat-card"><div class="stat-card-top"><div class="stat-icon orange"><i class="fa-solid fa-clock"></i></div><span class="stat-label">CHỜ KIỂM DUYỆT</span></div><h2 id="venuePending">01</h2><p>Sân đang chờ xử lý</p></div>
+        <div class="stat-card"><div class="stat-card-top"><div class="stat-icon blue"><i class="fa-solid fa-pause-circle"></i></div><span class="stat-label">TẠM NGƯNG</span></div><h2 id="venuePaused">00</h2><p>Sân tạm ngưng hoạt động</p></div>
+    </section>
+
+    <section class="content-card">
+        <div class="card-heading">
+            <div><h3>Danh sách sân của tôi</h3><p>Thông tin các sân thuộc quyền quản lý</p></div>
+        </div>
+        <div class="page-toolbar">
+            <div class="toolbar-left">
+                <div class="search-box"><i class="fa-solid fa-search"></i><input class="form-control" id="venueSearch" placeholder="Tìm theo tên sân..."></div>
+                <select class="form-select filter-select" id="venueSportFilter">
+                    <option value="">Tất cả loại sân</option><option>Cầu lông</option><option>Bóng đá</option><option>Tennis</option><option>Bóng rổ</option>
+                </select>
+                <select class="form-select filter-select" id="venueStatusFilter">
+                    <option value="">Tất cả trạng thái</option><option>Đang hoạt động</option><option>Chờ kiểm duyệt</option><option>Tạm ngưng</option>
+                </select>
+            </div>
+        </div>
+        <div class="table-responsive">
+            <table class="data-table">
+                <thead><tr><th>TÊN SÂN</th><th>LOẠI SÂN</th><th>ĐỊA CHỈ</th><th>SỐ LƯỢNG</th><th>TRẠNG THÁI</th><th>THAO TÁC</th></tr></thead>
+                <tbody id="venueTableBody"></tbody>
+            </table>
+        </div>
+    </section>
+</main>
+</div>
+</div>
+
+<div class="modal-overlay" id="venueModal">
+    <div class="modal">
+        <div class="modal-header"><h3 id="venueModalTitle">Thêm sân mới</h3><button class="modal-close" data-close-modal="venueModal"><i class="fa-solid fa-xmark"></i></button></div>
+        <form id="venueForm">
+            <input type="hidden" id="venueId">
+            <div class="form-grid">
+                <div class="form-group full"><label>Tên sân *</label><input class="form-control" id="venueName" required placeholder="Ví dụ: Sân cầu lông SportGo"></div>
+                <div class="form-group"><label>Loại sân *</label><select class="form-control" id="venueSport" required><option value="">Chọn loại sân</option><option>Cầu lông</option><option>Bóng đá</option><option>Tennis</option><option>Bóng rổ</option></select></div>
+                <div class="form-group"><label>Số lượng sân con</label><input class="form-control" id="venueQuantity" type="number" min="1" value="1" required></div>
+                <div class="form-group full"><label>Địa chỉ *</label><input class="form-control" id="venueAddress" required placeholder="Nhập địa chỉ sân"></div>
+                <div class="form-group full"><label>Mô tả</label><textarea class="form-control" id="venueDescription" placeholder="Mô tả về sân..."></textarea></div>
+                <div class="form-group full"><label>Hình ảnh sân (URL)</label><input class="form-control" id="venueImage" type="url" placeholder="https://..."></div>
+            </div>
+            <div class="form-actions"><button type="button" class="btn btn-outline" data-close-modal="venueModal">Hủy</button><button class="btn btn-primary" type="submit">Lưu thông tin</button></div>
+        </form>
+    </div>
+</div>
+
+<script src="../JS/host/host-layout.js"></script>
+<script src="../JS/host/host-venues.js"></script>
+</body>
+</html>

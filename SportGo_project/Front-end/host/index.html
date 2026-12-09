@@ -1,22 +1,519 @@
-<!doctype html>
+
+<!DOCTYPE html>
 <html lang="vi">
 <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Quản lý chủ sân · SportGo</title>
-    <link rel="stylesheet" href="../CSS/style.css">
-    <link rel="stylesheet" href="../CSS/live-pages.css">
-    <link rel="stylesheet" href="../CSS/design-system.css">
-    <link rel="stylesheet" href="../CSS/portal-ui.css">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Host Dashboard | SportGo</title>
+
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+
+    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=Montserrat:wght@500;600;700;800&display=swap" rel="stylesheet">
+
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+
+    <!-- CSS -->
+    <link rel="stylesheet" href="../CSS/host.css">
 </head>
-<body data-sportgo-page="host">
-    <header class="sg-live-panel">
-        <nav aria-label="Điều hướng chính">
-            <a href="../index.html">SportGo</a> · <a href="../profile.html">Tài khoản</a>
-        </nav>
-    </header>
-    <main></main>
-    <script src="../JS/api.js"></script>
-    <script type="module" src="../JS/host-module.js"></script>
+
+<body>
+
+    <div class="host-layout">
+
+        <!-- SIDEBAR -->
+        <aside class="sidebar" id="sidebar">
+
+            <div class="sidebar-logo">
+                <a href="index.html" class="logo">
+                    <span class="logo-icon">
+                        <i class="fa-solid fa-trophy"></i>
+                    </span>
+                    <span class="logo-text">SportGo</span>
+                </a>
+
+                <button class="sidebar-toggle" id="sidebarToggle">
+                    <i class="fa-solid fa-bars"></i>
+                </button>
+            </div>
+
+            <div class="sidebar-label">MENU CHÍNH</div>
+
+            <nav class="sidebar-menu">
+
+                <a href="index.html" class="menu-item active">
+                    <i class="fa-solid fa-chart-pie"></i>
+                    <span>Tổng quan</span>
+                </a>
+
+                <a href="venues.html" class="menu-item">
+                    <i class="fa-solid fa-building"></i>
+                    <span>Quản lý sân</span>
+                </a>
+
+                <a href="schedules.html" class="menu-item">
+                    <i class="fa-solid fa-calendar-days"></i>
+                    <span>Giá & khung giờ</span>
+                </a>
+
+                <a href="services.html" class="menu-item">
+                    <i class="fa-solid fa-concierge-bell"></i>
+                    <span>Dịch vụ bổ trợ</span>
+                </a>
+
+                <a href="bookings.html" class="menu-item">
+                    <i class="fa-solid fa-clipboard-list"></i>
+                    <span>Quản lý đặt sân</span>
+                </a>
+
+            </nav>
+
+            <div class="sidebar-label sidebar-label-bottom">
+                TÀI KHOẢN
+            </div>
+
+            <nav class="sidebar-menu">
+                <a href="#" class="menu-item" id="profileMenu">
+                    <i class="fa-solid fa-user-gear"></i>
+                    <span>Thông tin cá nhân</span>
+                </a>
+            </nav>
+
+            <div class="sidebar-footer">
+                <div class="sidebar-footer-icon">
+                    <i class="fa-solid fa-headset"></i>
+                </div>
+
+                <div class="sidebar-footer-content">
+                    <strong>Cần hỗ trợ?</strong>
+                    <span>Liên hệ SportGo</span>
+                </div>
+            </div>
+
+        </aside>
+
+
+        <!-- MAIN AREA -->
+        <div class="main-area">
+
+            <!-- HEADER -->
+            <header class="top-header">
+
+                <div class="header-left">
+                    <button class="mobile-menu-btn" id="mobileMenuBtn">
+                        <i class="fa-solid fa-bars"></i>
+                    </button>
+
+                    <div class="breadcrumb">
+                        <span>Host</span>
+                        <i class="fa-solid fa-chevron-right"></i>
+                        <strong>Tổng quan</strong>
+                    </div>
+                </div>
+
+
+                <div class="header-right">
+
+                    <!-- Notification -->
+                    <button class="header-icon-btn" id="notificationBtn">
+                        <i class="fa-regular fa-bell"></i>
+                        <span class="notification-dot"></span>
+                    </button>
+
+
+                    <!-- Profile Dropdown -->
+                    <div class="profile-wrapper" id="profileWrapper">
+
+                        <button class="profile-trigger" id="profileTrigger">
+
+                            <img
+                                src="https://ui-avatars.com/api/?name=Host+SportGo&background=005B3B&color=fff"
+                                alt="Avatar"
+                                class="header-avatar"
+                            >
+
+                            <div class="profile-info">
+                                <strong>Host SportGo</strong>
+                                <span>Chủ sân</span>
+                            </div>
+
+                            <i class="fa-solid fa-chevron-down profile-arrow"></i>
+
+                        </button>
+
+
+                        <div class="profile-dropdown" id="profileDropdown">
+
+                            <div class="dropdown-user">
+                                <img
+                                    src="https://ui-avatars.com/api/?name=Host+SportGo&background=005B3B&color=fff"
+                                    alt="Avatar"
+                                >
+
+                                <div>
+                                    <strong>Host SportGo</strong>
+                                    <span>host@sportgo.vn</span>
+                                </div>
+                            </div>
+
+                            <div class="dropdown-divider"></div>
+
+                            <a href="#" class="dropdown-item" id="viewProfile">
+                                <i class="fa-regular fa-user"></i>
+                                Thông tin cá nhân
+                            </a>
+
+                            <a href="#" class="dropdown-item" id="changePassword">
+                                <i class="fa-solid fa-lock"></i>
+                                Đổi mật khẩu
+                            </a>
+
+                            <div class="dropdown-divider"></div>
+
+                            <button class="dropdown-item logout-item" id="logoutBtn">
+                                <i class="fa-solid fa-right-from-bracket"></i>
+                                Đăng xuất
+                            </button>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </header>
+
+
+            <!-- DASHBOARD CONTENT -->
+            <main class="page-content">
+
+                <!-- Page Heading -->
+                <section class="page-heading">
+
+                    <div>
+                        <p class="welcome-text">CHÀO MỪNG TRỞ LẠI!</p>
+
+                        <h1>Tổng quan hoạt động</h1>
+
+                        <p class="page-description">
+                            Theo dõi và quản lý hoạt động kinh doanh sân thể thao của bạn.
+                        </p>
+                    </div>
+
+                    <a href="venues.html" class="btn btn-primary">
+                        <i class="fa-solid fa-plus"></i>
+                        Thêm sân mới
+                    </a>
+
+                </section>
+
+
+                <!-- STATISTICS -->
+                <section class="stats-grid">
+
+                    <div class="stat-card">
+                        <div class="stat-card-top">
+                            <div class="stat-icon green">
+                                <i class="fa-solid fa-building"></i>
+                            </div>
+
+                            <span class="stat-label">TỔNG SỐ SÂN</span>
+                        </div>
+
+                        <h2 id="totalVenues">08</h2>
+
+                        <p>Sân thuộc quyền quản lý</p>
+                    </div>
+
+
+                    <div class="stat-card">
+                        <div class="stat-card-top">
+                            <div class="stat-icon lime">
+                                <i class="fa-solid fa-circle-check"></i>
+                            </div>
+
+                            <span class="stat-label">ĐANG HOẠT ĐỘNG</span>
+                        </div>
+
+                        <h2 id="activeVenues">06</h2>
+
+                        <p>Sân đang cung cấp dịch vụ</p>
+                    </div>
+
+
+                    <div class="stat-card">
+                        <div class="stat-card-top">
+                            <div class="stat-icon blue">
+                                <i class="fa-solid fa-calendar-check"></i>
+                            </div>
+
+                            <span class="stat-label">TỔNG LƯỢT ĐẶT</span>
+                        </div>
+
+                        <h2 id="totalBookings">124</h2>
+
+                        <p>Lượt đặt trong tháng</p>
+                    </div>
+
+
+                    <div class="stat-card">
+                        <div class="stat-card-top">
+                            <div class="stat-icon orange">
+                                <i class="fa-solid fa-clock"></i>
+                            </div>
+
+                            <span class="stat-label">LƯỢT ĐẶT HÔM NAY</span>
+                        </div>
+
+                        <h2 id="todayBookings">12</h2>
+
+                        <p>Lượt đặt trong ngày</p>
+                    </div>
+
+                </section>
+
+
+                <!-- ANALYTICS -->
+                <section class="dashboard-grid">
+
+                    <div class="content-card chart-card">
+
+                        <div class="card-heading">
+                            <div>
+                                <h3>Thống kê lượt đặt sân</h3>
+                                <p>Theo dõi tình hình đặt sân theo thời gian</p>
+                            </div>
+
+                            <select id="bookingChartFilter" class="form-select">
+                                <option value="7">7 ngày gần đây</option>
+                                <option value="30">30 ngày gần đây</option>
+                            </select>
+                        </div>
+
+                        <div class="chart-summary">
+                            <div>
+                                <h2>124</h2>
+                                <span>Tổng lượt đặt</span>
+                            </div>
+                        </div>
+
+                        <div class="chart-container">
+                            <canvas id="bookingChart"></canvas>
+                        </div>
+
+                    </div>
+
+
+                    <!-- BOOKING STATUS -->
+                    <div class="content-card status-card">
+
+                        <div class="card-heading">
+                            <div>
+                                <h3>Trạng thái đặt sân</h3>
+                                <p>Tổng quan các lượt đặt</p>
+                            </div>
+                        </div>
+
+                        <div class="status-list">
+
+                            <div class="status-item">
+                                <div class="status-item-info">
+                                    <span class="status-dot confirmed"></span>
+                                    <span>Đã thanh toán</span>
+                                </div>
+                                <strong>65</strong>
+                            </div>
+
+                            <div class="status-item">
+                                <div class="status-item-info">
+                                    <span class="status-dot pending"></span>
+                                    <span>Chờ thanh toán</span>
+                                </div>
+                                <strong>25</strong>
+                            </div>
+
+                            <div class="status-item">
+                                <div class="status-item-info">
+                                    <span class="status-dot completed"></span>
+                                    <span>Đã hoàn thành</span>
+                                </div>
+                                <strong>24</strong>
+                            </div>
+
+                            <div class="status-item">
+                                <div class="status-item-info">
+                                    <span class="status-dot cancelled"></span>
+                                    <span>Đã hủy</span>
+                                </div>
+                                <strong>10</strong>
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                </section>
+
+
+                <!-- RECENT BOOKINGS -->
+                <section class="content-card table-card">
+
+                    <div class="card-heading">
+
+                        <div>
+                            <h3>Lượt đặt sân gần đây</h3>
+                            <p>Theo dõi các lượt đặt sân mới phát sinh</p>
+                        </div>
+
+                        <a href="bookings.html" class="view-all">
+                            Xem tất cả
+                            <i class="fa-solid fa-arrow-right"></i>
+                        </a>
+
+                    </div>
+
+
+                    <div class="table-responsive">
+
+                        <table class="data-table">
+
+                            <thead>
+                                <tr>
+                                    <th>MÃ ĐẶT SÂN</th>
+                                    <th>TÊN SÂN</th>
+                                    <th>KHÁCH HÀNG</th>
+                                    <th>NGÀY ĐẶT</th>
+                                    <th>KHUNG GIỜ</th>
+                                    <th>TỔNG TIỀN</th>
+                                    <th>TRẠNG THÁI</th>
+                                </tr>
+                            </thead>
+
+                            <tbody>
+
+                                <tr>
+                                    <td>#SG00124</td>
+                                    <td>Sân cầu lông A</td>
+                                    <td>Nguyễn Minh Anh</td>
+                                    <td>10/12/2026</td>
+                                    <td>08:00 - 09:00</td>
+                                    <td>120.000đ</td>
+                                    <td><span class="status-badge success">Đã thanh toán</span></td>
+                                </tr>
+
+                                <tr>
+                                    <td>#SG00123</td>
+                                    <td>Sân bóng đá B</td>
+                                    <td>Trần Quốc Bảo</td>
+                                    <td>10/12/2026</td>
+                                    <td>17:00 - 18:00</td>
+                                    <td>350.000đ</td>
+                                    <td><span class="status-badge warning">Chờ thanh toán</span></td>
+                                </tr>
+
+                                <tr>
+                                    <td>#SG00122</td>
+                                    <td>Sân tennis C</td>
+                                    <td>Lê Hoàng Nam</td>
+                                    <td>11/12/2026</td>
+                                    <td>19:00 - 20:00</td>
+                                    <td>200.000đ</td>
+                                    <td><span class="status-badge success">Đã thanh toán</span></td>
+                                </tr>
+
+                            </tbody>
+
+                        </table>
+
+                    </div>
+
+                </section>
+
+
+                <!-- UPCOMING BOOKINGS -->
+                <section class="content-card upcoming-card">
+
+                    <div class="card-heading">
+                        <div>
+                            <h3>Lịch đặt sân sắp tới</h3>
+                            <p>Các lượt đặt có thời gian sử dụng gần nhất</p>
+                        </div>
+                    </div>
+
+                    <div class="upcoming-list">
+
+                        <div class="upcoming-item">
+
+                            <div class="upcoming-date">
+                                <strong>10</strong>
+                                <span>TH12</span>
+                            </div>
+
+                            <div class="upcoming-info">
+                                <strong>Sân cầu lông A</strong>
+                                <span>Nguyễn Minh Anh · 08:00 - 09:00</span>
+                            </div>
+
+                            <span class="status-badge success">Đã thanh toán</span>
+
+                        </div>
+
+
+                        <div class="upcoming-item">
+
+                            <div class="upcoming-date">
+                                <strong>10</strong>
+                                <span>TH12</span>
+                            </div>
+
+                            <div class="upcoming-info">
+                                <strong>Sân bóng đá B</strong>
+                                <span>Trần Quốc Bảo · 17:00 - 18:00</span>
+                            </div>
+
+                            <span class="status-badge warning">Chờ thanh toán</span>
+
+                        </div>
+
+
+                        <div class="upcoming-item">
+
+                            <div class="upcoming-date">
+                                <strong>11</strong>
+                                <span>TH12</span>
+                            </div>
+
+                            <div class="upcoming-info">
+                                <strong>Sân tennis C</strong>
+                                <span>Lê Hoàng Nam · 19:00 - 20:00</span>
+                            </div>
+
+                            <span class="status-badge success">Đã thanh toán</span>
+
+                        </div>
+
+                    </div>
+
+                </section>
+
+
+            </main>
+
+        </div>
+
+    </div>
+
+
+    <!-- CHART JS -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <!-- COMMON JS -->
+    <script src="../JS/host/host-layout.js"></script>
+
+    <!-- DASHBOARD JS -->
+    <script src="../JS/host/host-dashboard.js"></script>
+
 </body>
 </html>

@@ -1,0 +1,85 @@
+
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dịch vụ bổ trợ | SportGo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=Montserrat:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css"><link rel="stylesheet" href="../CSS/host.css">
+</head>
+<body>
+<div class="host-layout">
+<aside class="sidebar" id="sidebar">
+    <div class="sidebar-logo"><a href="index.html" class="logo"><span class="logo-icon"><i class="fa-solid fa-trophy"></i></span><span class="logo-text">SportGo</span></a><button class="sidebar-toggle" id="sidebarToggle"><i class="fa-solid fa-bars"></i></button></div>
+    <div class="sidebar-label">MENU CHÍNH</div>
+    <nav class="sidebar-menu">
+        <a href="index.html" class="menu-item"><i class="fa-solid fa-chart-pie"></i><span>Tổng quan</span></a>
+        <a href="venues.html" class="menu-item"><i class="fa-solid fa-building"></i><span>Quản lý sân</span></a>
+        <a href="schedules.html" class="menu-item"><i class="fa-solid fa-calendar-days"></i><span>Giá & khung giờ</span></a>
+        <a href="services.html" class="menu-item active"><i class="fa-solid fa-concierge-bell"></i><span>Dịch vụ bổ trợ</span></a>
+        <a href="bookings.html" class="menu-item"><i class="fa-solid fa-clipboard-list"></i><span>Quản lý đặt sân</span></a>
+    </nav>
+    <div class="sidebar-label">TÀI KHOẢN</div><nav class="sidebar-menu"><a href="#" class="menu-item" data-profile-action="profile"><i class="fa-solid fa-user-gear"></i><span>Thông tin cá nhân</span></a></nav>
+    <div class="sidebar-footer"><div class="sidebar-footer-icon"><i class="fa-solid fa-headset"></i></div><div class="sidebar-footer-content"><strong>Cần hỗ trợ?</strong><span>Liên hệ SportGo</span></div></div>
+</aside>
+<div class="main-area">
+<header class="top-header">
+    <div class="header-left"><button class="mobile-menu-btn" id="mobileMenuBtn"><i class="fa-solid fa-bars"></i></button><div class="breadcrumb"><span>Host</span><i class="fa-solid fa-chevron-right"></i><strong>Dịch vụ bổ trợ</strong></div></div>
+    <div class="header-right">
+        <button class="header-icon-btn" id="notificationBtn"><i class="fa-regular fa-bell"></i><span class="notification-dot"></span></button>
+        <div class="profile-wrapper" id="profileWrapper">
+            <button class="profile-trigger" id="profileTrigger"><img src="https://ui-avatars.com/api/?name=Host+SportGo&background=005B3B&color=fff" class="header-avatar" alt="Avatar"><div class="profile-info"><strong>Host SportGo</strong><span>Chủ sân</span></div><i class="fa-solid fa-chevron-down profile-arrow"></i></button>
+            <div class="profile-dropdown" id="profileDropdown"><div class="dropdown-user"><img src="https://ui-avatars.com/api/?name=Host+SportGo&background=005B3B&color=fff" alt="Avatar"><div><strong>Host SportGo</strong><span>host@sportgo.vn</span></div></div><div class="dropdown-divider"></div><button class="dropdown-item" data-profile-action="profile"><i class="fa-regular fa-user"></i>Thông tin cá nhân</button><button class="dropdown-item" data-profile-action="password"><i class="fa-solid fa-lock"></i>Đổi mật khẩu</button><div class="dropdown-divider"></div><button class="dropdown-item logout-item" id="logoutBtn"><i class="fa-solid fa-right-from-bracket"></i>Đăng xuất</button></div>
+        </div>
+    </div>
+</header>
+<main class="page-content">
+    <section class="page-heading"><div><p class="welcome-text">DỊCH VỤ ĐI KÈM</p><h1>Quản lý dịch vụ bổ trợ</h1><p class="page-description">Quản lý các tiện ích và dịch vụ cung cấp cho khách hàng.</p></div><button class="btn btn-primary" id="addServiceBtn"><i class="fa-solid fa-plus"></i>Thêm dịch vụ</button></section>
+
+    <section class="stats-grid">
+        <div class="stat-card"><div class="stat-card-top"><div class="stat-icon green"><i class="fa-solid fa-concierge-bell"></i></div><span class="stat-label">TỔNG DỊCH VỤ</span></div><h2 id="serviceCount">05</h2><p>Dịch vụ đã tạo</p></div>
+        <div class="stat-card"><div class="stat-card-top"><div class="stat-icon lime"><i class="fa-solid fa-circle-check"></i></div><span class="stat-label">ĐANG CUNG CẤP</span></div><h2 id="serviceActive">04</h2><p>Dịch vụ đang mở</p></div>
+        <div class="stat-card"><div class="stat-card-top"><div class="stat-icon orange"><i class="fa-solid fa-pause-circle"></i></div><span class="stat-label">TẠM NGƯNG</span></div><h2 id="servicePaused">01</h2><p>Dịch vụ đang tạm ngưng</p></div>
+        <div class="stat-card"><div class="stat-card-top"><div class="stat-icon blue"><i class="fa-solid fa-tags"></i></div><span class="stat-label">LOẠI DỊCH VỤ</span></div><h2 id="serviceTypes">04</h2><p>Nhóm dịch vụ khác nhau</p></div>
+    </section>
+
+    <section class="content-card">
+        <div class="card-heading"><div><h3>Danh sách dịch vụ</h3><p>Các dịch vụ bổ trợ thuộc quyền quản lý của bạn</p></div></div>
+        <div class="page-toolbar">
+            <div class="toolbar-left">
+                <div class="search-box"><i class="fa-solid fa-search"></i><input class="form-control" id="serviceSearch" placeholder="Tìm tên dịch vụ..."></div>
+                <select class="form-select filter-select" id="serviceStatusFilter"><option value="">Tất cả trạng thái</option><option>Đang cung cấp</option><option>Tạm ngưng</option></select>
+            </div>
+        </div>
+        <div class="table-responsive">
+            <table class="data-table">
+                <thead><tr><th>TÊN DỊCH VỤ</th><th>NHÓM DỊCH VỤ</th><th>SÂN ÁP DỤNG</th><th>GIÁ</th><th>MÔ TẢ</th><th>TRẠNG THÁI</th><th>THAO TÁC</th></tr></thead>
+                <tbody id="serviceTableBody"></tbody>
+            </table>
+        </div>
+    </section>
+</main>
+</div>
+</div>
+
+<div class="modal-overlay" id="serviceModal">
+    <div class="modal">
+        <div class="modal-header"><h3 id="serviceModalTitle">Thêm dịch vụ</h3><button class="modal-close" data-close-modal="serviceModal"><i class="fa-solid fa-xmark"></i></button></div>
+        <form id="serviceForm">
+            <input type="hidden" id="serviceId">
+            <div class="form-grid">
+                <div class="form-group"><label>Tên dịch vụ *</label><input class="form-control" id="serviceName" required placeholder="Ví dụ: Thuê vợt"></div>
+                <div class="form-group"><label>Nhóm dịch vụ *</label><select class="form-control" id="serviceCategory" required><option value="">Chọn nhóm</option><option>Thiết bị thể thao</option><option>Đồ uống</option><option>Tiện ích</option><option>Khác</option></select></div>
+                <div class="form-group"><label>Sân áp dụng</label><select class="form-control" id="serviceVenue"><option>Tất cả sân</option><option>Sân cầu lông A</option><option>Sân bóng đá B</option><option>Sân tennis C</option></select></div>
+                <div class="form-group"><label>Giá dịch vụ (VNĐ) *</label><input class="form-control" id="servicePrice" type="number" min="0" required></div>
+                <div class="form-group full"><label>Mô tả</label><textarea class="form-control" id="serviceDescription" placeholder="Mô tả dịch vụ..."></textarea></div>
+                <div class="form-group full"><label>Trạng thái</label><select class="form-control" id="serviceStatus"><option>Đang cung cấp</option><option>Tạm ngưng</option></select></div>
+            </div>
+            <div class="form-actions"><button type="button" class="btn btn-outline" data-close-modal="serviceModal">Hủy</button><button type="submit" class="btn btn-primary">Lưu dịch vụ</button></div>
+        </form>
+    </div>
+</div>
+<script src="../JS/host/host-layout.js"></script><script src="../JS/host/host-services.js"></script>
+</body>
+</html>

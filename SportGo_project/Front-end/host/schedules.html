@@ -1,0 +1,84 @@
+
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Giá và khung giờ | SportGo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=Montserrat:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css"><link rel="stylesheet" href="../CSS/host.css">
+</head>
+<body>
+<div class="host-layout">
+<aside class="sidebar" id="sidebar">
+    <div class="sidebar-logo"><a href="index.html" class="logo"><span class="logo-icon"><i class="fa-solid fa-trophy"></i></span><span class="logo-text">SportGo</span></a><button class="sidebar-toggle" id="sidebarToggle"><i class="fa-solid fa-bars"></i></button></div>
+    <div class="sidebar-label">MENU CHÍNH</div>
+    <nav class="sidebar-menu">
+        <a href="index.html" class="menu-item"><i class="fa-solid fa-chart-pie"></i><span>Tổng quan</span></a>
+        <a href="venues.html" class="menu-item"><i class="fa-solid fa-building"></i><span>Quản lý sân</span></a>
+        <a href="schedules.html" class="menu-item active"><i class="fa-solid fa-calendar-days"></i><span>Giá & khung giờ</span></a>
+        <a href="services.html" class="menu-item"><i class="fa-solid fa-concierge-bell"></i><span>Dịch vụ bổ trợ</span></a>
+        <a href="bookings.html" class="menu-item"><i class="fa-solid fa-clipboard-list"></i><span>Quản lý đặt sân</span></a>
+    </nav>
+    <div class="sidebar-label">TÀI KHOẢN</div><nav class="sidebar-menu"><a href="#" class="menu-item" data-profile-action="profile"><i class="fa-solid fa-user-gear"></i><span>Thông tin cá nhân</span></a></nav>
+    <div class="sidebar-footer"><div class="sidebar-footer-icon"><i class="fa-solid fa-headset"></i></div><div class="sidebar-footer-content"><strong>Cần hỗ trợ?</strong><span>Liên hệ SportGo</span></div></div>
+</aside>
+<div class="main-area">
+<header class="top-header">
+    <div class="header-left"><button class="mobile-menu-btn" id="mobileMenuBtn"><i class="fa-solid fa-bars"></i></button><div class="breadcrumb"><span>Host</span><i class="fa-solid fa-chevron-right"></i><strong>Giá & khung giờ</strong></div></div>
+    <div class="header-right">
+        <button class="header-icon-btn" id="notificationBtn"><i class="fa-regular fa-bell"></i><span class="notification-dot"></span></button>
+        <div class="profile-wrapper" id="profileWrapper">
+            <button class="profile-trigger" id="profileTrigger"><img src="https://ui-avatars.com/api/?name=Host+SportGo&background=005B3B&color=fff" class="header-avatar" alt="Avatar"><div class="profile-info"><strong>Host SportGo</strong><span>Chủ sân</span></div><i class="fa-solid fa-chevron-down profile-arrow"></i></button>
+            <div class="profile-dropdown" id="profileDropdown"><div class="dropdown-user"><img src="https://ui-avatars.com/api/?name=Host+SportGo&background=005B3B&color=fff" alt="Avatar"><div><strong>Host SportGo</strong><span>host@sportgo.vn</span></div></div><div class="dropdown-divider"></div><button class="dropdown-item" data-profile-action="profile"><i class="fa-regular fa-user"></i>Thông tin cá nhân</button><button class="dropdown-item" data-profile-action="password"><i class="fa-solid fa-lock"></i>Đổi mật khẩu</button><div class="dropdown-divider"></div><button class="dropdown-item logout-item" id="logoutBtn"><i class="fa-solid fa-right-from-bracket"></i>Đăng xuất</button></div>
+        </div>
+    </div>
+</header>
+<main class="page-content">
+    <section class="page-heading"><div><p class="welcome-text">THIẾT LẬP LỊCH HOẠT ĐỘNG</p><h1>Giá & khung giờ</h1><p class="page-description">Thiết lập giá thuê và quản lý thời gian cung cấp sân.</p></div></section>
+
+    <section class="content-card">
+        <div class="card-heading"><div><h3>Thiết lập theo sân</h3><p>Chọn sân để xem và cập nhật khung giờ</p></div></div>
+        <div class="form-group" style="max-width:400px">
+            <label>Chọn sân</label>
+            <select class="form-select" id="scheduleVenue">
+                <option value="Sân cầu lông A">Sân cầu lông A</option>
+                <option value="Sân bóng đá B">Sân bóng đá B</option>
+                <option value="Sân tennis C">Sân tennis C</option>
+            </select>
+        </div>
+    </section>
+
+    <section class="content-card">
+        <div class="card-heading"><div><h3>Danh sách khung giờ</h3><p>Thiết lập mức giá và trạng thái cung cấp</p></div><button class="btn btn-primary" id="addSlotBtn"><i class="fa-solid fa-plus"></i>Thêm khung giờ</button></div>
+        <div class="page-toolbar"><div class="toolbar-left"><select class="form-select filter-select" id="scheduleDay"><option value="Tất cả">Tất cả các ngày</option><option>Thứ 2</option><option>Thứ 3</option><option>Thứ 4</option><option>Thứ 5</option><option>Thứ 6</option><option>Thứ 7</option><option>Chủ nhật</option></select></div></div>
+        <div class="table-responsive">
+            <table class="data-table">
+                <thead><tr><th>NGÀY ÁP DỤNG</th><th>GIỜ BẮT ĐẦU</th><th>GIỜ KẾT THÚC</th><th>GIÁ THUÊ</th><th>TRẠNG THÁI</th><th>THAO TÁC</th></tr></thead>
+                <tbody id="scheduleTableBody"></tbody>
+            </table>
+        </div>
+    </section>
+</main>
+</div>
+</div>
+
+<div class="modal-overlay" id="slotModal">
+    <div class="modal">
+        <div class="modal-header"><h3 id="slotModalTitle">Thêm khung giờ</h3><button class="modal-close" data-close-modal="slotModal"><i class="fa-solid fa-xmark"></i></button></div>
+        <form id="slotForm">
+            <input type="hidden" id="slotId">
+            <div class="form-grid">
+                <div class="form-group"><label>Ngày áp dụng</label><select class="form-control" id="slotDay" required><option>Thứ 2</option><option>Thứ 3</option><option>Thứ 4</option><option>Thứ 5</option><option>Thứ 6</option><option>Thứ 7</option><option>Chủ nhật</option></select></div>
+                <div class="form-group"><label>Giá thuê (VNĐ)</label><input class="form-control" id="slotPrice" type="number" min="0" required></div>
+                <div class="form-group"><label>Giờ bắt đầu</label><input class="form-control" id="slotStart" type="time" required></div>
+                <div class="form-group"><label>Giờ kết thúc</label><input class="form-control" id="slotEnd" type="time" required></div>
+                <div class="form-group full"><label>Trạng thái</label><select class="form-control" id="slotStatus"><option value="Mở">Mở đặt sân</option><option value="Đóng">Tạm đóng</option></select></div>
+            </div>
+            <div class="form-actions"><button type="button" class="btn btn-outline" data-close-modal="slotModal">Hủy</button><button type="submit" class="btn btn-primary">Lưu khung giờ</button></div>
+        </form>
+    </div>
+</div>
+<script src="../JS/host/host-layout.js"></script><script src="../JS/host/host-schedules.js"></script>
+</body>
+</html>

@@ -3,7 +3,8 @@ using SportGo.Api.Data;
 
 namespace SportGo.Api.Repositories;
 
-public sealed record ManagementTotals(int Venues, int Courts, int Bookings, decimal SuccessfulPayments);
+public sealed record ManagementTotals(int Venues, int Courts, int ActiveCourts, int Bookings,
+    int TodayBookings, decimal SuccessfulPayments);
 public sealed record ManagedVenue(Guid Id, string Name, string Slug, string Address, string? District,
     string Status, string? RejectionReason);
 
@@ -18,10 +19,23 @@ public sealed class ManagementRepository(DbConnectionFactory database)
         await using var connection = await database.CreateConnectionAsync(cancellationToken);
         return await connection.QuerySingleAsync<ManagementTotals>(new CommandDefinition("""
             WITH scope AS (SELECT id FROM public.venues WHERE @hostId::uuid IS NULL OR host_id = @hostId),
-            relevant_bookings AS (SELECT b.id FROM public.bookings b JOIN scope v ON v.id = b.venue_id)
+            relevant_bookings AS (SELECT b.id FROM public.bookings b JOIN scope v ON v.id = b.venue_id),
+            local_today AS (
+                SELECT ((now() AT TIME ZONE 'Asia/Ho_Chi_Minh')::date::timestamp
+                    AT TIME ZONE 'Asia/Ho_Chi_Minh') AS starts,
+                    (((now() AT TIME ZONE 'Asia/Ho_Chi_Minh')::date + 1)::timestamp
+                    AT TIME ZONE 'Asia/Ho_Chi_Minh') AS ends
+            )
             SELECT (SELECT count(*)::int FROM scope) AS Venues,
                    (SELECT count(*)::int FROM public.courts c JOIN scope v ON v.id = c.venue_id) AS Courts,
+                   (SELECT count(*)::int FROM public.courts c JOIN scope v ON v.id = c.venue_id
+                    WHERE c.is_active) AS ActiveCourts,
                    (SELECT count(*)::int FROM relevant_bookings) AS Bookings,
+                   (SELECT count(DISTINCT b.id)::int FROM public.bookings b
+                    JOIN scope v ON v.id = b.venue_id
+                    JOIN public.booking_items i ON i.booking_id = b.id
+                    CROSS JOIN local_today d
+                    WHERE i.start_at >= d.starts AND i.start_at < d.ends) AS TodayBookings,
                    (SELECT COALESCE(sum(p.amount), 0) FROM public.payments p
                     JOIN relevant_bookings b ON b.id = p.booking_id
                     WHERE p.status = 'success') AS SuccessfulPayments

@@ -94,8 +94,17 @@ public sealed class HostOperationsRepository(DbConnectionFactory database)
     public Task<JsonElement> BookingsAsync(Guid hostId, int page, CancellationToken cancellationToken) =>
         ListAsync("""
             SELECT b.id, b.booking_code AS "bookingCode", v.name AS venue, b.status::text,
+                   COALESCE(p.full_name, 'Khách hàng') AS customer,
+                   details.courts, details.start_at AS "startAt", details.end_at AS "endAt",
                    b.total_amount AS "totalAmount", b.created_at AS "createdAt"
-            FROM public.bookings b JOIN public.venues v ON v.id = b.venue_id
+            FROM public.bookings b
+            JOIN public.venues v ON v.id = b.venue_id
+            LEFT JOIN public.profiles p ON p.id = b.customer_id
+            LEFT JOIN LATERAL (
+                SELECT string_agg(DISTINCT i.court_name, ', ') AS courts,
+                       min(i.start_at) AS start_at, max(i.end_at) AS end_at
+                FROM public.booking_items i WHERE i.booking_id = b.id
+            ) details ON true
             WHERE v.host_id = @hostId ORDER BY b.created_at DESC, b.id
             LIMIT 30 OFFSET ((@page - 1) * 30)
             """, new { hostId, page }, cancellationToken);
