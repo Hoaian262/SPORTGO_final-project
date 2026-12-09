@@ -1,5 +1,16 @@
 # SportGo – Website tìm kiếm và đặt lịch sân thể thao trực tuyến
 
+## Chạy bản tích hợp
+
+Trạng thái hiện tại là **READY FOR LEADER REVIEW**. Nhánh tích hợp và clean-clone verification chờ Team Leader. Xem [bàn giao Foundation](SportGo_project/docs/TEAM_HANDOVER.md), [thiết lập local](SportGo_project/docs/DEVELOPMENT_GUIDE.md), [phân module](SportGo_project/docs/MODULE_OWNERSHIP.md) và [Git workflow](SportGo_project/docs/GIT_WORKFLOW.md).
+
+Backend sử dụng ASP.NET Core 10, Dapper và Supabase PostgreSQL. Frontend chạy dưới dạng website tĩnh. Các phần bên dưới ghi lại phạm vi các buổi dự án trước khi tích hợp.
+
+- Backend local mặc định ở `http://localhost:5292`. Chạy từ repo với `dotnet run --project SportGo_project/Back-end/SportGo.Api --launch-profile http`.
+- Mở `SportGo_project/Front-end` bằng một HTTP static server ở cổng 5500. Dữ liệu sân và đơn đặt được đọc từ API.
+- Cấu hình local và hosting nằm trong [hướng dẫn triển khai](SportGo_project/docs/DEPLOYMENT_GUIDE.md).
+- Xem [tiến độ triển khai](SportGo_project/docs/IMPLEMENTATION_STATUS.md), [hợp đồng API](SportGo_project/docs/API_CONTRACT.md) và [kết quả kiểm thử](SportGo_project/docs/TEST_REPORT.md).
+
 ## 1. Giới thiệu
 
 SportGo là website hỗ trợ người chơi tìm kiếm, so sánh và đặt lịch thuê sân thể thao trực tuyến tại TP.HCM. Dự án giải quyết tình trạng người chơi phải tìm thông tin trên nhiều kênh, liên hệ từng sân để hỏi giá và xác nhận lịch trống.
