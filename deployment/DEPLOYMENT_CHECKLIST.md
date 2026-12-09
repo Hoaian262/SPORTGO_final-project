@@ -1,0 +1,12 @@
+# Checklist
+- [ ] Trên service Render hiện có, lưu Cors__AllowedOrigins__0=https://sportgo-five.vercel.app.
+- [ ] Kiểm tra Vercel sử dụng SHA mới và build log thấy dist/index.html được tạo.
+- [ ] Xem GitHub Actions Deployment checks sau khi push; workflow chỉ chạy kiểm tra.
+- [ ] Review snapshot, xác minh paths Git và secret scan trước push.
+- [ ] Duyệt quyền PostgreSQL theo phạm vi Production và chỉ thử ghi trên môi trường QA được duyệt.
+- [ ] Render Docker build, health process 200, database 200 và 23 bảng.
+- [ ] Vercel build và direct reload trang Customer, Host, Admin; ảnh/API origin đúng.
+- [ ] Đặt CORS origin Vercel trên Render, redeploy và thử đăng nhập đủ role.
+- [ ] Kiểm thử email thật và recovery sau khi được phép. Bộ xử lý recovery UI còn thiếu.
+- [ ] Merchant Sandbox, Return URL và IPN công khai khi được phép, xác minh duplicate/late callback.
+- [ ] Ghi URL chính thức, snapshot và kết quả nghiệm thu. Không chạy migration trước khi có staging evidence và phê duyệt.

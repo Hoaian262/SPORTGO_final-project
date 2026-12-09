@@ -31,6 +31,10 @@ internal static class SupabaseAuthentication
 
         var issuer = projectUrl.GetLeftPart(UriPartial.Authority) + "/auth/v1";
         var key = builder.Configuration["Supabase:PublishableKey"] ?? Local("SUPABASE_PUBLISHABLE_KEY");
+        if (builder.Environment.IsProduction() && string.IsNullOrWhiteSpace(key))
+        {
+            throw new InvalidOperationException("Configure Supabase:PublishableKey for Production.");
+        }
 
         builder.Services.AddScoped<ProfileRepository>();
         builder.Services.AddHttpClient<SupabaseAuthService>(client =>

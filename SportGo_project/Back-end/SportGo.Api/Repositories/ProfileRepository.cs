@@ -1,4 +1,5 @@
 using Dapper;
+using Npgsql;
 using SportGo.Api.Data;
 
 namespace SportGo.Api.Repositories;
@@ -14,6 +15,18 @@ public sealed class ProfileRepository(DbConnectionFactory database)
         """;
 
     public async Task<UserProfile?> FindAsync(Guid id, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await ReadProfileAsync(id, cancellationToken);
+        }
+        catch (NpgsqlException error) when (error.IsTransient && !cancellationToken.IsCancellationRequested)
+        {
+            return await ReadProfileAsync(id, cancellationToken);
+        }
+    }
+
+    private async Task<UserProfile?> ReadProfileAsync(Guid id, CancellationToken cancellationToken)
     {
         await using var connection = await database.CreateConnectionAsync(cancellationToken);
         return await connection.QuerySingleOrDefaultAsync<UserProfile>(new CommandDefinition(

@@ -4,8 +4,13 @@ using SportGo.Api.Data;
 using SportGo.Api.Repositories;
 using SportGo.Api.Services;
 var builder = WebApplication.CreateBuilder(args);
-if (int.TryParse(builder.Configuration["PORT"], out var port) && port is > 0 and <= 65535)
+var configuredPort = builder.Configuration["PORT"];
+if (!string.IsNullOrWhiteSpace(configuredPort))
 {
+    if (!int.TryParse(configuredPort, out var port) || port is < 1 or > 65535)
+    {
+        throw new InvalidOperationException("PORT must be an integer between 1 and 65535.");
+    }
     builder.WebHost.UseUrls($"http://0.0.0.0:{port}");
 }
 builder.Services.AddSingleton<NpgsqlDataSource>(_ =>
@@ -40,6 +45,11 @@ builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
 var app = builder.Build();
+if (app.Environment.IsProduction())
+{
+    // Validate connection settings and the CA path before the service starts accepting traffic.
+    _ = app.Services.GetRequiredService<NpgsqlDataSource>();
+}
 app.UseExceptionHandler();
 
 // Configure the HTTP request pipeline.

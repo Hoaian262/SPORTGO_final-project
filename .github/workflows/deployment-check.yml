@@ -1,0 +1,30 @@
+name: Deployment checks
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      SPORTGO_API_URL: https://sportgo-final-project.onrender.com
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node deployment/check-secrets.mjs
+      - run: dotnet restore SportGo_project/Back-end/SportGo.Api
+      - run: dotnet build SportGo_project/Back-end/SportGo.Api -c Release --no-restore
+      - run: dotnet publish SportGo_project/Back-end/SportGo.Api -c Release --no-build
+      - run: docker build -f SportGo_project/Back-end/SportGo.Api/Dockerfile SportGo_project/Back-end
+      - run: node SportGo_project/Front-end/build.mjs
+      - run: node deployment/check-frontend.mjs
