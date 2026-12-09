@@ -3,10 +3,10 @@ using SportGo.Api.Data;
 
 namespace SportGo.Api.Repositories;
 
-public sealed record ManagementTotals(int Venues, int Courts, int ActiveCourts, int Bookings,
+public sealed record ManagementTotals(int Venues, int ActiveVenues, int Courts, int ActiveCourts, int Bookings,
     int TodayBookings, decimal SuccessfulPayments);
 public sealed record ManagedVenue(Guid Id, string Name, string Slug, string Address, string? District,
-    string Status, string? RejectionReason);
+    string Status, string? RejectionReason, int CourtCount = 0, int ActiveCourtCount = 0);
 
 public sealed class ManagementRepository(DbConnectionFactory database)
 {
@@ -27,6 +27,8 @@ public sealed class ManagementRepository(DbConnectionFactory database)
                     AT TIME ZONE 'Asia/Ho_Chi_Minh') AS ends
             )
             SELECT (SELECT count(*)::int FROM scope) AS Venues,
+                   (SELECT count(*)::int FROM public.venues v JOIN scope s ON s.id = v.id
+                    WHERE v.status = 'approved') AS ActiveVenues,
                    (SELECT count(*)::int FROM public.courts c JOIN scope v ON v.id = c.venue_id) AS Courts,
                    (SELECT count(*)::int FROM public.courts c JOIN scope v ON v.id = c.venue_id
                     WHERE c.is_active) AS ActiveCourts,
@@ -47,11 +49,29 @@ public sealed class ManagementRepository(DbConnectionFactory database)
     {
         await using var connection = await database.CreateConnectionAsync(cancellationToken);
         return await connection.QueryAsync<ManagedVenue>(new CommandDefinition($"""
-            SELECT {VenueFields} FROM public.venues
-            WHERE (@hostId::uuid IS NULL OR host_id = @hostId)
-              AND (NOT @pendingOnly OR status = 'pending')
-            ORDER BY created_at DESC, id LIMIT 30 OFFSET ((@page - 1) * 30)
+            SELECT v.id, v.name, v.slug, v.address, v.district,
+                   v.status::text AS Status, v.rejection_reason AS RejectionReason,
+                   COUNT(c.id)::int AS "CourtCount",
+                   COUNT(c.id) FILTER (WHERE c.is_active)::int AS "ActiveCourtCount"
+            FROM public.venues v
+            LEFT JOIN public.courts c ON c.venue_id = v.id
+            WHERE (@hostId::uuid IS NULL OR v.host_id = @hostId)
+              AND (NOT @pendingOnly OR v.status = 'pending')
+            GROUP BY v.id
+            ORDER BY v.created_at DESC, v.id LIMIT 30 OFFSET ((@page - 1) * 30)
             """, new { hostId, pendingOnly, page }, cancellationToken: cancellationToken));
+    }
+
+    public async Task<bool> DeleteVenueAsync(Guid id, Guid hostId, CancellationToken cancellationToken)
+    {
+        await using var connection = await database.CreateConnectionAsync(cancellationToken);
+        var affected = await connection.ExecuteAsync(new CommandDefinition("""
+            DELETE FROM public.venues v
+            WHERE v.id = @id AND v.host_id = @hostId
+              AND v.status IN ('draft', 'rejected')
+              AND NOT EXISTS (SELECT 1 FROM public.courts c WHERE c.venue_id = v.id)
+            """, new { id, hostId }, cancellationToken: cancellationToken));
+        return affected == 1;
     }
 
     public async Task<ManagedVenue?> CreateVenueAsync(Guid hostId, string name, string slug,

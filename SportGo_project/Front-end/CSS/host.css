@@ -417,6 +417,75 @@ a {
     color: var(--primary);
 }
 
+.notification-list {
+    display: grid;
+    gap: 12px;
+}
+
+.notification-item {
+    display: flex;
+    gap: 14px;
+    align-items: flex-start;
+    padding: 16px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: #fff;
+}
+
+.notification-icon {
+    display: grid;
+    width: 36px;
+    height: 36px;
+    flex: 0 0 36px;
+    place-items: center;
+    color: var(--primary);
+    border-radius: 50%;
+    background: #eaf6ee;
+}
+
+.notification-item p,
+.notification-item small {
+    display: block;
+    margin: 5px 0 0;
+    color: var(--muted);
+}
+
+.host-calendar-grid {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(130px, 1fr));
+    gap: 8px;
+    overflow-x: auto;
+}
+
+.host-calendar-day {
+    min-height: 190px;
+    padding: 10px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: #fbfdfb;
+}
+
+.host-calendar-day h4 {
+    margin: 0 0 10px;
+    color: var(--primary);
+    font-size: 12px;
+}
+
+.calendar-slot {
+    margin-bottom: 7px;
+    padding: 8px;
+    border-radius: 7px;
+    background: #dff4e6;
+    color: #155c36;
+    font-size: 11px;
+}
+
+.calendar-slot.blocked { background: #fde7e7; color: #9b2727; }
+.calendar-slot.held { background: #fff1cf; color: #805b00; }
+.calendar-slot.booked { background: #dce9ff; color: #204f9b; }
+.calendar-empty { color: var(--muted); font-size: 11px; }
+.calendar-week-picker { width: 170px; }
+
 .logout-item {
     color: var(--danger);
 }

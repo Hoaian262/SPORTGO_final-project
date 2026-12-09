@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Thông báo | SportGo</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=Montserrat:wght@500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+    <link rel="stylesheet" href="../CSS/host.css">
+</head>
+<body>
+<div class="host-layout">
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar-logo"><a href="index.html" class="logo"><span class="logo-icon"><i class="fa-solid fa-trophy"></i></span><span class="logo-text">SportGo</span></a><button class="sidebar-toggle" id="sidebarToggle"><i class="fa-solid fa-bars"></i></button></div>
+        <nav class="sidebar-menu">
+            <a href="index.html" class="menu-item"><i class="fa-solid fa-chart-pie"></i><span>Tổng quan</span></a>
+            <a href="venues.html" class="menu-item"><i class="fa-solid fa-building"></i><span>Quản lý sân</span></a>
+            <a href="schedules.html" class="menu-item"><i class="fa-solid fa-calendar-days"></i><span>Giá & khung giờ</span></a>
+            <a href="services.html" class="menu-item"><i class="fa-solid fa-concierge-bell"></i><span>Dịch vụ bổ trợ</span></a>
+            <a href="bookings.html" class="menu-item"><i class="fa-solid fa-clipboard-list"></i><span>Quản lý đặt sân</span></a>
+            <a href="notifications.html" class="menu-item active"><i class="fa-regular fa-bell"></i><span>Thông báo</span></a>
+        </nav>
+        <div class="sidebar-label">TÀI KHOẢN</div><nav class="sidebar-menu"><a href="#" class="menu-item" data-profile-action="profile"><i class="fa-solid fa-user-gear"></i><span>Thông tin cá nhân</span></a></nav>
+    </aside>
+    <div class="main-area">
+        <header class="top-header"><div class="header-left"><button class="mobile-menu-btn" id="mobileMenuBtn"><i class="fa-solid fa-bars"></i></button><div class="breadcrumb"><span>Host</span><i class="fa-solid fa-chevron-right"></i><strong>Thông báo</strong></div></div><div class="header-right"><button class="header-icon-btn" id="notificationBtn"><i class="fa-regular fa-bell"></i></button><div class="profile-wrapper" id="profileWrapper"><button class="profile-trigger" id="profileTrigger"><img src="https://ui-avatars.com/api/?name=Host+SportGo&background=005B3B&color=fff" class="header-avatar" alt="Avatar"><div class="profile-info"><strong>Host SportGo</strong><span>Chủ sân</span></div><i class="fa-solid fa-chevron-down profile-arrow"></i></button><div class="profile-dropdown" id="profileDropdown"><div class="dropdown-user"><img src="https://ui-avatars.com/api/?name=Host+SportGo&background=005B3B&color=fff" alt="Avatar"><div><strong>Host SportGo</strong><span>host@sportgo.vn</span></div></div><div class="dropdown-divider"></div><button class="dropdown-item" data-profile-action="profile"><i class="fa-regular fa-user"></i>Thông tin cá nhân</button><button class="dropdown-item" data-profile-action="password"><i class="fa-solid fa-lock"></i>Đổi mật khẩu</button><div class="dropdown-divider"></div><button class="dropdown-item logout-item" id="logoutBtn"><i class="fa-solid fa-right-from-bracket"></i>Đăng xuất</button></div></div></div></header>
+        <main class="page-content"><section class="page-heading"><div><p class="welcome-text">TRUNG TÂM CẢNH BÁO</p><h1>Thông báo</h1><p class="page-description">Theo dõi đơn đặt sân, đánh giá và cập nhật địa điểm của bạn.</p></div></section><section class="content-card"><div class="card-heading"><div><h3>Thông báo mới nhất</h3><p>Dữ liệu được tải từ hệ thống SportGo.</p></div></div><div id="notificationList" class="notification-list"><div class="empty-state"><p>Đang tải thông báo...</p></div></div></section></main>
+    </div>
+</div>
+<script src="../JS/api.js"></script><script src="../JS/host/host-layout.js"></script><script src="../JS/host/host-notifications.js"></script>
+</body>
+</html>

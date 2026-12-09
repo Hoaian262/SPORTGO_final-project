@@ -70,6 +70,10 @@ public sealed class HostOperationsController(HostOperationsRepository operations
     public async Task<IActionResult> Services(Guid venueId, CancellationToken cancellationToken) =>
         Ok(await operations.ServicesAsync(HostId, venueId, cancellationToken));
 
+    [HttpGet("services")]
+    public async Task<IActionResult> AllServices(CancellationToken cancellationToken) =>
+        Ok(await operations.AllServicesAsync(HostId, cancellationToken));
+
     [HttpPost("venues/{venueId:guid}/services")]
     public Task<IActionResult> CreateService(Guid venueId, ServiceRequest request, CancellationToken cancellationToken) =>
         SaveService(venueId, null, request, cancellationToken);
@@ -78,9 +82,35 @@ public sealed class HostOperationsController(HostOperationsRepository operations
     public Task<IActionResult> EditService(Guid venueId, Guid id, ServiceRequest request, CancellationToken cancellationToken) =>
         SaveService(venueId, id, request, cancellationToken);
 
+    [HttpDelete("venues/{venueId:guid}/services/{id:guid}")]
+    public async Task<IActionResult> DeleteService(Guid venueId, Guid id, CancellationToken cancellationToken)
+    {
+        var deleted = await operations.DeleteServiceAsync(HostId, venueId, id, cancellationToken);
+        return deleted ? NoContent() : NotFound();
+    }
+
     [HttpGet("courts/{courtId:guid}/pricing")]
     public async Task<IActionResult> Pricing(Guid courtId, CancellationToken cancellationToken) =>
         Ok(await operations.PricingAsync(HostId, courtId, cancellationToken));
+
+    [HttpGet("pricing")]
+    public async Task<IActionResult> AllPricing(CancellationToken cancellationToken) =>
+        Ok(await operations.AllPricingAsync(HostId, cancellationToken));
+
+    [HttpGet("calendar")]
+    public async Task<IActionResult> Calendar([FromQuery] DateTimeOffset from,
+        [FromQuery] DateTimeOffset to, CancellationToken cancellationToken)
+    {
+        if (from >= to || to - from > TimeSpan.FromDays(31))
+        {
+            return Problem(statusCode: 400, title: "Calendar range must be between 1 and 31 days.");
+        }
+        return Ok(await operations.CalendarAsync(HostId, from, to, cancellationToken));
+    }
+
+    [HttpGet("notifications")]
+    public async Task<IActionResult> Notifications(CancellationToken cancellationToken) =>
+        Ok(await operations.NotificationsAsync(HostId, cancellationToken));
 
     [HttpPost("courts/{courtId:guid}/pricing")]
     public Task<IActionResult> CreatePricing(Guid courtId, PricingRequest request, CancellationToken cancellationToken) =>
@@ -89,6 +119,13 @@ public sealed class HostOperationsController(HostOperationsRepository operations
     [HttpPut("courts/{courtId:guid}/pricing/{id:guid}")]
     public Task<IActionResult> EditPricing(Guid courtId, Guid id, PricingRequest request, CancellationToken cancellationToken) =>
         SavePricing(courtId, id, request, cancellationToken);
+
+    [HttpDelete("courts/{courtId:guid}/pricing/{id:guid}")]
+    public async Task<IActionResult> DeletePricing(Guid courtId, Guid id, CancellationToken cancellationToken)
+    {
+        var deleted = await operations.DeletePricingAsync(HostId, courtId, id, cancellationToken);
+        return deleted ? NoContent() : NotFound();
+    }
 
     [HttpGet("reviews")]
     public async Task<IActionResult> Reviews(CancellationToken cancellationToken, [Range(1, 100000)] int page = 1) =>

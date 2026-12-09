@@ -4,3 +4,29 @@ GET {{SportGo.Api_HostAddress}}/weatherforecast/
 Accept: application/json
 
 ###
+
+@hostAccessToken = paste-host-access-token-here
+
+### Host dashboard
+GET {{SportGo.Api_HostAddress}}/api/host/dashboard
+Authorization: Bearer {{hostAccessToken}}
+
+### Host venues
+GET {{SportGo.Api_HostAddress}}/api/host/venues?page=1
+Authorization: Bearer {{hostAccessToken}}
+
+### Host services
+GET {{SportGo.Api_HostAddress}}/api/host/services
+Authorization: Bearer {{hostAccessToken}}
+
+### Host pricing rules
+GET {{SportGo.Api_HostAddress}}/api/host/pricing
+Authorization: Bearer {{hostAccessToken}}
+
+### Host calendar
+GET {{SportGo.Api_HostAddress}}/api/host/calendar?from=2026-12-07T00:00:00%2B07:00&to=2026-12-14T00:00:00%2B07:00
+Authorization: Bearer {{hostAccessToken}}
+
+### Host notifications
+GET {{SportGo.Api_HostAddress}}/api/host/notifications
+Authorization: Bearer {{hostAccessToken}}

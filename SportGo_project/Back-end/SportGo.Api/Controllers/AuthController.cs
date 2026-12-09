@@ -1,3 +1,4 @@
+
 using System.ComponentModel.DataAnnotations;
 using System.Net.Http.Headers;
 using Microsoft.AspNetCore.Authorization;
@@ -10,28 +11,57 @@ namespace SportGo.Api.Controllers;
 [ApiController]
 [Route("api/auth")]
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
-public sealed class AuthController(SupabaseAuthService auth, ProfileRepository profiles) : ControllerBase
+public sealed class AuthController(
+    SupabaseAuthService auth,
+    ProfileRepository profiles) : ControllerBase
 {
     [HttpPost("register")]
-    public Task<IActionResult> Register(RegisterRequest request, CancellationToken cancellationToken) =>
-        ForwardAsync("signup", new { email = request.Email, password = request.Password,
-                data = new { full_name = request.FullName.Trim() } },
-            readSession: true, cancellationToken: cancellationToken);
+    public Task<IActionResult> Register(
+        RegisterRequest request,
+        CancellationToken cancellationToken) =>
+        ForwardAsync(
+            "signup",
+            new
+            {
+                email = request.Email,
+                password = request.Password,
+                data = new { full_name = request.FullName.Trim() }
+            },
+            readSession: true,
+            cancellationToken: cancellationToken);
 
     [HttpPost("login")]
-    public Task<IActionResult> Login(Credentials request, CancellationToken cancellationToken) =>
-        ForwardAsync("token?grant_type=password", new { email = request.Email, password = request.Password },
-            readSession: true, cancellationToken: cancellationToken);
+    public Task<IActionResult> Login(
+        Credentials request,
+        CancellationToken cancellationToken) =>
+        ForwardAsync(
+            "token?grant_type=password",
+            new
+            {
+                email = request.Email,
+                password = request.Password
+            },
+            readSession: true,
+            cancellationToken: cancellationToken);
 
     [HttpPost("refresh")]
-    public Task<IActionResult> Refresh(RefreshRequest request, CancellationToken cancellationToken) =>
-        ForwardAsync("token?grant_type=refresh_token", new { refresh_token = request.RefreshToken },
-            readSession: true, cancellationToken: cancellationToken);
+    public Task<IActionResult> Refresh(
+        RefreshRequest request,
+        CancellationToken cancellationToken) =>
+        ForwardAsync(
+            "token?grant_type=refresh_token",
+            new { refresh_token = request.RefreshToken },
+            readSession: true,
+            cancellationToken: cancellationToken);
 
     [Authorize]
     [HttpPost("logout")]
-    public Task<IActionResult> Logout(CancellationToken cancellationToken) =>
-        ForwardAsync("logout?scope=local", null, accessToken: AccessToken(),
+    public Task<IActionResult> Logout(
+        CancellationToken cancellationToken) =>
+        ForwardAsync(
+            "logout?scope=local",
+            null,
+            accessToken: AccessToken(),
             cancellationToken: cancellationToken);
 
     [Authorize]
@@ -40,51 +70,152 @@ public sealed class AuthController(SupabaseAuthService auth, ProfileRepository p
 
     [Authorize]
     [HttpPut("profile")]
-    public async Task<IActionResult> UpdateProfile(ProfileUpdate request,
+    public async Task<IActionResult> UpdateProfile(
+        ProfileUpdate request,
         CancellationToken cancellationToken)
     {
-        var profile = await profiles.UpdateAsync(CurrentProfile().Id, request.FullName.Trim(),
-            request.Phone?.Trim(), cancellationToken);
+        var profile = await profiles.UpdateAsync(
+            CurrentProfile().Id,
+            request.FullName.Trim(),
+            request.Phone?.Trim(),
+            cancellationToken);
+
         return profile is null ? Forbid() : Ok(profile);
     }
 
+    // ĐỔI MẬT KHẨU
     [Authorize]
     [HttpPut("password")]
-    public Task<IActionResult> ChangePassword(PasswordUpdate request,
-        CancellationToken cancellationToken) =>
-        ForwardAsync("user", new { password = request.Password }, accessToken: AccessToken(),
+    public async Task<IActionResult> ChangePassword(
+        PasswordUpdate request,
+        CancellationToken cancellationToken)
+    {
+        // Lấy email từ JWT của người dùng
+        var email = User.FindFirst("email")?.Value
+            ?? User.FindFirst(
+                System.Security.Claims.ClaimTypes.Email)?.Value;
+
+        if (string.IsNullOrWhiteSpace(email))
+        {
+            return Unauthorized(new
+            {
+                message = "Không xác định được email tài khoản."
+            });
+        }
+
+        // Xác minh mật khẩu hiện tại
+        var (verifyStatus, _) = await auth.SendAsync(
+            "token?grant_type=password",
+            new
+            {
+                email,
+                password = request.CurrentPassword
+            },
+            accessToken: null,
+            readSession: false,
             cancellationToken: cancellationToken);
 
-    [HttpPost("recover")]
-    public Task<IActionResult> Recover(RecoveryRequest request, CancellationToken cancellationToken) =>
-        ForwardAsync("recover", new { email = request.Email }, cancellationToken: cancellationToken);
-
-    private async Task<IActionResult> ForwardAsync(string path, object? body, bool readSession = false,
-        string? accessToken = null, CancellationToken cancellationToken = default)
-    {
-        var (status, session) = await auth.SendAsync(path, body, accessToken, readSession, cancellationToken);
-        if (status >= 400)
+        if (verifyStatus == 400 || verifyStatus == 401)
         {
-            return Problem(statusCode: status, title: "Supabase Auth rejected the request.");
+            return Unauthorized(new
+            {
+                message = "Mật khẩu hiện tại không chính xác."
+            });
         }
-        return session is null ? StatusCode(status) : StatusCode(status, session.Value);
+
+        if (verifyStatus >= 400)
+        {
+            return Problem(
+                statusCode: verifyStatus,
+                title: "Không thể xác minh mật khẩu hiện tại.");
+        }
+
+        // Nếu mật khẩu cũ chính xác, cập nhật mật khẩu mới
+        var (updateStatus, _) = await auth.SendAsync(
+            "user",
+            new
+            {
+                password = request.NewPassword
+            },
+            accessToken: AccessToken(),
+            readSession: false,
+            cancellationToken: cancellationToken);
+
+        if (updateStatus >= 400)
+        {
+            return Problem(
+                statusCode: updateStatus,
+                title: "Không thể cập nhật mật khẩu mới.");
+        }
+
+        return Ok(new
+        {
+            message = "Đã cập nhật mật khẩu thành công."
+        });
     }
 
-    private UserProfile CurrentProfile() => (UserProfile)HttpContext.Items[typeof(UserProfile)]!;
+    [HttpPost("recover")]
+    public Task<IActionResult> Recover(
+        RecoveryRequest request,
+        CancellationToken cancellationToken) =>
+        ForwardAsync(
+            "recover",
+            new { email = request.Email },
+            cancellationToken: cancellationToken);
 
-    private string? AccessToken() => AuthenticationHeaderValue.Parse(Request.Headers.Authorization!).Parameter;
+    private async Task<IActionResult> ForwardAsync(
+        string path,
+        object? body,
+        bool readSession = false,
+        string? accessToken = null,
+        CancellationToken cancellationToken = default)
+    {
+        var (status, session) = await auth.SendAsync(
+            path,
+            body,
+            accessToken,
+            readSession,
+            cancellationToken);
+
+        if (status >= 400)
+        {
+            return Problem(
+                statusCode: status,
+                title: "Supabase Auth rejected the request.");
+        }
+
+        return session is null
+            ? StatusCode(status)
+            : StatusCode(status, session.Value);
+    }
+
+    private UserProfile CurrentProfile() =>
+        (UserProfile)HttpContext.Items[typeof(UserProfile)]!;
+
+    private string? AccessToken() =>
+        AuthenticationHeaderValue.Parse(
+            Request.Headers.Authorization!).Parameter;
 
     public sealed record Credentials(
         [Required, EmailAddress, StringLength(254)] string Email,
         [Required, StringLength(256)] string Password);
+
     public sealed record RegisterRequest(
         [Required, EmailAddress, StringLength(254)] string Email,
         [Required, StringLength(256, MinimumLength = 8)] string Password,
         [Required, StringLength(120)] string FullName);
-    public sealed record RefreshRequest([Required, StringLength(4096)] string RefreshToken);
+
+    public sealed record RefreshRequest(
+        [Required, StringLength(4096)] string RefreshToken);
+
     public sealed record ProfileUpdate(
         [Required, StringLength(120)] string FullName,
         [Phone, StringLength(30)] string? Phone);
-    public sealed record PasswordUpdate([Required, StringLength(256, MinimumLength = 8)] string Password);
-    public sealed record RecoveryRequest([Required, EmailAddress, StringLength(254)] string Email);
+
+    public sealed record PasswordUpdate(
+        [Required, StringLength(256)] string CurrentPassword,
+        [Required, StringLength(256, MinimumLength = 8)] string NewPassword);
+
+    public sealed record RecoveryRequest(
+        [Required, EmailAddress, StringLength(254)] string Email);
 }

@@ -1,14 +1,31 @@
 
-document.addEventListener("DOMContentLoaded", () => {
+document.addEventListener("DOMContentLoaded", async () => {
+    if (window.hostReady && !(await window.hostReady)) return;
     const body = document.getElementById("venueTableBody");
     if (!body) return;
 
-    let venues = [
-        {id:1, name:"Sân cầu lông A", sport:"Cầu lông", address:"Quận 1, TP.HCM", quantity:3, status:"Đang hoạt động"},
-        {id:2, name:"Sân bóng đá B", sport:"Bóng đá", address:"Quận 7, TP.HCM", quantity:2, status:"Đang hoạt động"},
-        {id:3, name:"Sân tennis C", sport:"Tennis", address:"Quận 3, TP.HCM", quantity:2, status:"Chờ kiểm duyệt"},
-        {id:4, name:"Sân cầu lông D", sport:"Cầu lông", address:"TP. Thủ Đức, TP.HCM", quantity:4, status:"Tạm ngưng"}
-    ];
+    let venues = [];
+
+    const api = window.sportGoApi;
+
+    function statusLabel(status) {
+        return ({ approved: "Đang hoạt động", pending: "Chờ kiểm duyệt", rejected: "Tạm ngưng", draft: "Bản nháp" })[status] || status;
+    }
+
+    function slugify(value) {
+        return value.normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+            .toLowerCase().replace(/đ/g, "d").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+    }
+
+    async function load() {
+        venues = (await api.request("host/venues?page=1", { auth: true })).map(venue => ({
+            ...venue,
+            sport: "Địa điểm",
+            quantity: venue.courtCount ?? 0,
+            status: statusLabel(venue.status)
+        }));
+        render();
+    }
 
     const modal = document.getElementById("venueModal");
     const form = document.getElementById("venueForm");
@@ -28,12 +45,10 @@ document.addEventListener("DOMContentLoaded", () => {
 
     function render() {
         const keyword = document.getElementById("venueSearch").value.toLowerCase();
-        const sport = document.getElementById("venueSportFilter").value;
         const status = document.getElementById("venueStatusFilter").value;
 
         const filtered = venues.filter(v =>
             v.name.toLowerCase().includes(keyword) &&
-            (!sport || v.sport === sport) &&
             (!status || v.status === status)
         );
 
@@ -81,42 +96,48 @@ document.addEventListener("DOMContentLoaded", () => {
 
     document.getElementById("addVenueBtn").addEventListener("click", () => openModal());
 
-    form.addEventListener("submit", event => {
+    form.addEventListener("submit", async event => {
         event.preventDefault();
 
         const id = document.getElementById("venueId").value;
         const data = {
-            id: id ? Number(id) : Date.now(),
+            id: id || null,
             name: document.getElementById("venueName").value.trim(),
-            sport: document.getElementById("venueSport").value,
             quantity: Number(document.getElementById("venueQuantity").value),
             address: document.getElementById("venueAddress").value.trim(),
             description: document.getElementById("venueDescription").value.trim(),
             image: document.getElementById("venueImage").value.trim(),
-            status: "Chờ kiểm duyệt"
         };
 
         if (!data.name || !data.address || data.quantity < 1) return;
 
-        if (id) {
-            const old = venues.find(v => v.id === Number(id));
-            data.status = old.status;
-            venues = venues.map(v => v.id === Number(id) ? data : v);
-            showToast("Đã cập nhật thông tin sân.");
-        } else {
-            venues.push(data);
-            showToast("Đã thêm sân. Sân mới đang chờ kiểm duyệt.");
+        try {
+            if (id) {
+                await api.request("host/venues/" + encodeURIComponent(id), {
+                    method: "PUT", auth: true,
+                    body: { name: data.name, address: data.address, district: null,
+                        description: data.description || null, coverImage: data.image || null }
+                });
+                showToast("Đã cập nhật thông tin địa điểm.");
+            } else {
+                await api.request("host/venues", {
+                    method: "POST", auth: true,
+                    body: { name: data.name, slug: slugify(data.name) + "-" + Date.now(), address: data.address, district: null }
+                });
+                showToast("Đã thêm địa điểm và lưu vào database.");
+            }
+            modal.classList.remove("show");
+            await load();
+        } catch (error) {
+            showToast(error.message, "error");
         }
-
-        modal.classList.remove("show");
-        render();
     });
 
     body.addEventListener("click", event => {
         const button = event.target.closest("[data-action]");
         if (!button) return;
 
-        const id = Number(button.dataset.id);
+        const id = button.dataset.id;
         const venue = venues.find(v => v.id === id);
 
         if (button.dataset.action === "edit") {
@@ -125,15 +146,15 @@ document.addEventListener("DOMContentLoaded", () => {
 
         if (button.dataset.action === "delete") {
             if (confirm(`Bạn có chắc muốn xóa ${venue.name}?`)) {
-                venues = venues.filter(v => v.id !== id);
-                render();
-                showToast("Đã xóa sân khỏi danh sách demo.");
+                api.request("host/venues/" + encodeURIComponent(id), { method: "DELETE", auth: true })
+                    .then(() => load())
+                    .then(() => showToast("Đã xóa địa điểm."))
+                    .catch(error => showToast(error.message, "error"));
             }
         }
     });
 
     document.getElementById("venueSearch").addEventListener("input", render);
-    document.getElementById("venueSportFilter").addEventListener("change", render);
     document.getElementById("venueStatusFilter").addEventListener("change", render);
 
     document.querySelectorAll('[data-close-modal="venueModal"]').forEach(btn => {
@@ -144,5 +165,5 @@ document.addEventListener("DOMContentLoaded", () => {
         if (event.target === modal) modal.classList.remove("show");
     });
 
-    render();
+    load().catch(error => showToast(error.message, "error"));
 });

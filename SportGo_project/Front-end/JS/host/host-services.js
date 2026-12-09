@@ -1,15 +1,30 @@
 
-document.addEventListener("DOMContentLoaded", () => {
+document.addEventListener("DOMContentLoaded", async () => {
+    if (window.hostReady && !(await window.hostReady)) return;
     const body = document.getElementById("serviceTableBody");
     if (!body) return;
 
-    let services = [
-        {id:1, name:"Thuê vợt", category:"Thiết bị thể thao", venue:"Sân cầu lông A", price:20000, description:"Thuê vợt cầu lông", status:"Đang cung cấp"},
-        {id:2, name:"Nước suối", category:"Đồ uống", venue:"Tất cả sân", price:10000, description:"Nước uống đóng chai", status:"Đang cung cấp"},
-        {id:3, name:"Thuê bóng", category:"Thiết bị thể thao", venue:"Sân bóng đá B", price:30000, description:"Thuê bóng thi đấu", status:"Đang cung cấp"},
-        {id:4, name:"Khăn lạnh", category:"Tiện ích", venue:"Tất cả sân", price:10000, description:"Khăn lạnh sử dụng một lần", status:"Tạm ngưng"},
-        {id:5, name:"Thuê giày", category:"Thiết bị thể thao", venue:"Sân bóng đá B", price:40000, description:"Giày thi đấu", status:"Đang cung cấp"}
-    ];
+    let services = [];
+    const api = window.sportGoApi;
+
+    function statusLabel(active) {
+        return active ? "Đang cung cấp" : "Tạm ngưng";
+    }
+
+    async function load() {
+        const [serviceRows, venues] = await Promise.all([
+            api.request("host/services", { auth: true }),
+            api.request("host/venues?page=1", { auth: true })
+        ]);
+        services = serviceRows.map(service => ({
+            ...service,
+            category: service.unit || "Dịch vụ",
+            status: statusLabel(service.active)
+        }));
+        const venueSelect = document.getElementById("serviceVenue");
+        venueSelect.replaceChildren(...venues.map(venue => new Option(venue.name, venue.id)));
+        render();
+    }
 
     const modal = document.getElementById("serviceModal");
     const form = document.getElementById("serviceForm");
@@ -64,8 +79,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
         if (service) {
             document.getElementById("serviceName").value = service.name;
-            document.getElementById("serviceCategory").value = service.category;
-            document.getElementById("serviceVenue").value = service.venue;
+            document.getElementById("serviceCategory").value = service.unit || "";
+            document.getElementById("serviceVenue").value = service.venueId;
             document.getElementById("servicePrice").value = service.price;
             document.getElementById("serviceDescription").value = service.description;
             document.getElementById("serviceStatus").value = service.status;
@@ -76,53 +91,59 @@ document.addEventListener("DOMContentLoaded", () => {
 
     document.getElementById("addServiceBtn").addEventListener("click", () => openModal());
 
-    form.addEventListener("submit", event => {
+    form.addEventListener("submit", async event => {
         event.preventDefault();
 
         const id = document.getElementById("serviceId").value;
         const data = {
-            id: id ? Number(id) : Date.now(),
+            id: id || null,
             name: document.getElementById("serviceName").value.trim(),
-            category: document.getElementById("serviceCategory").value,
-            venue: document.getElementById("serviceVenue").value,
+            venueId: document.getElementById("serviceVenue").value,
             price: Number(document.getElementById("servicePrice").value),
             description: document.getElementById("serviceDescription").value.trim(),
-            status: document.getElementById("serviceStatus").value
+            active: document.getElementById("serviceStatus").value === "Đang cung cấp"
         };
 
         if (!data.name || data.price < 0) return;
 
-        if (id) {
-            services = services.map(s => s.id === Number(id) ? data : s);
-            showToast("Đã cập nhật dịch vụ.");
-        } else {
-            services.push(data);
-            showToast("Đã thêm dịch vụ mới.");
+        try {
+            const path = "host/venues/" + encodeURIComponent(data.venueId) + "/services" + (id ? "/" + encodeURIComponent(id) : "");
+            await api.request(path, {
+                method: id ? "PUT" : "POST", auth: true,
+                body: { name: data.name, description: data.description || null,
+                    price: data.price, unit: document.getElementById("serviceCategory").value || null,
+                    active: data.active }
+            });
+            modal.classList.remove("show");
+            showToast(id ? "Đã cập nhật dịch vụ." : "Đã thêm dịch vụ.");
+            await load();
+        } catch (error) {
+            showToast(error.message, "error");
         }
-
-        modal.classList.remove("show");
-        render();
     });
 
     body.addEventListener("click", event => {
         const button = event.target.closest("[data-action]");
         if (!button) return;
 
-        const id = Number(button.dataset.id);
+        const id = button.dataset.id;
         const service = services.find(s => s.id === id);
 
         if (button.dataset.action === "edit") openModal(service);
 
         if (button.dataset.action === "toggle") {
-            service.status = service.status === "Đang cung cấp" ? "Tạm ngưng" : "Đang cung cấp";
-            render();
-            showToast("Đã cập nhật trạng thái dịch vụ.");
+            api.request("host/venues/" + encodeURIComponent(service.venueId) + "/services/" + encodeURIComponent(id), {
+                method: "PUT", auth: true,
+                body: { name: service.name, description: service.description || null,
+                    price: service.price, unit: service.unit || null, active: !service.active }
+            }).then(load).then(() => showToast("Đã cập nhật trạng thái dịch vụ."))
+                .catch(error => showToast(error.message, "error"));
         }
 
         if (button.dataset.action === "delete" && confirm("Bạn có chắc muốn xóa dịch vụ này?")) {
-            services = services.filter(s => s.id !== id);
-            render();
-            showToast("Đã xóa dịch vụ.");
+            api.request("host/venues/" + encodeURIComponent(service.venueId) + "/services/" + encodeURIComponent(id), { method: "DELETE", auth: true })
+                .then(load).then(() => showToast("Đã xóa dịch vụ."))
+                .catch(error => showToast(error.message, "error"));
         }
     });
 
@@ -137,5 +158,5 @@ document.addEventListener("DOMContentLoaded", () => {
         if (event.target === modal) modal.classList.remove("show");
     });
 
-    render();
+    load().catch(error => showToast(error.message, "error"));
 });

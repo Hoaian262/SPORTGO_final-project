@@ -1,15 +1,36 @@
 
-document.addEventListener("DOMContentLoaded", () => {
+document.addEventListener("DOMContentLoaded", async () => {
+    if (window.hostReady && !(await window.hostReady)) return;
     const body = document.getElementById("bookingTableBody");
     if (!body) return;
 
-    const bookings = [
+    let bookings = [
         {id:"SG00124", customer:"Nguyễn Minh Anh", phone:"0901234567", venue:"Sân cầu lông A", date:"2026-12-10", time:"08:00 - 09:00", total:120000, status:"Đã thanh toán", method:"VNPay"},
         {id:"SG00123", customer:"Trần Quốc Bảo", phone:"0912345678", venue:"Sân bóng đá B", date:"2026-12-10", time:"17:00 - 18:00", total:350000, status:"Chờ thanh toán", method:"VNPay"},
         {id:"SG00122", customer:"Lê Hoàng Nam", phone:"0923456789", venue:"Sân tennis C", date:"2026-12-11", time:"19:00 - 20:00", total:200000, status:"Đã thanh toán", method:"VNPay"},
         {id:"SG00121", customer:"Phạm Thu Hà", phone:"0934567890", venue:"Sân cầu lông A", date:"2026-12-09", time:"18:00 - 19:00", total:150000, status:"Đã hoàn thành", method:"VNPay"},
         {id:"SG00120", customer:"Võ Minh Tuấn", phone:"0945678901", venue:"Sân bóng đá B", date:"2026-12-08", time:"16:00 - 17:00", total:350000, status:"Đã hủy", method:"VNPay"}
     ];
+
+    const api = window.sportGoApi;
+    const statusNames = {
+        pending_payment: "Chờ thanh toán", paid: "Đã thanh toán", completed: "Đã hoàn thành",
+        cancelled: "Đã hủy", expired: "Đã hết hạn"
+    };
+
+    async function load() {
+        const response = await api.request("host/bookings?page=1", { auth: true });
+        bookings = (response.items || response).map(item => ({
+            ...item,
+            id: item.bookingCode || item.id,
+            date: item.startAt ? item.startAt.slice(0, 10) : "",
+            time: item.startAt && item.endAt ? `${new Date(item.startAt).toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" })} - ${new Date(item.endAt).toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" })}` : "—",
+            total: Number(item.totalAmount || 0),
+            status: statusNames[item.status] || item.status,
+            method: "—"
+        }));
+        render();
+    }
 
     function formatDate(date) {
         const [year, month, day] = date.split("-");
@@ -136,5 +157,5 @@ document.addEventListener("DOMContentLoaded", () => {
         }
     });
 
-    render();
+    load().catch(error => showToast(error.message, "error"));
 });

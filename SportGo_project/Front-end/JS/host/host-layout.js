@@ -1,5 +1,30 @@
 
 document.addEventListener("DOMContentLoaded", () => {
+    const api = window.sportGoApi;
+    window.hostReady = authorizeHost();
+
+    async function authorizeHost() {
+        const returnTo = encodeURIComponent(location.pathname + location.search);
+        if (!api?.session()) {
+            location.replace(`../profile.html?return=${returnTo}`);
+            return false;
+        }
+
+        try {
+            const profile = await api.request("auth/me", { auth: true });
+            if (profile?.role !== "host" || profile?.isActive === false) {
+                location.replace("../index.html");
+                return false;
+            }
+            window.hostProfile = profile;
+            return true;
+        } catch {
+            api.save(null);
+            location.replace(`../profile.html?return=${returnTo}`);
+            return false;
+        }
+    }
+
     const sidebar = document.getElementById("sidebar");
     const mainArea = document.querySelector(".main-area");
     const sidebarToggle = document.getElementById("sidebarToggle");
@@ -32,12 +57,12 @@ document.addEventListener("DOMContentLoaded", () => {
     };
 
     // Thu gọn Sidebar trên Desktop
-    if (sidebarToggle) {
-        sidebarToggle.addEventListener("click", () => {
-            sidebar.classList.toggle("collapsed");
-            mainArea.classList.toggle("expanded");
-        });
-    }
+    if (sidebarToggle && sidebar && mainArea) {
+    sidebarToggle.addEventListener("click", () => {
+        sidebar.classList.toggle("collapsed");
+        mainArea.classList.toggle("expanded");
+    });
+}
 
     // Mở Sidebar trên Mobile
     if (mobileMenuBtn) {
@@ -84,79 +109,37 @@ document.addEventListener("DOMContentLoaded", () => {
         });
     }
 
-    // Các thao tác tài khoản
-    document.querySelectorAll("[data-profile-action]").forEach(button => {
-        button.addEventListener("click", (event) => {
-            event.preventDefault();
+   // Các thao tác tài khoản
+document.querySelectorAll("[data-profile-action]").forEach(button => {
+    button.addEventListener("click", (event) => {
+        event.preventDefault();
 
-            const action = button.dataset.profileAction;
+        const action = button.dataset.profileAction;
 
             if (action === "profile") {
-                openAccountModal("Thông tin cá nhân", `
-                    <div class="form-grid">
-                        <div class="form-group">
-                            <label>Họ và tên</label>
-                            <input class="form-control" value="Host SportGo">
-                        </div>
-                        <div class="form-group">
-                            <label>Email</label>
-                            <input class="form-control" type="email" value="host@sportgo.vn">
-                        </div>
-                        <div class="form-group">
-                            <label>Số điện thoại</label>
-                            <input class="form-control" value="0900000000">
-                        </div>
-                        <div class="form-group">
-                            <label>Vai trò</label>
-                            <input class="form-control" value="Host" disabled>
-                        </div>
-                    </div>
-                    <div class="form-actions">
-                        <button type="button" class="btn btn-primary" id="saveAccountInfo">
-                            Lưu thay đổi
-                        </button>
-                    </div>
-                `);
-
-                document.getElementById("saveAccountInfo").addEventListener("click", () => {
-                    showToast("Đã lưu thông tin mẫu.");
-                    closeAccountModal();
-                });
+                window.location.href = "../profile.html";
+                return;
             }
 
             if (action === "password") {
-                openAccountModal("Đổi mật khẩu", `
-                    <form id="passwordForm">
-                        <div class="form-group">
-                            <label>Mật khẩu hiện tại</label>
-                            <input class="form-control" type="password" required>
-                        </div>
-                        <br>
-                        <div class="form-group">
-                            <label>Mật khẩu mới</label>
-                            <input class="form-control" type="password" minlength="8" required>
-                        </div>
-                        <br>
-                        <div class="form-group">
-                            <label>Xác nhận mật khẩu mới</label>
-                            <input class="form-control" type="password" minlength="8" required>
-                        </div>
-                        <div class="form-actions">
-                            <button class="btn btn-primary" type="submit">Cập nhật mật khẩu</button>
-                        </div>
-                    </form>
-                `);
-
-                document.getElementById("passwordForm").addEventListener("submit", event => {
-                    event.preventDefault();
-                    showToast("Đây là giao diện demo. Cần Backend để đổi mật khẩu thật.");
-                    closeAccountModal();
-                });
+                window.location.href = "../change-password.html";
+                return;
             }
 
-            if (profileDropdown) profileDropdown.classList.remove("show");
-        });
+        if (action === "profile") {
+            window.location.href = "../profile.html";
+        }
+
+        if (action === "password") {
+            window.location.href = "../change-password.html";
+        }
+
+        // Đóng menu avatar sau khi chọn
+        if (profileDropdown) {
+            profileDropdown.classList.remove("show");
+        }
     });
+});
 
     // Tạo modal tài khoản
     function openAccountModal(title, content) {
@@ -200,18 +183,40 @@ document.addEventListener("DOMContentLoaded", () => {
 
     if (notificationBtn) {
         notificationBtn.addEventListener("click", () => {
-            showToast("Bạn không có thông báo mới.");
+            window.location.href = "notifications.html";
         });
     }
 
-    // Đăng xuất demo
-    if (logoutBtn) {
-        logoutBtn.addEventListener("click", () => {
-            const confirmed = confirm("Bạn có chắc chắn muốn đăng xuất?");
+    // Đăng xuất
+if (logoutBtn) {
+    logoutBtn.addEventListener("click", async () => {
+        const confirmed = confirm("Bạn có chắc chắn muốn đăng xuất?");
 
-            if (confirmed) {
-                showToast("Đăng xuất demo. Khi tích hợp hệ thống, cần gọi API đăng xuất.");
+        if (!confirmed) return;
+
+        const api = window.sportGoApi;
+
+        try {
+            // Gọi API đăng xuất nếu đang có phiên đăng nhập
+            if (api && api.session()) {
+                await api.request("auth/logout", {
+                    method: "POST",
+                    auth: true
+                });
             }
-        });
-    }
+        } catch (error) {
+            console.error("Lỗi khi gọi API đăng xuất:", error);
+        } finally {
+            // Xóa phiên đăng nhập trên trình duyệt
+            if (api) {
+                api.save(null);
+            } else {
+                sessionStorage.removeItem("sportgoAuthSession");
+            }
+
+            // Trở về giao diện chính SportGo
+            window.location.replace("../index.html");
+        }
+    });
+}
 });

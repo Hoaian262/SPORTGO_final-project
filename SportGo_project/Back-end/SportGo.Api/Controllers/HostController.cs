@@ -55,6 +55,13 @@ public sealed class HostController(ManagementRepository management) : Controller
         return venue is null ? NotFound() : Ok(venue);
     }
 
+    [HttpDelete("venues/{id:guid}")]
+    public async Task<IActionResult> Delete(Guid id, CancellationToken cancellationToken)
+    {
+        var deleted = await management.DeleteVenueAsync(id, HostId, cancellationToken);
+        return deleted ? NoContent() : Conflict("Only an owned draft/rejected venue without courts can be deleted.");
+    }
+
     private Guid HostId => ((UserProfile)HttpContext.Items[typeof(UserProfile)]!).Id;
 
     public sealed record VenueRequest([Required, StringLength(120)] string Name,

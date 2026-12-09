@@ -1,16 +1,71 @@
 
-document.addEventListener("DOMContentLoaded", () => {
+document.addEventListener("DOMContentLoaded", async () => {
+    if (window.hostReady && !(await window.hostReady)) return;
     const body = document.getElementById("scheduleTableBody");
     if (!body) return;
 
-    let slots = [
-        {id:1, day:"Thứ 2", start:"06:00", end:"07:00", price:100000, status:"Mở"},
-        {id:2, day:"Thứ 2", start:"07:00", end:"08:00", price:120000, status:"Mở"},
-        {id:3, day:"Thứ 2", start:"17:00", end:"18:00", price:150000, status:"Mở"},
-        {id:4, day:"Thứ 3", start:"06:00", end:"07:00", price:100000, status:"Đóng"},
-        {id:5, day:"Thứ 3", start:"18:00", end:"19:00", price:160000, status:"Mở"},
-        {id:6, day:"Thứ 7", start:"08:00", end:"09:00", price:180000, status:"Mở"}
-    ];
+    const api = window.sportGoApi;
+    let slots = [];
+    const days = ["Chủ nhật", "Thứ 2", "Thứ 3", "Thứ 4", "Thứ 5", "Thứ 6", "Thứ 7"];
+
+    async function load() {
+        const [pricing, venues] = await Promise.all([
+            api.request("host/pricing", { auth: true }),
+            api.request("host/venues?page=1", { auth: true })
+        ]);
+        const courts = (await Promise.all(venues.map(venue =>
+            api.request("host/venues/" + venue.id + "/courts", { auth: true })
+                .then(items => items.map(court => ({ ...court, venue: venue.name })))
+        ))).flat();
+        const courtSelect = document.getElementById("scheduleVenue");
+        courtSelect.replaceChildren(...courts.map(court => new Option(`${court.venue} - ${court.name}`, court.id)));
+        slots = pricing.map(item => ({
+            ...item,
+            day: days[item.dayOfWeek ?? 0],
+            start: String(item.startTime).slice(0, 5),
+            end: String(item.endTime).slice(0, 5),
+            price: Number(item.pricePerHour),
+            status: item.active ? "Mở" : "Đóng"
+        }));
+        render();
+        await renderCalendar(document.getElementById("calendarDate").value || new Date().toISOString().slice(0, 10));
+    }
+
+    async function renderCalendar(selectedDate) {
+        const grid = document.getElementById("calendarGrid");
+        if (!grid) return;
+        const start = new Date(`${selectedDate}T00:00:00`);
+        start.setDate(start.getDate() - ((start.getDay() + 6) % 7));
+        const end = new Date(start);
+        end.setDate(end.getDate() + 7);
+        const query = new URLSearchParams({ from: start.toISOString(), to: end.toISOString() });
+        const calendar = await api.request("host/calendar?" + query, { auth: true });
+        const groups = new Map();
+        for (const item of calendar) {
+            const key = item.startAt.slice(0, 10);
+            if (!groups.has(key)) groups.set(key, []);
+            groups.get(key).push(item);
+        }
+        const columns = [];
+        for (let offset = 0; offset < 7; offset++) {
+            const date = new Date(start);
+            date.setDate(start.getDate() + offset);
+            const key = date.toISOString().slice(0, 10);
+            const column = document.createElement("div");
+            column.className = "host-calendar-day";
+            column.innerHTML = `<h4>${date.toLocaleDateString("vi-VN", { weekday: "short", day: "2-digit", month: "2-digit" })}</h4>`;
+            for (const item of groups.get(key) || []) {
+                const slot = document.createElement("div");
+                slot.className = `calendar-slot ${item.status}`;
+                slot.textContent = `${item.court} · ${new Date(item.startAt).toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" })}`;
+                slot.title = `${item.venue} · ${item.status}`;
+                column.append(slot);
+            }
+            if (!column.querySelector(".calendar-slot")) column.insertAdjacentHTML("beforeend", '<p class="calendar-empty">Trống</p>');
+            columns.push(column);
+        }
+        grid.replaceChildren(...columns);
+    }
 
     const modal = document.getElementById("slotModal");
     const form = document.getElementById("slotForm");
@@ -40,6 +95,9 @@ document.addEventListener("DOMContentLoaded", () => {
     function openModal(slot = null) {
         form.reset();
         document.getElementById("slotId").value = slot ? slot.id : "";
+        if (!slot && document.getElementById("scheduleVenue").value) {
+            document.getElementById("scheduleVenue").value = document.getElementById("scheduleVenue").value;
+        }
         document.getElementById("slotModalTitle").textContent = slot ? "Chỉnh sửa khung giờ" : "Thêm khung giờ";
 
         if (slot) {
@@ -59,6 +117,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
         return slots.some(s =>
             s.id !== ignoredId &&
+            s.courtId === candidate.courtId &&
             s.day === candidate.day &&
             s.start < end &&
             start < s.end
@@ -67,13 +126,17 @@ document.addEventListener("DOMContentLoaded", () => {
 
     document.getElementById("addSlotBtn").addEventListener("click", () => openModal());
     document.getElementById("scheduleDay").addEventListener("change", render);
+    document.getElementById("calendarDate")?.addEventListener("change", event => {
+        renderCalendar(event.target.value).catch(error => showToast(error.message, "error"));
+    });
 
-    form.addEventListener("submit", event => {
+    form.addEventListener("submit", async event => {
         event.preventDefault();
 
         const id = document.getElementById("slotId").value;
         const data = {
-            id: id ? Number(id) : Date.now(),
+            id: id || null,
+            courtId: id ? slots.find(s => s.id === id)?.courtId : document.getElementById("scheduleVenue").value,
             day: document.getElementById("slotDay").value,
             start: document.getElementById("slotStart").value,
             end: document.getElementById("slotEnd").value,
@@ -91,42 +154,56 @@ document.addEventListener("DOMContentLoaded", () => {
             return;
         }
 
-        if (hasOverlap(data, id ? Number(id) : null)) {
+        if (hasOverlap(data, id || null)) {
             showToast("Khung giờ bị trùng với lịch đã thiết lập.", "error");
             return;
         }
 
-        if (id) {
-            slots = slots.map(s => s.id === Number(id) ? data : s);
-            showToast("Đã cập nhật khung giờ.");
-        } else {
-            slots.push(data);
-            showToast("Đã thêm khung giờ.");
+        if (!data.courtId) {
+            showToast("Hãy chọn sân trước khi lưu.", "error");
+            return;
         }
 
-        modal.classList.remove("show");
-        render();
+        try {
+            const path = "host/courts/" + encodeURIComponent(data.courtId) + "/pricing" + (id ? "/" + encodeURIComponent(id) : "");
+            await api.request(path, {
+                method: id ? "PUT" : "POST", auth: true,
+                body: { name: `${data.day} ${data.start}-${data.end}`, dayOfWeek: days.indexOf(data.day),
+                    starts: data.start, ends: data.end, price: data.price, priority: 0,
+                    effectiveFrom: null, effectiveTo: null, active: data.status === "Mở" }
+            });
+            modal.classList.remove("show");
+            showToast(id ? "Đã cập nhật khung giờ." : "Đã thêm khung giờ.");
+            await load();
+        } catch (error) {
+            showToast(error.message, "error");
+        }
     });
 
     body.addEventListener("click", event => {
         const button = event.target.closest("[data-action]");
         if (!button) return;
 
-        const id = Number(button.dataset.id);
+        const id = button.dataset.id;
         const slot = slots.find(s => s.id === id);
 
         if (button.dataset.action === "edit") openModal(slot);
 
         if (button.dataset.action === "toggle") {
-            slot.status = slot.status === "Mở" ? "Đóng" : "Mở";
-            render();
-            showToast("Đã cập nhật trạng thái khung giờ.");
+            api.request("host/courts/" + encodeURIComponent(slot.courtId) + "/pricing/" + encodeURIComponent(id), {
+                method: "PUT", auth: true,
+                body: { name: slot.name, dayOfWeek: days.indexOf(slot.day), starts: slot.start,
+                    ends: slot.end, price: slot.price, priority: slot.priority || 0,
+                    effectiveFrom: slot.effectiveFrom || null, effectiveTo: slot.effectiveTo || null,
+                    active: !slot.active }
+            }).then(load).then(() => showToast("Đã cập nhật trạng thái khung giờ."))
+                .catch(error => showToast(error.message, "error"));
         }
 
         if (button.dataset.action === "delete" && confirm("Bạn có chắc muốn xóa khung giờ này?")) {
-            slots = slots.filter(s => s.id !== id);
-            render();
-            showToast("Đã xóa khung giờ.");
+            api.request("host/courts/" + encodeURIComponent(slot.courtId) + "/pricing/" + encodeURIComponent(id), { method: "DELETE", auth: true })
+                .then(load).then(() => showToast("Đã xóa khung giờ."))
+                .catch(error => showToast(error.message, "error"));
         }
     });
 
@@ -138,5 +215,5 @@ document.addEventListener("DOMContentLoaded", () => {
         if (event.target === modal) modal.classList.remove("show");
     });
 
-    render();
+    load().catch(error => showToast(error.message, "error"));
 });
