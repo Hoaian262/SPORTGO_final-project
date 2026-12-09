@@ -1,0 +1,71 @@
+using System.Text.Json;
+using Dapper;
+using SportGo.Api.Data;
+
+namespace SportGo.Api.Repositories;
+
+public sealed record PendingPayment(string TransactionRef, decimal Amount, DateTime ExpiresAt);
+
+public sealed class PaymentRepository(DbConnectionFactory database)
+{
+    public async Task<PendingPayment?> StartAsync(Guid bookingId, Guid customerId,
+        CancellationToken cancellationToken)
+    {
+        await using var connection = await database.CreateConnectionAsync(cancellationToken);
+        await using var transaction = await connection.BeginTransactionAsync(cancellationToken);
+        var parameters = new { bookingId, customerId };
+        var owned = await connection.ExecuteScalarAsync<Guid?>(new CommandDefinition("""
+            SELECT id FROM public.bookings WHERE id = @bookingId AND customer_id = @customerId FOR UPDATE
+            """, parameters, transaction, cancellationToken: cancellationToken));
+        if (owned is null)
+        {
+            return null;
+        }
+
+        await connection.ExecuteAsync(new CommandDefinition("""
+            SELECT s.id FROM public.court_slots s
+            JOIN public.booking_items i ON i.slot_id = s.id
+            WHERE i.booking_id = @bookingId ORDER BY s.id FOR UPDATE OF s
+            """, parameters, transaction, cancellationToken: cancellationToken));
+
+        var valid = await connection.ExecuteScalarAsync<bool>(new CommandDefinition("""
+            SELECT count(*) > 0 AND bool_and(s.status = 'held'
+                AND s.held_by = b.customer_id AND s.held_until = b.expires_at
+                AND s.held_until > clock_timestamp() AND s.start_at > clock_timestamp())
+            FROM public.bookings b JOIN public.booking_items i ON i.booking_id = b.id
+            JOIN public.court_slots s ON s.id = i.slot_id WHERE b.id = @bookingId
+            """, parameters, transaction, cancellationToken: cancellationToken));
+        if (!valid)
+        {
+            throw new InvalidPaymentHoldException();
+        }
+
+        var payment = await connection.QuerySingleAsync<PendingPayment>(new CommandDefinition("""
+            SELECT result->>'transaction_ref' AS TransactionRef,
+                   (result->>'amount')::numeric AS Amount,
+                   LEAST((result->>'expires_at')::timestamptz, (
+                       SELECT min(i.start_at) FROM public.booking_items i WHERE i.booking_id = @bookingId
+                   )) AS ExpiresAt
+            FROM (SELECT public.initiate_payment(@customerId, @bookingId) AS result) p
+            """, parameters, transaction, cancellationToken: cancellationToken));
+        await transaction.CommitAsync(cancellationToken);
+        return payment;
+    }
+
+    public async Task<bool> ConfirmAsync(string reference, decimal amount, string responseCode,
+        string transactionStatus, string? providerNumber, string? bankCode, string gatewayResponse,
+        CancellationToken cancellationToken)
+    {
+        await using var connection = await database.CreateConnectionAsync(cancellationToken);
+        var json = await connection.ExecuteScalarAsync<string>(new CommandDefinition("""
+            SELECT public.confirm_booking_payment(@reference, @amount, @responseCode,
+                @transactionStatus, @providerNumber, @bankCode, CAST(@gatewayResponse AS jsonb))::text
+            """, new { reference, amount, responseCode, transactionStatus, providerNumber, bankCode,
+                gatewayResponse }, cancellationToken: cancellationToken));
+        using var result = JsonDocument.Parse(json!);
+        return result.RootElement.TryGetProperty("already_processed", out var processed) &&
+            processed.GetBoolean();
+    }
+}
+
+public sealed class InvalidPaymentHoldException : Exception;

@@ -13,6 +13,8 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
     <link rel="stylesheet" href="CSS/style.css">
     <link rel="stylesheet" href="CSS/hero-motion.css">
+    <link rel="stylesheet" href="CSS/live-pages.css">
+    <link rel="stylesheet" href="CSS/design-system.css">
 </head>
 <body>
 
@@ -32,8 +34,8 @@
 
             <div class="header-actions header-actions--guest">
                 <a href="profile.html" class="account-icon" aria-label="Tài khoản của tôi" title="Tài khoản của tôi"><i class="fa-solid fa-user"></i></a>
-                <a href="login.html" class="auth-link">Đăng nhập</a>
-                <a href="signup.html" class="auth-link auth-link--primary">Đăng ký</a>
+                <a href="profile.html?view=login" class="auth-link">Đăng nhập</a>
+                <a href="profile.html?view=register" class="auth-link auth-link--primary">Đăng ký</a>
             </div>
         </div>
 
@@ -71,8 +73,8 @@
         </section>
 
         <section class="home-stats home-container" id="home-stats" aria-label="Số liệu SportGo">
-            <div class="home-stat"><strong data-count="courts">20</strong><span>Địa điểm thể thao</span></div>
-            <div class="home-stat"><strong data-count="sports">5</strong><span>Môn thể thao</span></div>
+            <div class="home-stat"><strong data-live-count="venues">–</strong><span>Địa điểm thể thao</span></div>
+            <div class="home-stat"><strong data-live-count="sports">–</strong><span>Môn thể thao</span></div>
             <div class="home-stat"><strong data-count>8</strong><span>Khu vực trong bộ lọc</span></div>
             <div class="home-stat"><strong data-count>24</strong><span>Giờ đặt sân trực tuyến (24/7)</span></div>
         </section>
@@ -99,74 +101,11 @@
         <section class="home-featured-section home-container">
             <div class="home-section-heading">
                 <span class="home-eyebrow">GỢI Ý DÀNH CHO BẠN</span>
-                <h2>SÂN NỔI BẬT</h2>
-                <p>Những địa điểm thể thao được SportGo tuyển chọn.</p>
+                <h2>ĐỊA ĐIỂM THỂ THAO</h2>
+                <p>Khám phá địa điểm và xem giờ trống.</p>
             </div>
 
-            <div class="home-court-grid">
-                <!-- Sân nổi bật 1: ID 10 -->
-                <article class="home-court-card">
-                    <a href="courts-details.html?id=10" class="home-court-image">
-                        <img src="images/joy.webp" alt="Sân bóng đá Joy Kick Hub" loading="lazy">
-                        <span class="home-court-tag">Nổi bật</span>
-                    </a>
-                    <div class="home-court-content">
-                        <div class="home-court-type">BÓNG ĐÁ</div>
-                        <h3><a href="courts-details.html?id=10">Sân bóng đá Joy Kick Hub</a></h3>
-                        <p class="home-court-location">
-                            <i class="fa-solid fa-location-dot" aria-hidden="true"></i>
-                            Quận 2, TP. Hồ Chí Minh
-                        </p>
-                        <div class="home-court-meta">
-                            <span><i class="fa-solid fa-star" aria-hidden="true"></i> 4.4</span>
-                            <strong>400.000đ <small>/ giờ</small></strong>
-                        </div>
-                        <a href="courts-details.html?id=10" class="home-court-button">Xem chi tiết</a>
-                    </div>
-                </article>
-
-                <!-- Sân nổi bật 2: ID 2 -->
-                <article class="home-court-card">
-                    <a href="courts-details.html?id=2" class="home-court-image">
-                        <img src="images/bongro.jpg" alt="Sân bóng rổ Lam Sơn" loading="lazy">
-                        <span class="home-court-tag">Được yêu thích</span>
-                    </a>
-                    <div class="home-court-content">
-                        <div class="home-court-type">BÓNG RỔ</div>
-                        <h3><a href="courts-details.html?id=2">Sân bóng rổ Lam Sơn</a></h3>
-                        <p class="home-court-location">
-                            <i class="fa-solid fa-location-dot" aria-hidden="true"></i>
-                            Quận 10, TP. Hồ Chí Minh
-                        </p>
-                        <div class="home-court-meta">
-                            <span><i class="fa-solid fa-star" aria-hidden="true"></i> 3.9</span>
-                            <strong>100.000đ <small>/ giờ</small></strong>
-                        </div>
-                        <a href="courts-details.html?id=2" class="home-court-button">Xem chi tiết</a>
-                    </div>
-                </article>
-
-                <!-- Sân nổi bật 3: ID 3 -->
-                <article class="home-court-card">
-                    <a href="courts-details.html?id=3" class="home-court-image">
-                        <img src="images/caulong.webp" alt="Sân cầu lông Vy Phong" loading="lazy">
-                        <span class="home-court-tag">Mới</span>
-                    </a>
-                    <div class="home-court-content">
-                        <div class="home-court-type">CẦU LÔNG</div>
-                        <h3><a href="courts-details.html?id=3">Sân cầu lông Vy Phong</a></h3>
-                        <p class="home-court-location">
-                            <i class="fa-solid fa-location-dot" aria-hidden="true"></i>
-                            Quận 8, TP. Hồ Chí Minh
-                        </p>
-                        <div class="home-court-meta">
-                            <span><i class="fa-solid fa-star" aria-hidden="true"></i> 4.9</span>
-                            <strong>60.000đ <small>/ giờ</small></strong>
-                        </div>
-                        <a href="courts-details.html?id=3" class="home-court-button">Xem chi tiết</a>
-                    </div>
-                </article>
-            </div>
+            <div class="home-court-grid"></div>
 
             <div class="home-view-all">
                 <a href="courts.html">Xem tất cả sân <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
@@ -181,90 +120,7 @@
             </a>
         </section>
 
-        <!-- 5. SÂN GẦN BẠN VÀ SÂN ĐƯỢC TUYỂN CHỌN -->
-        <section class="home-discovery-section home-container">
-            <div class="home-discovery-grid">
-                <div class="home-ranking-panel">
-                    <div class="home-panel-heading">
-                        <div>
-                            <span class="home-eyebrow">THUẬN TIỆN CHO BẠN</span>
-                            <h2>SÂN GẦN BẠN</h2>
-                            <p>Tham khảo các sân theo khu vực.</p>
-                        </div>
-                        <i class="fa-solid fa-location-crosshairs" aria-hidden="true"></i>
-                    </div>
-
-                    <ol class="home-ranking-list">
-                        <li>
-                            <span class="home-rank-number">1</span>
-                            <div class="home-rank-info">
-                                <strong>Joy Kick Hub</strong>
-                                <small>Quận 2</small>
-                            </div>
-                            <a href="courts-details.html?id=10" aria-label="Xem Joy Kick Hub"><i class="fa-solid fa-chevron-right"></i></a>
-                        </li>
-                        <li>
-                            <span class="home-rank-number">2</span>
-                            <div class="home-rank-info">
-                                <strong>Sân bóng rổ Lam Sơn</strong>
-                                <small>Quận 10</small>
-                            </div>
-                            <a href="courts-details.html?id=2" aria-label="Xem sân bóng rổ Lam Sơn"><i class="fa-solid fa-chevron-right"></i></a>
-                        </li>
-                        <li>
-                            <span class="home-rank-number">3</span>
-                            <div class="home-rank-info">
-                                <strong>Sân cầu lông Vy Phong</strong>
-                                <small>Quận 8</small>
-                            </div>
-                            <a href="courts-details.html?id=3" aria-label="Xem sân cầu lông Vy Phong"><i class="fa-solid fa-chevron-right"></i></a>
-                        </li>
-                    </ol>
-                    <a href="courts.html" class="home-panel-link">Tìm sân quanh bạn</a>
-                </div>
-
-                <div class="home-ranking-panel">
-                    <div class="home-panel-heading">
-                        <div>
-                            <span class="home-eyebrow">SPORTGO ĐỀ XUẤT</span>
-                            <h2>SÂN ĐƯỢC TUYỂN CHỌN</h2>
-                            <p>Những địa điểm đáng để bạn trải nghiệm.</p>
-                        </div>
-                        <i class="fa-solid fa-award" aria-hidden="true"></i>
-                    </div>
-
-                    <ol class="home-ranking-list">
-                        <li>
-                            <span class="home-rank-number">1</span>
-                            <div class="home-rank-info">
-                                <strong>Sân cầu lông Vy Phong</strong>
-                                <small>Địa điểm cầu lông tại Quận 8</small>
-                            </div>
-                            <span class="home-rank-score"><i class="fa-solid fa-star"></i> 4.9</span>
-                        </li>
-                        <li>
-                            <span class="home-rank-number">2</span>
-                            <div class="home-rank-info">
-                                <strong>Joy Kick Hub</strong>
-                                <small>Sân bóng đá tại Quận 2</small>
-                            </div>
-                            <span class="home-rank-score"><i class="fa-solid fa-star"></i> 4.4</span>
-                        </li>
-                        <li>
-                            <span class="home-rank-number">3</span>
-                            <div class="home-rank-info">
-                                <strong>Sân bóng rổ Lam Sơn</strong>
-                                <small>Sân bóng rổ tại Quận 10</small>
-                            </div>
-                            <span class="home-rank-score"><i class="fa-solid fa-star"></i> 3.9</span>
-                        </li>
-                    </ol>
-                    <a href="courts.html" class="home-panel-link">Khám phá sân nổi bật</a>
-                </div>
-            </div>
-        </section>
-
-        <!-- 6. HƯỚNG DẪN ĐẶT SÂN -->
+<!-- 6. HƯỚNG DẪN ĐẶT SÂN -->
         <section class="home-booking-section">
             <div class="home-container">
                 <div class="home-section-heading">
@@ -359,11 +215,9 @@
         </div>
     </footer>
 
-    <script src="JS/courts-data.js"></script>
-    <script src="JS/courts-page.js"></script>
-    <script src="JS/court-filter.js"></script>
-    <script src="JS/court-search.js"></script>
     <script src="JS/motion.js"></script>
     <script type="module" src="JS/hero-3d.js"></script>
+    <script src="JS/api.js"></script>
+    <script type="module" src="JS/catalog-module.js"></script>
 </body>
 </html>

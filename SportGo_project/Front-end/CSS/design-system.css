@@ -1,0 +1,58 @@
+:root {
+    --sg-forest: #082d25;
+    --sg-green: #096047;
+    --sg-lime: #b7ed62;
+    --sg-ink: #152923;
+    --sg-muted: #50645b;
+    --sg-canvas: #f2f6f3;
+    --sg-line: #d2ded6;
+    --sg-surface: #fff;
+    --sg-danger: #9e293a;
+    --sg-space-1: .5rem;
+    --sg-space-2: .75rem;
+    --sg-space-3: 1rem;
+    --sg-space-4: 1.5rem;
+    --sg-space-5: 2rem;
+    --sg-radius: .875rem;
+    --sg-shadow: 0 3px 14px #082d250b;
+    --sg-font: 'Be Vietnam Pro', system-ui, sans-serif;
+}
+
+body { font-family: var(--sg-font); }
+:where(button, input, select, textarea) { font: inherit; }
+:focus-visible { outline: 3px solid var(--sg-green); outline-offset: 3px; }
+:where(button, input, select, textarea):disabled { opacity: .6; cursor: not-allowed; }
+.sg-live-panel { color: var(--sg-ink); overflow-wrap: anywhere; }
+.sg-live-panel > h1 { font-size: clamp(1.75rem, 4vw, 3rem); line-height: 1.16; }
+.sg-live-panel > h2 { margin-block-start: var(--sg-space-4); }
+.sg-live-panel :where(p, dd) { line-height: 1.6; }
+.sg-live-panel a.court-card-button, .sg-live-panel button.court-card-button {
+    display: inline-flex; align-items: center; min-height: 44px; padding: .6rem 1rem;
+    border: 1px solid transparent; border-radius: .6rem; background: var(--sg-green);
+    color: #fff; font-weight: 600; text-decoration: none; cursor: pointer;
+}
+.sg-live-panel .court-card-button:hover:not(:disabled) { background: var(--sg-forest); }
+.sg-live-panel .court-card-button:active:not(:disabled) { transform: translateY(1px); }
+.sg-live-form :where(input, select, textarea):not([type=checkbox]) { min-height: 44px; }
+.sg-card, .sg-live-booking, .sg-state {
+    border: 1px solid var(--sg-line); border-radius: var(--sg-radius);
+    background: var(--sg-surface); padding: var(--sg-space-4); box-shadow: var(--sg-shadow);
+}
+.sg-state { margin-block: var(--sg-space-3); background: var(--sg-canvas); }
+.sg-state[role=alert] { border-color: var(--sg-danger); color: var(--sg-danger); }
+.sg-badge { display: inline-block; padding: .2rem .6rem; border-radius: 99px; color: var(--sg-green); background: #e2f1e7; font-size: .875rem; }
+.sg-crumbs { margin-block-end: var(--sg-space-3); color: var(--sg-muted); font-size: .875rem; }
+.sg-crumbs a, .sg-text-link { color: var(--sg-green); text-decoration: underline; text-underline-offset: .2em; }
+.sg-table-scroll { overflow-x: auto; max-width: 100%; }
+.sg-table { width: 100%; border-collapse: collapse; text-align: start; }
+.sg-table :where(th, td) { padding: .75rem; border-bottom: 1px solid var(--sg-line); text-align: start; }
+.sg-table th { background: var(--sg-canvas); }
+.sg-skeleton { min-height: 5rem; background: #e6eee8; border-radius: var(--sg-radius); }
+.sg-dialog { margin: auto; width: min(32rem, calc(100% - 2rem)); color: var(--sg-ink); }
+.sg-dialog::backdrop { background: #082d2580; }
+.sg-toast { position: fixed; inset: auto 1rem 1rem auto; max-width: min(24rem, calc(100vw - 2rem)); z-index: 20; }
+.sg-tabs { display: flex; flex-wrap: wrap; gap: var(--sg-space-2); margin-block: 1rem; }
+.sg-tabs [aria-current=page] { font-weight: 700; color: var(--sg-forest); }
+.sg-skip { position: fixed; inset: .5rem auto auto .5rem; transform: translateY(-150%); z-index: 99; background: #fff; padding: .75rem; }
+.sg-skip:focus { transform: none; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }

@@ -1,0 +1,55 @@
+.sg-live-panel {
+    max-width: 76rem;
+    margin: 2rem auto;
+    padding: clamp(1rem, 4vw, 2rem);
+}
+
+.sg-live-panel h1,
+.sg-live-panel h2 {
+    margin-block: .5rem 1rem;
+}
+
+.sg-live-form,
+.sg-live-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    gap: .75rem;
+    margin-block: 1rem;
+}
+
+.sg-live-form label {
+    display: grid;
+    gap: .25rem;
+    max-width: 100%;
+}
+
+.sg-live-form input:not([type="checkbox"]),
+.sg-live-form select,
+.sg-live-form textarea {
+    min-width: min(12rem, 72vw);
+    max-width: 100%;
+    padding: .5rem .75rem;
+    border: 1px solid #738090;
+    border-radius: .4rem;
+    background: #fff;
+    color: #17212b;
+}
+
+.sg-live-panel :focus-visible {
+    outline: 2px solid #174e96;
+    outline-offset: 3px;
+}
+
+.sg-live-actions img {
+    width: min(100%, 14rem);
+    aspect-ratio: 4 / 3;
+    object-fit: cover;
+    border-radius: .5rem;
+}
+
+.sg-live-booking {
+    margin-block: 1rem;
+    padding-block: 1rem;
+    border-bottom: 1px solid #b2bac5;
+}

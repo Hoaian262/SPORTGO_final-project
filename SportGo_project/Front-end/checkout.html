@@ -13,6 +13,8 @@
     <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
     <link rel="stylesheet" href="CSS/style.css">
+    <link rel="stylesheet" href="CSS/live-pages.css">
+    <link rel="stylesheet" href="CSS/design-system.css">
 </head>
 
 <body>
@@ -39,8 +41,8 @@
                    title="Tài khoản của tôi">
                     <i class="fa-solid fa-user"></i>
                 </a>
-                <a href="login.html" class="auth-link">Đăng nhập</a>
-                <a href="signup.html" class="auth-link auth-link--primary">Đăng ký</a>
+                <a href="profile.html?view=login" class="auth-link">Đăng nhập</a>
+                <a href="profile.html?view=register" class="auth-link auth-link--primary">Đăng ký</a>
             </div>
 
         </div>
@@ -289,7 +291,8 @@
     </footer>
     
 
-    <script src="JS/checkout.js"></script>
 
+    <script src="JS/api.js"></script>
+    <script type="module" src="JS/checkout-module.js"></script>
 </body>
 </html>

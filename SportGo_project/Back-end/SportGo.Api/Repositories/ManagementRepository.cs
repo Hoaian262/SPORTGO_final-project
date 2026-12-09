@@ -1,0 +1,116 @@
+using Dapper;
+using SportGo.Api.Data;
+
+namespace SportGo.Api.Repositories;
+
+public sealed record ManagementTotals(int Venues, int Courts, int Bookings, decimal SuccessfulPayments);
+public sealed record ManagedVenue(Guid Id, string Name, string Slug, string Address, string? District,
+    string Status, string? RejectionReason);
+
+public sealed class ManagementRepository(DbConnectionFactory database)
+{
+    private const string VenueFields = """
+        id, name, slug, address, district, status::text AS Status, rejection_reason AS RejectionReason
+        """;
+
+    public async Task<ManagementTotals> DashboardAsync(Guid? hostId, CancellationToken cancellationToken)
+    {
+        await using var connection = await database.CreateConnectionAsync(cancellationToken);
+        return await connection.QuerySingleAsync<ManagementTotals>(new CommandDefinition("""
+            WITH scope AS (SELECT id FROM public.venues WHERE @hostId::uuid IS NULL OR host_id = @hostId),
+            relevant_bookings AS (SELECT b.id FROM public.bookings b JOIN scope v ON v.id = b.venue_id)
+            SELECT (SELECT count(*)::int FROM scope) AS Venues,
+                   (SELECT count(*)::int FROM public.courts c JOIN scope v ON v.id = c.venue_id) AS Courts,
+                   (SELECT count(*)::int FROM relevant_bookings) AS Bookings,
+                   (SELECT COALESCE(sum(p.amount), 0) FROM public.payments p
+                    JOIN relevant_bookings b ON b.id = p.booking_id
+                    WHERE p.status = 'success') AS SuccessfulPayments
+            """, new { hostId }, cancellationToken: cancellationToken));
+    }
+
+    public async Task<IEnumerable<ManagedVenue>> ListVenuesAsync(Guid? hostId, bool pendingOnly,
+        int page, CancellationToken cancellationToken)
+    {
+        await using var connection = await database.CreateConnectionAsync(cancellationToken);
+        return await connection.QueryAsync<ManagedVenue>(new CommandDefinition($"""
+            SELECT {VenueFields} FROM public.venues
+            WHERE (@hostId::uuid IS NULL OR host_id = @hostId)
+              AND (NOT @pendingOnly OR status = 'pending')
+            ORDER BY created_at DESC, id LIMIT 30 OFFSET ((@page - 1) * 30)
+            """, new { hostId, pendingOnly, page }, cancellationToken: cancellationToken));
+    }
+
+    public async Task<ManagedVenue?> CreateVenueAsync(Guid hostId, string name, string slug,
+        string address, string? district, CancellationToken cancellationToken)
+    {
+        await using var connection = await database.CreateConnectionAsync(cancellationToken);
+        return await connection.QuerySingleOrDefaultAsync<ManagedVenue>(new CommandDefinition($"""
+            INSERT INTO public.venues (host_id, name, slug, address, district)
+            VALUES (@hostId, @name, @slug, @address, @district)
+            ON CONFLICT (slug) DO NOTHING RETURNING {VenueFields}
+            """, new { hostId, name, slug, address, district }, cancellationToken: cancellationToken));
+    }
+
+    public async Task<ManagedVenue?> SubmitVenueAsync(Guid id, Guid hostId, CancellationToken cancellationToken)
+    {
+        await using var connection = await database.CreateConnectionAsync(cancellationToken);
+        return await connection.QuerySingleOrDefaultAsync<ManagedVenue>(new CommandDefinition($"""
+            UPDATE public.venues SET status = 'pending', rejection_reason = NULL
+            WHERE id = @id AND host_id = @hostId AND status IN ('draft', 'rejected')
+            RETURNING {VenueFields}
+            """, new { id, hostId }, cancellationToken: cancellationToken));
+    }
+
+    public async Task<ManagedVenue?> UpdateVenueAsync(Guid id, Guid hostId, string name, string address,
+        string? district, string? description, string? coverImage, CancellationToken cancellationToken)
+    {
+        await using var connection = await database.CreateConnectionAsync(cancellationToken);
+        return await connection.QuerySingleOrDefaultAsync<ManagedVenue>(new CommandDefinition($"""
+            UPDATE public.venues SET name = @name, address = @address, district = @district,
+                description = @description, cover_image = @coverImage
+            WHERE id = @id AND host_id = @hostId AND status IN ('draft', 'rejected')
+            RETURNING {VenueFields}
+            """, new { id, hostId, name, address, district, description, coverImage },
+            cancellationToken: cancellationToken));
+    }
+
+    public async Task<IEnumerable<MonthlyRevenue>> RevenueAsync(Guid? hostId, CancellationToken cancellationToken)
+    {
+        await using var connection = await database.CreateConnectionAsync(cancellationToken);
+        return await connection.QueryAsync<MonthlyRevenue>(new CommandDefinition("""
+            WITH months AS (
+                SELECT generate_series(
+                    date_trunc('month', now() AT TIME ZONE 'Asia/Ho_Chi_Minh') - interval '5 months',
+                    date_trunc('month', now() AT TIME ZONE 'Asia/Ho_Chi_Minh'), interval '1 month'
+                ) AS local_month
+            ), paid AS (
+                SELECT date_trunc('month', p.paid_at AT TIME ZONE 'Asia/Ho_Chi_Minh') AS local_month,
+                       sum(p.amount) AS revenue, count(*)::int AS transactions
+                FROM public.payments p JOIN public.bookings b ON b.id = p.booking_id
+                JOIN public.venues v ON v.id = b.venue_id
+                WHERE p.status = 'success' AND p.paid_at IS NOT NULL
+                    AND (@hostId::uuid IS NULL OR v.host_id = @hostId)
+                    AND p.paid_at >= ((SELECT min(local_month) FROM months) AT TIME ZONE 'Asia/Ho_Chi_Minh')
+                GROUP BY 1
+            )
+            SELECT to_char(m.local_month, 'YYYY-MM') AS Month, COALESCE(p.revenue, 0) AS Revenue,
+                   COALESCE(p.transactions, 0) AS Transactions
+            FROM months m LEFT JOIN paid p USING (local_month) ORDER BY m.local_month
+            """, new { hostId }, cancellationToken: cancellationToken));
+    }
+
+    public async Task<ManagedVenue?> ReviewVenueAsync(Guid id, bool approve, string? reason,
+        CancellationToken cancellationToken)
+    {
+        await using var connection = await database.CreateConnectionAsync(cancellationToken);
+        return await connection.QuerySingleOrDefaultAsync<ManagedVenue>(new CommandDefinition($"""
+            UPDATE public.venues
+            SET status = CASE WHEN @approve THEN 'approved'::public.venue_status
+                              ELSE 'rejected'::public.venue_status END,
+                rejection_reason = CASE WHEN @approve THEN NULL ELSE @reason END
+            WHERE id = @id AND status = 'pending' RETURNING {VenueFields}
+            """, new { id, approve, reason }, cancellationToken: cancellationToken));
+    }
+}
+
+public sealed record MonthlyRevenue(string Month, decimal Revenue, int Transactions);

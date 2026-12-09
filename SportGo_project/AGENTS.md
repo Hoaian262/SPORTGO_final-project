@@ -5,7 +5,7 @@
 
 SportGo là website đặt sân thể thao dành cho người dùng có nhu cầu tìm kiếm và đặt sân trực tuyến.
 
-Phiên bản MVP tập trung vào người đặt sân. Phần mềm quản lý riêng dành cho chủ sân nằm ngoài phạm vi đồ án hiện tại.
+ Phiên bản tích hợp có các module Customer, Host và Admin ở các mức độ hoàn thiện khác nhau. Phạm vi từng thành viên được ghi trong [MODULE_OWNERSHIP.md](docs/MODULE_OWNERSHIP.md).
 
 ## 2. Nguyên tắc phát triển
 
@@ -33,6 +33,9 @@ Phiên bản MVP tập trung vào người đặt sân. Phần mềm quản lý 
 - Cập nhật tài liệu khi chức năng hoặc cách sử dụng thay đổi.
 
 ## 5. Nguyên tắc sử dụng AI
+
+- Xác định module và file sở hữu theo [MODULE_OWNERSHIP.md](docs/MODULE_OWNERSHIP.md) trước khi giao việc cho agent.
+- Trao đổi với Leader trước khi sửa cấu hình dùng chung, hợp đồng API liên module, quyền truy cập và migration.
 
 - AI chỉ đóng vai trò công cụ hỗ trợ phân tích, thiết kế, lập trình và kiểm thử.
 - Thành viên phải kiểm tra tính chính xác của kết quả do AI tạo ra.

@@ -1,0 +1,54 @@
+using Dapper;
+using SportGo.Api.Data;
+
+namespace SportGo.Api.Repositories;
+
+public sealed record FavoriteVenue(Guid Id, string Name, string Address);
+
+public sealed class CustomerRepository(DbConnectionFactory database)
+{
+    public async Task<IEnumerable<FavoriteVenue>> WishlistAsync(Guid customerId,
+        CancellationToken cancellationToken)
+    {
+        await using var connection = await database.CreateConnectionAsync(cancellationToken);
+        return await connection.QueryAsync<FavoriteVenue>(new CommandDefinition("""
+            SELECT v.id, v.name, v.address FROM public.wishlists w JOIN public.venues v ON v.id = w.venue_id
+            WHERE w.customer_id = @customerId AND public.is_public_venue(v.id)
+            ORDER BY w.created_at DESC, v.id
+            """, new { customerId }, cancellationToken: cancellationToken));
+    }
+
+    public async Task<bool> SaveVenueAsync(Guid customerId, Guid venueId, CancellationToken cancellationToken)
+    {
+        await using var connection = await database.CreateConnectionAsync(cancellationToken);
+        return await connection.ExecuteScalarAsync<bool>(new CommandDefinition("""
+            WITH eligible AS (SELECT id FROM public.venues WHERE id = @venueId AND public.is_public_venue(id)),
+            inserted AS (
+                INSERT INTO public.wishlists (customer_id, venue_id)
+                SELECT @customerId, id FROM eligible ON CONFLICT DO NOTHING
+            )
+            SELECT EXISTS (SELECT 1 FROM eligible)
+            """, new { customerId, venueId }, cancellationToken: cancellationToken));
+    }
+
+    public async Task RemoveVenueAsync(Guid customerId, Guid venueId, CancellationToken cancellationToken)
+    {
+        await using var connection = await database.CreateConnectionAsync(cancellationToken);
+        await connection.ExecuteAsync(new CommandDefinition("""
+            DELETE FROM public.wishlists WHERE customer_id = @customerId AND venue_id = @venueId
+            """, new { customerId, venueId }, cancellationToken: cancellationToken));
+    }
+
+    public async Task<Guid?> CreateReviewAsync(Guid customerId, Guid bookingId, int rating,
+        string? comment, CancellationToken cancellationToken)
+    {
+        await using var connection = await database.CreateConnectionAsync(cancellationToken);
+        return await connection.ExecuteScalarAsync<Guid?>(new CommandDefinition("""
+            INSERT INTO public.reviews (customer_id, booking_id, venue_id, rating, comment)
+            SELECT b.customer_id, b.id, b.venue_id, @rating, @comment
+            FROM public.bookings b WHERE b.id = @bookingId AND b.customer_id = @customerId
+              AND b.status = 'completed'
+            ON CONFLICT (booking_id) DO NOTHING RETURNING id
+            """, new { customerId, bookingId, rating, comment }, cancellationToken: cancellationToken));
+    }
+}

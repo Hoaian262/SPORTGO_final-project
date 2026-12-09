@@ -1,0 +1,76 @@
+using System.Text.Json;
+using Dapper;
+using SportGo.Api.Data;
+
+namespace SportGo.Api.Repositories;
+
+public sealed record BookingSummary(Guid Id, string BookingCode, Guid VenueId, string VenueName,
+    string Status, decimal TotalAmount, DateTime CreatedAt, DateTime? ExpiresAt);
+
+public sealed class BookingRepository(DbConnectionFactory database)
+{
+    public Task<JsonElement?> CreateAsync(Guid customerId, Guid venueId, Guid[] slots, string name,
+        string phone, string? email, string? note, CancellationToken cancellationToken) =>
+        QueryJsonAsync("""
+            SELECT public.create_booking(@customerId, @venueId, @slots, @name, @phone, @email, @note)::text
+            """, new { customerId, venueId, slots, name, phone, email, note }, cancellationToken);
+
+    public Task<JsonElement?> CheckoutAsync(Guid customerId, Guid id, string services, string? voucher,
+        CancellationToken cancellationToken) =>
+        QueryJsonAsync("""
+            SELECT public.update_booking_checkout(@customerId, @id, CAST(@services AS jsonb), @voucher)::text
+            """, new { customerId, id, services, voucher }, cancellationToken);
+
+    public Task<JsonElement?> CancelAsync(Guid customerId, Guid id, string reason,
+        CancellationToken cancellationToken) =>
+        QueryJsonAsync("""
+            SELECT public.cancel_booking(@customerId, @id, @reason)::text
+            """, new { customerId, id, reason }, cancellationToken);
+
+    public async Task<IEnumerable<BookingSummary>> ListAsync(Guid customerId, int page, int pageSize,
+        CancellationToken cancellationToken)
+    {
+        await using var connection = await database.CreateConnectionAsync(cancellationToken);
+        return await connection.QueryAsync<BookingSummary>(new CommandDefinition("""
+            SELECT b.id, b.booking_code AS BookingCode, b.venue_id AS VenueId, v.name AS VenueName,
+                   b.status::text AS Status, b.total_amount AS TotalAmount,
+                   b.created_at AS CreatedAt, b.expires_at AS ExpiresAt
+            FROM public.bookings b JOIN public.venues v ON v.id = b.venue_id
+            WHERE b.customer_id = @customerId
+            ORDER BY b.created_at DESC, b.id DESC
+            LIMIT @pageSize OFFSET ((@page - 1) * @pageSize)
+            """, new { customerId, page, pageSize }, cancellationToken: cancellationToken));
+    }
+
+    public Task<JsonElement?> FindAsync(Guid customerId, Guid id, CancellationToken cancellationToken) =>
+        QueryJsonAsync("""
+            SELECT jsonb_build_object(
+                'id', b.id, 'bookingCode', b.booking_code, 'status', b.status,
+                'venueId', b.venue_id, 'venueName', v.name, 'createdAt', b.created_at,
+                'expiresAt', b.expires_at, 'courtSubtotal', b.court_subtotal,
+                'serviceSubtotal', b.service_subtotal, 'discountAmount', b.discount_amount,
+                'totalAmount', b.total_amount, 'cancellationReason', b.cancellation_reason,
+                'slots', COALESCE((SELECT jsonb_agg(jsonb_build_object(
+                        'id', i.slot_id, 'courtName', i.court_name, 'startAt', i.start_at,
+                        'endAt', i.end_at, 'unitPrice', i.unit_price) ORDER BY i.start_at, i.id)
+                    FROM public.booking_items i WHERE i.booking_id = b.id), '[]'::jsonb),
+                'services', COALESCE((SELECT jsonb_agg(jsonb_build_object(
+                        'id', s.service_id, 'name', s.service_name, 'quantity', s.quantity,
+                        'unitPrice', s.unit_price, 'subtotal', s.subtotal) ORDER BY s.service_name, s.id)
+                    FROM public.booking_services s WHERE s.booking_id = b.id), '[]'::jsonb),
+                'paymentStatus', (SELECT p.status FROM public.payments p WHERE p.booking_id = b.id
+                    ORDER BY p.created_at DESC, p.id DESC LIMIT 1)
+            )::text
+            FROM public.bookings b JOIN public.venues v ON v.id = b.venue_id
+            WHERE b.id = @id AND b.customer_id = @customerId
+            """, new { customerId, id }, cancellationToken);
+
+    private async Task<JsonElement?> QueryJsonAsync(string sql, object parameters,
+        CancellationToken cancellationToken)
+    {
+        await using var connection = await database.CreateConnectionAsync(cancellationToken);
+        var json = await connection.ExecuteScalarAsync<string>(
+            new CommandDefinition(sql, parameters, cancellationToken: cancellationToken));
+        return json is null ? null : JsonSerializer.Deserialize<JsonElement>(json);
+    }
+}

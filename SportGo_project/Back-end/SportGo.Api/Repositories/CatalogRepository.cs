@@ -1,0 +1,121 @@
+using System.Text.Json;
+using Dapper;
+using SportGo.Api.Data;
+
+namespace SportGo.Api.Repositories;
+
+public sealed record Sport(long Id, string Name, string Slug, string? IconUrl);
+public sealed record VenueSummary(Guid Id, string Name, string Slug, string Address, string? Ward,
+    string? District, string? City, string? CoverImage, decimal MinimumPrice);
+public sealed record Slot(Guid Id, DateTime StartAt, DateTime EndAt, decimal Price);
+public sealed record VenueSearch(string? Search, long? SportId, string? District, decimal? MinPrice,
+    decimal? MaxPrice, bool? Indoor, long? AmenityId, string Sort, int Page, int PageSize);
+
+public sealed class CatalogRepository(DbConnectionFactory database)
+{
+    public async Task<IEnumerable<Sport>> GetSportsAsync(CancellationToken cancellationToken)
+    {
+        await using var connection = await database.CreateConnectionAsync(cancellationToken);
+        return await connection.QueryAsync<Sport>(new CommandDefinition("""
+            SELECT id, name, slug, icon_url AS IconUrl FROM public.sports
+            WHERE is_active ORDER BY name, id
+            """, cancellationToken: cancellationToken));
+    }
+
+    public async Task<(IEnumerable<VenueSummary> Items, int Total)> SearchAsync(VenueSearch search,
+        CancellationToken cancellationToken)
+    {
+        await using var connection = await database.CreateConnectionAsync(cancellationToken);
+        const string matches = """
+            FROM public.venues v
+            JOIN LATERAL (
+                SELECT min(c.base_price) AS minimum_price
+                FROM public.courts c JOIN public.sports s ON s.id = c.sport_id
+                WHERE c.venue_id = v.id AND c.is_active AND s.is_active
+                  AND (@SportId::bigint IS NULL OR c.sport_id = @SportId)
+                  AND (@MinPrice::numeric IS NULL OR c.base_price >= @MinPrice)
+                  AND (@MaxPrice::numeric IS NULL OR c.base_price <= @MaxPrice)
+                  AND (@Indoor::bool IS NULL OR c.is_indoor = @Indoor)
+            ) matching ON matching.minimum_price IS NOT NULL
+            WHERE public.is_public_venue(v.id)
+              AND (@Search::text IS NULL OR strpos(lower(v.name || ' ' || v.address), lower(@Search)) > 0)
+              AND (@District::text IS NULL OR lower(v.district) = lower(@District))
+              AND (@AmenityId::bigint IS NULL OR EXISTS (
+                    SELECT 1 FROM public.venue_amenities a
+                    WHERE a.venue_id = v.id AND a.amenity_id = @AmenityId))
+            """;
+        var sql = $"""
+            SELECT v.id, v.name, v.slug, v.address, v.ward, v.district, v.city,
+                   v.cover_image AS CoverImage, matching.minimum_price AS MinimumPrice
+            {matches}
+            ORDER BY CASE WHEN @Sort = 'price-asc' THEN matching.minimum_price END ASC,
+                     CASE WHEN @Sort = 'price-desc' THEN matching.minimum_price END DESC,
+                     v.name, v.id
+            LIMIT @PageSize OFFSET ((@Page - 1) * @PageSize);
+            SELECT COUNT(*)::int {matches};
+            """;
+        await using var transaction = await connection.BeginTransactionAsync(
+            System.Data.IsolationLevel.RepeatableRead, cancellationToken);
+        using var result = await connection.QueryMultipleAsync(
+            new CommandDefinition(sql, search, transaction, cancellationToken: cancellationToken));
+        var venues = await result.ReadAsync<VenueSummary>();
+        var total = await result.ReadSingleAsync<int>();
+        await transaction.CommitAsync(cancellationToken);
+        return (venues, total);
+    }
+
+    public async Task<JsonElement?> FindVenueAsync(Guid id, CancellationToken cancellationToken)
+    {
+        await using var connection = await database.CreateConnectionAsync(cancellationToken);
+        var json = await connection.ExecuteScalarAsync<string>(new CommandDefinition("""
+            SELECT jsonb_build_object(
+                'id', v.id, 'name', v.name, 'slug', v.slug, 'description', v.description,
+                'address', v.address, 'ward', v.ward, 'district', v.district, 'city', v.city,
+                'coverImage', v.cover_image, 'phone', v.phone,
+                'latitude', v.latitude, 'longitude', v.longitude,
+                'courts', COALESCE((SELECT jsonb_agg(jsonb_build_object(
+                    'id', c.id, 'name', c.name, 'sportId', c.sport_id, 'sport', s.name,
+                    'description', c.description, 'surfaceType', c.surface_type,
+                    'indoor', c.is_indoor, 'capacity', c.capacity, 'basePrice', c.base_price
+                ) ORDER BY c.name, c.id)
+                    FROM public.courts c JOIN public.sports s ON s.id = c.sport_id
+                    WHERE c.venue_id = v.id AND c.is_active AND s.is_active), '[]'::jsonb),
+                'amenities', COALESCE((SELECT jsonb_agg(jsonb_build_object(
+                    'id', a.id, 'name', a.name, 'icon', a.icon) ORDER BY a.name, a.id)
+                    FROM public.amenities a JOIN public.venue_amenities va ON va.amenity_id = a.id
+                    WHERE va.venue_id = v.id), '[]'::jsonb),
+                'images', COALESCE((SELECT jsonb_agg(jsonb_build_object(
+                    'url', i.image_url, 'altText', i.alt_text) ORDER BY i.sort_order, i.id)
+                    FROM public.venue_images i WHERE i.venue_id = v.id), '[]'::jsonb),
+                'services', COALESCE((SELECT jsonb_agg(jsonb_build_object(
+                    'id', s.id, 'name', s.name, 'description', s.description,
+                    'imageUrl', s.image_url, 'price', s.price, 'unit', s.unit) ORDER BY s.name, s.id)
+                    FROM public.services s WHERE s.venue_id = v.id AND s.is_active), '[]'::jsonb),
+                'reviews', COALESCE((SELECT jsonb_agg(to_jsonb(r) ORDER BY r."createdAt" DESC, r.id)
+                    FROM (SELECT id, rating, comment, host_reply AS "hostReply", created_at AS "createdAt"
+                          FROM public.reviews WHERE venue_id = v.id AND is_visible
+                          ORDER BY created_at DESC, id LIMIT 20) r), '[]'::jsonb)
+            )::text
+            FROM public.venues v WHERE v.id = @id AND public.is_public_venue(v.id)
+            """, new { id }, cancellationToken: cancellationToken));
+        return json is null ? null : JsonSerializer.Deserialize<JsonElement>(json);
+    }
+
+    public async Task<IEnumerable<Slot>> GetSlotsAsync(Guid id, DateOnly date,
+        CancellationToken cancellationToken)
+    {
+        await using var connection = await database.CreateConnectionAsync(cancellationToken);
+        return await connection.QueryAsync<Slot>(new CommandDefinition("""
+            SELECT cs.id, cs.start_at AS StartAt, cs.end_at AS EndAt, cs.price
+            FROM public.court_slots cs
+            JOIN public.courts c ON c.id = cs.court_id
+            JOIN public.sports s ON s.id = c.sport_id
+            WHERE c.id = @id AND c.is_active AND s.is_active AND public.is_public_venue(c.venue_id)
+              AND cs.status = 'available' AND cs.start_at > now()
+              AND cs.start_at >= (@date::timestamp AT TIME ZONE 'Asia/Ho_Chi_Minh')
+              AND cs.start_at < ((@date::date + 1)::timestamp AT TIME ZONE 'Asia/Ho_Chi_Minh')
+            ORDER BY cs.start_at, cs.id
+            """, new { id, date = date.ToDateTime(TimeOnly.MinValue) },
+            cancellationToken: cancellationToken));
+    }
+}
