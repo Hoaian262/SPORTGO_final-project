@@ -59,6 +59,7 @@ Gói Free phù hợp cho demo. Render ghi nhận thời gian chờ khởi độn
 | Database__RootCertificate | Tùy chọn để chỉ định file CA nếu khác CA đi kèm |
 | Supabase__Url | URL HTTPS của project |
 | Supabase__PublishableKey | Publishable key của project |
+| SUPABASE_SERVICE_ROLE_KEY | Service-role key chỉ dành cho backend Admin để tạo/xóa tài khoản; lưu trong Render Environment, không đưa vào repository |
 | Cors__AllowedOrigins__0 | Origin HTTPS của Vercel |
 | VnPay__TmnCode | Mã Merchant Sandbox |
 | VnPay__HashSecret | Secret Merchant Sandbox |

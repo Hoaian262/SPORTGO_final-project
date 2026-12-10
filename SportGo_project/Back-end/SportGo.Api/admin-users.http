@@ -1,0 +1,18 @@
+@baseUrl = http://localhost:3000
+@adminToken = replace-with-admin-access-token
+
+### Create a customer account
+POST {{baseUrl}}/api/admin/users
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "email": "new-customer@example.com",
+  "password": "TemporaryPassword123!",
+  "fullName": "Nguyen Van A",
+  "role": "customer"
+}
+
+### Delete an account by profile ID
+DELETE {{baseUrl}}/api/admin/users/00000000-0000-0000-0000-000000000000
+Authorization: Bearer {{adminToken}}

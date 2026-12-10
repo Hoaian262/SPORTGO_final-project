@@ -31,12 +31,28 @@ internal static class SupabaseAuthentication
 
         var issuer = projectUrl.GetLeftPart(UriPartial.Authority) + "/auth/v1";
         var key = builder.Configuration["Supabase:PublishableKey"] ?? Local("SUPABASE_PUBLISHABLE_KEY");
+        var serviceRoleKey = builder.Configuration["Supabase:ServiceRoleKey"] ??
+            Environment.GetEnvironmentVariable("SUPABASE_SERVICE_ROLE_KEY") ?? Local("SUPABASE_SERVICE_ROLE_KEY");
         if (builder.Environment.IsProduction() && string.IsNullOrWhiteSpace(key))
         {
             throw new InvalidOperationException("Configure Supabase:PublishableKey for Production.");
         }
 
         builder.Services.AddScoped<ProfileRepository>();
+        builder.Services.AddHttpClient<SupabaseAdminUsersService>(client =>
+        {
+            client.BaseAddress = new Uri(issuer + "/admin/users/");
+            client.Timeout = TimeSpan.FromSeconds(10);
+            if (!string.IsNullOrWhiteSpace(serviceRoleKey))
+            {
+                client.DefaultRequestHeaders.Add("apikey", serviceRoleKey);
+                client.DefaultRequestHeaders.Authorization =
+                    new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", serviceRoleKey);
+            }
+        }).ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
+
+        builder.Services.AddSingleton(new SupabaseAdminUsersConfiguration(
+            !string.IsNullOrWhiteSpace(serviceRoleKey)));
         builder.Services.AddHttpClient<SupabaseAuthService>(client =>
         {
             client.BaseAddress = new Uri(issuer + "/");

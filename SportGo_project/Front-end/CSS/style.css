@@ -4667,6 +4667,94 @@ a.information-value:hover {
     outline: 2px solid var(--color-accent);
     outline-offset: 4px;
 }
+
+.header-actions--authenticated {
+    min-height: 44px;
+}
+
+.home-account-menu {
+    position: relative;
+    z-index: 20;
+}
+
+.home-account-trigger {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    max-width: min(260px, 60vw);
+    padding: 9px 14px;
+    border: 1px solid rgba(255, 255, 255, .72);
+    border-radius: 28px;
+    background: rgba(255, 255, 255, .14);
+    color: var(--color-white);
+    cursor: pointer;
+    list-style: none;
+}
+
+.home-account-trigger::-webkit-details-marker {
+    display: none;
+}
+
+.home-account-trigger::after {
+    content: "⌄";
+    color: var(--color-accent);
+}
+
+.home-account-trigger span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.home-account-dropdown {
+    position: absolute;
+    top: calc(100% + 10px);
+    right: 0;
+    z-index: 1002;
+    display: none;
+    min-width: 205px;
+    overflow: hidden;
+    border: 1px solid rgba(255, 255, 255, .16);
+    border-radius: 12px;
+    background: #103d32;
+    box-shadow: 0 14px 32px rgba(0, 0, 0, .28);
+}
+
+.home-account-menu[open] .home-account-dropdown {
+    display: grid;
+}
+
+.home-account-dropdown a,
+.home-account-logout {
+    display: block;
+    width: 100%;
+    box-sizing: border-box;
+    padding: 12px 15px;
+    border: 0;
+    background: transparent;
+    color: var(--color-white);
+    font: inherit;
+    text-align: left;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.home-account-dropdown a:hover,
+.home-account-logout:hover:not(:disabled) {
+    background: rgba(255, 255, 255, .12);
+    color: var(--color-accent);
+}
+
+.home-account-admin {
+    border-block: 1px solid rgba(255, 255, 255, .14) !important;
+    font-weight: 700 !important;
+}
+
+.home-account-dropdown :focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: -3px;
+}
+
 .sg-modal-overlay {
   position: fixed; inset: 0;
   background: rgba(10, 40, 30, 0.45);

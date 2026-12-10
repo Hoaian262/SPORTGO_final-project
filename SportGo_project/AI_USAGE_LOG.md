@@ -1,5 +1,26 @@
 # Nhật ký sử dụng AI
 
+## 10/12/2026 — Duy trì phiên Admin trên header trang chủ
+
+- **Công cụ** Codex.
+- **Yêu cầu** Giữ trạng thái đăng nhập khi điều hướng về trang chủ và thêm lối vào Quản trị SportGo trong menu Tài khoản.
+- **Thay đổi** Header trang chủ xác minh phiên hiện có và hiển thị menu tài khoản theo vai trò; menu xổ xuống của dashboard Admin có liên kết Quản trị SportGo.
+- **Xác minh** Kiểm tra cú pháp JavaScript và `git diff --check`.
+
+## 10/12/2026 — Bổ sung dữ liệu và cảnh báo Tổng quan Admin
+
+- **Công cụ** Codex.
+- **Yêu cầu** Hiển thị chủ sân cùng sân thể thao, bỏ mục chủ sân riêng, thêm biểu đồ doanh thu và lối tắt thông báo đơn hủy/yêu cầu hoàn tiền.
+- **Thay đổi** Bổ sung tên chủ sân vào API danh sách địa điểm; thêm biểu đồ doanh thu sáu tháng và endpoint tổng hợp đơn hủy/yêu cầu hoàn tiền đang cần chú ý; các thông báo mở đúng danh sách Admin, đơn hủy mở chi tiết đơn.
+- **Xác minh** Kiểm tra cú pháp JavaScript, build API và `git diff --check`.
+
+## 10/12/2026 — Hoàn thiện dashboard Admin
+
+- **Công cụ** Codex.
+- **Yêu cầu** Gộp quản lý sân vào mục địa điểm, đổi tên thành “Sân thể thao”, bổ sung xem chi tiết đơn đặt sân và bỏ mục Thanh toán, Đối soát.
+- **Thay đổi** Danh sách sân theo từng địa điểm có thể mở rộng; thêm API và hộp thoại chi tiết đơn gồm thông tin khách, khung giờ, dịch vụ, tổng tiền và giao dịch liên quan; gỡ Thanh toán và Đối soát khỏi menu và bộ chọn dữ liệu Admin.
+- **Xác minh** Cú pháp các module JavaScript hợp lệ, `dotnet msbuild /t:Compile` thành công, `git diff --check` sạch trên các tệp của tác vụ.
+
 ## 08/12/2026 — Ổn định Foundation và bàn giao
 
 - **Công cụ** Codex.
@@ -18,3 +39,30 @@
 - **Yêu cầu** Tích hợp bốn tệp hero do người dùng cung cấp vào SportGo.
 - **Thay đổi** Gắn đoạn HTML vào trang chủ, thêm tài nguyên CSS và JavaScript, lấy số địa điểm và số môn từ dữ liệu sân mẫu.
 - **Xác minh** Kiểm tra cú pháp JavaScript và vị trí nạp tài nguyên. Thành viên dự án xác nhận giao diện trước khi gộp.
+## 10/12/2026 — Quản lý tài khoản Admin
+
+- **Công cụ** Codex.
+- **Yêu cầu** Bổ sung chức năng thêm và xóa tài khoản trong quản trị Admin.
+- **Thay đổi** Thêm form tạo tài khoản khách hàng/chủ sân, nút xóa có xác nhận, endpoint Admin dùng Supabase Auth Admin API và ghi hồ sơ tương ứng; tài khoản quản trị bị bảo vệ, tài khoản còn liên kết dữ liệu được báo không thể xóa.
+- **Xác minh** Kiểm tra cú pháp JavaScript, build API và diff sau khi hoàn tất.
+
+## 10/12/2026 — Điều chỉnh luồng thêm tài khoản
+
+- **Công cụ** Codex.
+- **Yêu cầu** Chỉ hiện nút Thêm tài khoản ở danh sách; mở giao diện nhập riêng và quay lại danh sách sau khi tạo thành công.
+- **Thay đổi** Tách biểu mẫu khỏi danh sách, xếp các trường theo chiều dọc, thêm nút quay lại; sau khi tạo xong tải lại danh sách tài khoản.
+- **Xác minh** Kiểm tra cú pháp JavaScript và `git diff --check`.
+
+## 10/12/2026 — Bổ sung luồng thêm voucher Admin
+
+- **Công cụ** Codex.
+- **Yêu cầu** Thêm nút voucher, chỉ mở biểu mẫu khi Admin chọn thêm.
+- **Thay đổi** Thêm nút Thêm voucher và biểu mẫu riêng theo chiều dọc, gồm phạm vi áp dụng, điều kiện giảm, giới hạn dùng và thời hạn; tạo xong tải lại danh sách.
+- **Xác minh** Kiểm tra cú pháp JavaScript và `git diff --check`.
+
+## 10/12/2026 — Rà soát lưu dữ liệu Admin
+
+- **Công cụ** Codex.
+- **Yêu cầu** Xác nhận dữ liệu tài khoản và voucher do Admin tạo được lưu bền vững vào cơ sở dữ liệu.
+- **Thay đổi** Rà soát luồng ghi/đọc: hồ sơ tài khoản vào `public.profiles`, tài khoản xác thực vào Supabase Auth, voucher vào `public.vouchers`; ghi nhận môi trường local chưa cấu hình `SUPABASE_SERVICE_ROLE_KEY` nên tạo tài khoản cần biến này.
+- **Xác minh** Rà soát endpoint và repository, biên dịch mã nguồn API thành công.

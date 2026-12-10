@@ -1,10 +1,28 @@
 body[data-sportgo-page] { background: var(--sg-canvas); }
 .sg-portal-topbar { display: flex; gap: 1rem; align-items: center; padding: .7rem clamp(1rem, 4vw, 2rem); background: var(--sg-forest); color: white; }
 [data-sportgo-page=admin] .sg-portal-topbar { background: #182a3d; }
+.sg-account-create-form {
+    align-items: stretch;
+    flex-direction: column;
+    max-width: 34rem;
+}
+.sg-account-create-form label { width: 100%; }
+.sg-account-create-form :where(input, select) { width: 100%; }
+.sg-voucher-create-form {
+    align-items: stretch;
+    flex-direction: column;
+    max-width: 34rem;
+}
+.sg-voucher-create-form label { width: 100%; }
+.sg-voucher-create-form :where(input, select) { width: 100%; }
 .sg-portal-brand img { display: block; width: 104px; max-height: 38px; object-fit: contain; }
 .sg-portal-account { margin-left: auto; position: relative; }
 .sg-portal-account summary { cursor: pointer; }
 .sg-portal-account a { display: block; color: white; padding: .4rem 0; }
+.sg-portal-account[open] { z-index: 1001; }
+.sg-portal-account-menu { display: none; position: absolute; top: calc(100% + .5rem); right: 0; z-index: 1002; min-width: 190px; overflow: hidden; border: 1px solid rgba(255,255,255,.14); border-radius: .65rem; background: #182a3d; box-shadow: 0 12px 30px rgba(0,0,0,.2); }
+.sg-portal-account[open] .sg-portal-account-menu { display: grid; }
+.sg-portal-account-menu a, .sg-portal-account-menu button { width: 100%; box-sizing: border-box; text-align: left; }
 .sg-portal-frame { display: grid; grid-template-columns: minmax(12rem, 15rem) minmax(0, 1fr); min-height: 85vh; }
 .sg-portal-sidebar { background: var(--sg-surface); border-inline-end: 1px solid var(--sg-line); padding: 1rem; }
 .sg-portal-sidebar summary { cursor: pointer; font-weight: 700; }

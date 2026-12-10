@@ -2,13 +2,12 @@ import { api, currency, secured, node, message, link, section } from './live-pag
 
 const menus = {
     host: [['Tổng quan', 'overview'], ['Địa điểm', 'venues'], ['Sân, lịch và giá', 'venues'],
-        ['Đơn đặt sân', 'operations', 'host-bookings'], ['Dịch vụ', 'venues'], ['Voucher', 'vouchers', 'manage-vouchers'],
+        ['Đơn đặt sân', 'operations', 'host-bookings'], ['Dịch vụ', 'venues'], ['Voucher', 'vouchers'],
         ['Đánh giá', 'operations', 'host-reviews'], ['Doanh thu', 'revenue']],
-    admin: [['Tổng quan', 'overview'], ['Tài khoản', 'operations', 'users'], ['Chủ sân', 'operations', 'hosts'],
-        ['Duyệt địa điểm', 'venues'], ['Địa điểm', 'venue-directory'], ['Môn thể thao', 'operations', 'sports'],
-        ['Sân thể thao', 'operations', 'courts'], ['Đơn đặt sân', 'operations', 'bookings'],
-        ['Thanh toán', 'operations', 'payments'], ['Đối soát', 'operations', 'reconciliation'],
-        ['Hoàn tiền', 'operations', 'refunds'], ['Voucher', 'vouchers', 'manage-vouchers'],
+    admin: [['Tổng quan', 'overview'], ['Tài khoản', 'operations', 'users'],
+        ['Sân thể thao', 'venues'], ['Môn thể thao', 'operations', 'sports'],
+        ['Đơn đặt sân', 'operations', 'bookings'],
+        ['Hoàn tiền', 'operations', 'refunds'], ['Voucher', 'admin-vouchers'],
         ['Kiểm duyệt đánh giá', 'operations', 'reviews'], ['Báo cáo', 'revenue']]
 };
 
@@ -22,8 +21,25 @@ export function portalLayout(role) {
     const brand = node('a', null, { href: '../index.html', class: 'sg-portal-brand' });
     brand.append(node('img', null, { src: '../images/logo-light.png', alt: 'SportGo' }));
     const account = node('details', null, { class: 'sg-portal-account' });
-    account.append(node('summary', 'Tài khoản'), node('a', 'Hồ sơ', { href: '../profile.html' }),
+    const accountMenu = node('div', null, { class: 'sg-portal-account-menu' });
+    account.append(node('summary', 'Tài khoản'));
+    if (role === 'admin') accountMenu.append(node('a', 'Quản trị SportGo', { href: './' }));
+    accountMenu.append(node('a', 'Hồ sơ', { href: '../profile.html' }),
         node('a', 'Đổi mật khẩu', { href: '../change-password.html' }));
+    const logout = node('button', 'Đăng xuất', { type: 'button', class: 'sg-account-logout' });
+    logout.addEventListener('click', async () => {
+        logout.disabled = true;
+        try {
+            await api.request('auth/logout', { method: 'POST', auth: true });
+        } catch {
+            // Clear the local session even when the server session has expired.
+        } finally {
+            api.save(null);
+            location.replace('../profile.html');
+        }
+    });
+    accountMenu.append(logout);
+    account.append(accountMenu);
     const identity = node('span', role === 'host' ? 'Host' : 'Admin', { class: 'sg-badge' });
     topbar.append(brand, identity, account);
     document.querySelector('body > header')?.replaceWith(topbar);
@@ -45,11 +61,19 @@ export function portalLayout(role) {
     const layout = node('div', null, { class: 'sg-portal-frame' });
     main.before(layout);
     layout.append(menu, main);
+    function setView(target, selectedItem = null) {
+        for (const region of panel.querySelectorAll('[data-portal-view]')) {
+            region.hidden = region.dataset.portalView !== target;
+        }
+        navigation.querySelector('[aria-current]')?.removeAttribute('aria-current');
+        (selectedItem || navigation.querySelector(`[data-view-target="${target}"]`))
+            ?.setAttribute('aria-current', 'page');
+    }
+
     for (const [label, target, shortcut] of menus[role]) {
-        const item = node('a', label, { href: '#' + target });
+        const item = node('a', label, { href: '#' + target, 'data-view-target': target });
         item.addEventListener('click', () => {
-            navigation.querySelector('[aria-current]')?.removeAttribute('aria-current');
-            item.setAttribute('aria-current', 'location');
+            setView(target, item);
             if (shortcut) {
                 const trigger = document.getElementById(shortcut);
                 if (trigger) trigger.click();
@@ -59,15 +83,26 @@ export function portalLayout(role) {
         navigation.append(item);
     }
     navigation.append(node('a', 'Cài đặt tài khoản', { href: '../profile.html' }));
-    return { panel, guest: false };
+    setView('overview');
+    return { panel, guest: false, setView };
 }
 
 export function revenuePanel(role) {
     const block = node('section', null, { id: 'revenue', class: 'sg-card sg-portal-section' });
     const body = node('div');
     const button = node('button', 'Tải báo cáo', { type: 'button', class: 'court-card-button' });
+    body.hidden = true;
+    let loaded = false;
     block.append(node('h2', 'Doanh thu theo tháng'), button, body);
     button.addEventListener('click', async () => {
+        if (!body.hidden) {
+            body.hidden = true;
+            button.textContent = 'Tải báo cáo';
+            return;
+        }
+        body.hidden = false;
+        button.textContent = 'Ẩn báo cáo';
+        if (loaded) return;
         button.disabled = true;
         body.replaceChildren(message('Đang tải báo cáo…'));
         try {
@@ -86,8 +121,11 @@ export function revenuePanel(role) {
             const scroll = node('div', null, { class: 'sg-table-scroll', tabindex: '0', role: 'region', 'aria-label': 'Báo cáo doanh thu' });
             scroll.append(table);
             body.replaceChildren(rows.length ? scroll : message('Chưa có báo cáo.'));
+            loaded = true;
         } catch (error) {
             body.replaceChildren(node('p', error.message, { class: 'sg-state', role: 'alert' }));
+            body.hidden = true;
+            button.textContent = 'Tải báo cáo';
         } finally {
             button.disabled = false;
         }

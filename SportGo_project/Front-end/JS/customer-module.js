@@ -119,11 +119,19 @@ async function profile() {
 
                 const target = query.get('return') || '';
 
-                location.replace(
-                    /^(?:\/)?(?:host|admin)\//.test(target) || /^(checkout|booking-history|change-password)\.html(\?|$)/.test(target)
-                        ? target
-                        : 'profile.html'
-                );
+                const allowedReturn = /^(?:\/?(?:host|admin)\/|(?:checkout|booking-history|change-password)\.html(?:\?|$))/.test(target);
+                if (allowedReturn) {
+                    location.replace(target);
+                    return;
+                }
+
+                const user = await api.request('auth/me', secured);
+                const destination = user.role === 'admin'
+                    ? 'admin/'
+                    : user.role === 'host'
+                        ? 'host/'
+                        : 'profile.html';
+                location.replace(destination);
             } else {
                 status.textContent = 'Kiểm tra email để tiếp tục.';
             }

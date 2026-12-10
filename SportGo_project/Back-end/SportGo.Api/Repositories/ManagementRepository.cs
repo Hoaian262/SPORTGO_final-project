@@ -6,7 +6,9 @@ namespace SportGo.Api.Repositories;
 public sealed record ManagementTotals(int Venues, int ActiveVenues, int Courts, int ActiveCourts, int Bookings,
     int TodayBookings, decimal SuccessfulPayments);
 public sealed record ManagedVenue(Guid Id, string Name, string Slug, string Address, string? District,
-    string Status, string? RejectionReason, int CourtCount = 0, int ActiveCourtCount = 0);
+    string Status, string? RejectionReason, int CourtCount = 0, int ActiveCourtCount = 0,
+    string? HostName = null);
+public sealed record ManagedCourt(Guid Id, string Name, string Sport, bool Active);
 
 public sealed class ManagementRepository(DbConnectionFactory database)
 {
@@ -45,21 +47,49 @@ public sealed class ManagementRepository(DbConnectionFactory database)
     }
 
     public async Task<IEnumerable<ManagedVenue>> ListVenuesAsync(Guid? hostId, bool pendingOnly,
-        int page, CancellationToken cancellationToken)
+        int page, CancellationToken cancellationToken, string? status = null, string? district = null,
+        string? search = null, string sortBy = "newest")
     {
         await using var connection = await database.CreateConnectionAsync(cancellationToken);
         return await connection.QueryAsync<ManagedVenue>(new CommandDefinition($"""
-            SELECT v.id, v.name, v.slug, v.address, v.district,
+            SELECT v.id, v.name, v.slug, v.address, v.district, p.full_name AS "HostName",
                    v.status::text AS Status, v.rejection_reason AS RejectionReason,
                    COUNT(c.id)::int AS "CourtCount",
                    COUNT(c.id) FILTER (WHERE c.is_active)::int AS "ActiveCourtCount"
             FROM public.venues v
+            LEFT JOIN public.profiles p ON p.id = v.host_id
             LEFT JOIN public.courts c ON c.venue_id = v.id
             WHERE (@hostId::uuid IS NULL OR v.host_id = @hostId)
               AND (NOT @pendingOnly OR v.status = 'pending')
-            GROUP BY v.id
-            ORDER BY v.created_at DESC, v.id LIMIT 30 OFFSET ((@page - 1) * 30)
-            """, new { hostId, pendingOnly, page }, cancellationToken: cancellationToken));
+              AND (@status::text IS NULL OR v.status::text = @status)
+              AND (@district::text IS NULL OR strpos(lower(COALESCE(v.district, '')), lower(@district)) > 0)
+              AND (@search::text IS NULL OR strpos(lower(v.name || ' ' || v.address || ' ' ||
+                   COALESCE(v.district, '') || ' ' || v.slug), lower(@search)) > 0)
+            GROUP BY v.id, p.full_name
+            ORDER BY CASE WHEN @sortBy = 'review-first' THEN
+                         CASE v.status WHEN 'pending' THEN 0 WHEN 'approved' THEN 1
+                              WHEN 'rejected' THEN 2 ELSE 3 END END ASC,
+                     CASE WHEN @sortBy = 'newest' THEN v.created_at END DESC,
+                     CASE WHEN @sortBy = 'oldest' THEN v.created_at END ASC,
+                     CASE WHEN @sortBy = 'name' THEN lower(v.name) END ASC,
+                     CASE WHEN @sortBy = 'courts' THEN COUNT(c.id) END DESC,
+                     v.created_at DESC, v.id
+            LIMIT 30 OFFSET ((@page - 1) * 30)
+            """, new { hostId, pendingOnly, page, status, district, search, sortBy },
+            cancellationToken: cancellationToken));
+    }
+
+    public async Task<IEnumerable<ManagedCourt>> ListVenueCourtsAsync(Guid venueId,
+        CancellationToken cancellationToken)
+    {
+        await using var connection = await database.CreateConnectionAsync(cancellationToken);
+        return await connection.QueryAsync<ManagedCourt>(new CommandDefinition("""
+            SELECT c.id, c.name, s.name AS Sport, c.is_active AS Active
+            FROM public.courts c
+            JOIN public.sports s ON s.id = c.sport_id
+            WHERE c.venue_id = @venueId
+            ORDER BY c.name, c.id
+            """, new { venueId }, cancellationToken: cancellationToken));
     }
 
     public async Task<bool> DeleteVenueAsync(Guid id, Guid hostId, CancellationToken cancellationToken)

@@ -1,0 +1,63 @@
+﻿(() => {
+    const api = window.sportGoApi;
+    const actions = document.querySelector('.header-actions');
+    if (!api || !actions || !api.session()) return;
+
+    const element = (tag, text, className) => {
+        const item = document.createElement(tag);
+        if (text) item.textContent = text;
+        if (className) item.className = className;
+        return item;
+    };
+
+    async function renderAccount() {
+        try {
+            const user = await api.request('auth/me', { auth: true });
+            if (!user) return;
+
+            const details = element('details', null, 'home-account-menu');
+            const summary = element('summary', null, 'home-account-trigger');
+            const icon = element('i', null, 'fa-solid fa-user');
+            icon.setAttribute('aria-hidden', 'true');
+            summary.append(icon, element('span', user.fullName || 'Tài khoản'));
+
+            const menu = element('div', null, 'home-account-dropdown');
+            const profileLink = element('a', 'Thông tin tài khoản', '');
+            profileLink.href = 'profile.html';
+            menu.append(profileLink);
+            if (user.role === 'admin') {
+                const adminLink = element('a', 'Quản trị SportGo', 'home-account-admin');
+                adminLink.href = 'admin/';
+                menu.append(adminLink);
+            } else if (user.role === 'host') {
+                const hostLink = element('a', 'Quản lý chủ sân', 'home-account-admin');
+                hostLink.href = 'host/';
+                menu.append(hostLink);
+            }
+
+            const logout = element('button', 'Đăng xuất', 'home-account-logout');
+            logout.type = 'button';
+            logout.addEventListener('click', async () => {
+                logout.disabled = true;
+                try {
+                    await api.request('auth/logout', { method: 'POST', auth: true });
+                } catch {
+                    // Clear the local session if its server-side token has expired.
+                } finally {
+                    api.save(null);
+                    location.reload();
+                }
+            });
+            menu.append(logout);
+            details.append(summary, menu);
+
+            actions.classList.remove('header-actions--guest');
+            actions.classList.add('header-actions--authenticated');
+            actions.replaceChildren(details);
+        } catch (error) {
+            if (error.status === 401) api.save(null);
+        }
+    }
+
+    renderAccount();
+})();
