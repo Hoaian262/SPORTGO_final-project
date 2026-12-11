@@ -81,3 +81,11 @@
 - Trang hồ sơ hiển thị SportGo Host 01 và liên kết Quản lý chủ sân.
 - Đã chuyển đến /host/ sau đăng nhập. Dashboard hiện tại vẫn cần bản sửa đóng gói để tải các tệp logic Host.
 - Không ghi mật khẩu, khóa API hoặc token vào nhật ký.
+
+## 11/12/2026 — Khắc phục lỗi kiểm tra triển khai
+
+- **Công cụ** Codex.
+- **Yêu cầu** Kiểm tra lỗi triển khai trên PR sửa đăng nhập Host.
+- **Thay đổi** Loại bin/obj khỏi Docker context để kết quả build trên runner không ghi đè tệp restore trong image. Đóng gói CSS/JS đặt cạnh trang Host/Admin. Kiểm tra tài nguyên CSS và JavaScript đệ quy để bao phủ thư mục con.
+- **Xác minh** Tái hiện lỗi thiếu admin/admin.css trước khi sửa. Sau sửa, build frontend và kiểm tra 12 trang, liên kết tài nguyên, cú pháp JavaScript, quét thông tin bí mật và git diff --check đều đạt trên máy. Cần GitHub Actions xác minh Docker do máy chưa có Docker.
+- **Giới hạn** Nhật ký Vercel yêu cầu đăng nhập và quyền dự án; chưa xác nhận nguyên nhân lỗi riêng của Vercel. Không thay đổi quyền truy cập hoặc cấu hình Production.
