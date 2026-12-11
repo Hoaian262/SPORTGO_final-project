@@ -44,6 +44,7 @@ for (const directory of ['', 'host', 'admin']) {
     const source = join(root, directory);
     const destination = join(output, directory);
     mkdirSync(destination, { recursive: true });
+    if (directory) copyAssets(source, destination, /\.(?:css|js)$/i);
     for (const entry of readdirSync(source, { withFileTypes: true })) {
         if (!entry.isFile() || !entry.name.endsWith('.html')) continue;
         const html = readFileSync(join(source, entry.name), 'utf8');
