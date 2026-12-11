@@ -21,15 +21,23 @@ const assets = {
     JS: /\.js$/i,
     images: /\.(?:avif|gif|ico|jpe?g|png|svg|webp)$/i
 };
+function copyAssets(source, target, allowed) {
+    mkdirSync(target, { recursive: true });
+    for (const entry of readdirSync(source, { withFileTypes: true })) {
+        const sourcePath = join(source, entry.name);
+        const targetPath = join(target, entry.name);
+        if (entry.isDirectory()) {
+            copyAssets(sourcePath, targetPath, allowed);
+        } else if (entry.isFile() && allowed.test(entry.name)) {
+            cpSync(sourcePath, targetPath);
+        }
+    }
+}
+
 for (const [directory, allowed] of Object.entries(assets)) {
     const source = join(root, directory);
     const target = join(output, directory);
-    mkdirSync(target);
-    for (const entry of readdirSync(source, { withFileTypes: true })) {
-        if (entry.isFile() && allowed.test(entry.name)) {
-            cpSync(join(source, entry.name), join(target, entry.name));
-        }
-    }
+    copyAssets(source, target, allowed);
 }
 
 for (const directory of ['', 'host', 'admin']) {
