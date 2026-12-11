@@ -11,6 +11,44 @@ Accept: application/json
 GET {{SportGo.Api_HostAddress}}/api/host/dashboard
 Authorization: Bearer {{hostAccessToken}}
 
+### Admin venue applications
+@adminAccessToken = paste-admin-access-token-here
+@venueId = paste-venue-guid-here
+### Admin operational dashboard (7-day chart)
+GET {{SportGo.Api_HostAddress}}/api/admin/overview?days=7
+Authorization: Bearer {{adminAccessToken}}
+
+### Admin operational dashboard (30-day chart)
+GET {{SportGo.Api_HostAddress}}/api/admin/overview?days=30
+Authorization: Bearer {{adminAccessToken}}
+
+GET {{SportGo.Api_HostAddress}}/api/admin/venues?pendingOnly=false&sortBy=review-first
+Authorization: Bearer {{adminAccessToken}}
+
+### Admin venue application details
+GET {{SportGo.Api_HostAddress}}/api/admin/venues/{{venueId}}/review-details
+Authorization: Bearer {{adminAccessToken}}
+
+### Approve a submitted venue
+POST {{SportGo.Api_HostAddress}}/api/admin/venues/{{venueId}}/review
+Authorization: Bearer {{adminAccessToken}}
+Content-Type: application/json
+
+{
+  "approve": true,
+  "reason": null
+}
+
+### Request host updates before approval
+POST {{SportGo.Api_HostAddress}}/api/admin/venues/{{venueId}}/review
+Authorization: Bearer {{adminAccessToken}}
+Content-Type: application/json
+
+{
+  "approve": false,
+  "reason": "Vui lòng bổ sung ảnh và thông tin sân con."
+}
+
 ### Host venues
 GET {{SportGo.Api_HostAddress}}/api/host/venues?page=1
 Authorization: Bearer {{hostAccessToken}}
@@ -30,3 +68,18 @@ Authorization: Bearer {{hostAccessToken}}
 ### Host notifications
 GET {{SportGo.Api_HostAddress}}/api/host/notifications
 Authorization: Bearer {{hostAccessToken}}
+
+### Admin financial report
+GET {{SportGo.Api_HostAddress}}/api/admin/reports?from=2026-12-01&to=2026-12-12&status=completed
+Authorization: Bearer {{adminAccessToken}}
+
+### Update Admin profile
+PUT {{SportGo.Api_HostAddress}}/api/auth/profile
+Authorization: Bearer {{adminAccessToken}}
+Content-Type: application/json
+
+{
+  "fullName": "SportGo Admin",
+  "phone": "0900000000",
+  "avatarUrl": "https://example.com/admin-avatar.png"
+}

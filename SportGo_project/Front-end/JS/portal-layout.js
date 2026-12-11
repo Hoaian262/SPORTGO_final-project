@@ -7,7 +7,7 @@ const menus = {
     admin: [['Tổng quan', 'overview'], ['Tài khoản', 'operations', 'users'],
         ['Sân thể thao', 'venues'], ['Môn thể thao', 'operations', 'sports'],
         ['Đơn đặt sân', 'operations', 'bookings'],
-        ['Hoàn tiền', 'operations', 'refunds'], ['Voucher', 'admin-vouchers'],
+        ['Voucher', 'admin-vouchers'],
         ['Kiểm duyệt đánh giá', 'operations', 'reviews'], ['Báo cáo', 'revenue']]
 };
 
@@ -23,9 +23,13 @@ export function portalLayout(role) {
     const account = node('details', null, { class: 'sg-portal-account' });
     const accountMenu = node('div', null, { class: 'sg-portal-account-menu' });
     account.append(node('summary', 'Tài khoản'));
-    if (role === 'admin') accountMenu.append(node('a', 'Quản trị SportGo', { href: './' }));
-    accountMenu.append(node('a', 'Hồ sơ', { href: '../profile.html' }),
-        node('a', 'Đổi mật khẩu', { href: '../change-password.html' }));
+    if (role === 'admin') {
+        accountMenu.append(node('a', 'Quản trị SportGo', { href: './' }),
+            node('a', 'Cài đặt tài khoản', { href: '#account-settings', 'data-account-settings-link': '' }));
+    } else {
+        accountMenu.append(node('a', 'Hồ sơ', { href: '../profile.html' }),
+            node('a', 'Đổi mật khẩu', { href: '../change-password.html' }));
+    }
     const logout = node('button', 'Đăng xuất', { type: 'button', class: 'sg-account-logout' });
     logout.addEventListener('click', async () => {
         logout.disabled = true;
@@ -68,6 +72,7 @@ export function portalLayout(role) {
         navigation.querySelector('[aria-current]')?.removeAttribute('aria-current');
         (selectedItem || navigation.querySelector(`[data-view-target="${target}"]`))
             ?.setAttribute('aria-current', 'page');
+        panel.dispatchEvent(new CustomEvent('portal-view-change', { detail: { target } }));
     }
 
     for (const [label, target, shortcut] of menus[role]) {
@@ -82,7 +87,15 @@ export function portalLayout(role) {
         });
         navigation.append(item);
     }
-    navigation.append(node('a', 'Cài đặt tài khoản', { href: '../profile.html' }));
+    if (role === 'admin') {
+        const settings = node('a', 'Cài đặt tài khoản', { href: '#account-settings', 'data-view-target': 'account-settings' });
+        settings.addEventListener('click', () => setView('account-settings', settings));
+        navigation.append(settings);
+        accountMenu.querySelector('[data-account-settings-link]').addEventListener('click', () =>
+            setView('account-settings', settings));
+    } else {
+        navigation.append(node('a', 'Cài đặt tài khoản', { href: '../profile.html' }));
+    }
     setView('overview');
     return { panel, guest: false, setView };
 }

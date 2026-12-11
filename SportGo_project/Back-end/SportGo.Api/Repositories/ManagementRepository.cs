@@ -7,13 +7,18 @@ public sealed record ManagementTotals(int Venues, int ActiveVenues, int Courts, 
     int TodayBookings, decimal SuccessfulPayments);
 public sealed record ManagedVenue(Guid Id, string Name, string Slug, string Address, string? District,
     string Status, string? RejectionReason, int CourtCount = 0, int ActiveCourtCount = 0,
-    string? HostName = null);
-public sealed record ManagedCourt(Guid Id, string Name, string Sport, bool Active);
+    string? HostName = null, string? Description = null, string? CoverImage = null);
+/// <summary>Venue fields returned after a host or admin changes a venue application.</summary>
+public sealed record VenueMutationResult(Guid Id, string Name, string Slug, string Address,
+    string? District, string Status, string? RejectionReason);
+public sealed record ManagedCourt(Guid Id, string Name, string Sport, int Capacity, bool Indoor,
+    decimal BasePrice, bool Active);
 
 public sealed class ManagementRepository(DbConnectionFactory database)
 {
     private const string VenueFields = """
-        id, name, slug, address, district, status::text AS Status, rejection_reason AS RejectionReason
+        id AS "Id", name AS "Name", slug AS "Slug", address AS "Address", district AS "District",
+        status::text AS "Status", rejection_reason AS "RejectionReason"
         """;
 
     public async Task<ManagementTotals> DashboardAsync(Guid? hostId, CancellationToken cancellationToken)
@@ -52,10 +57,12 @@ public sealed class ManagementRepository(DbConnectionFactory database)
     {
         await using var connection = await database.CreateConnectionAsync(cancellationToken);
         return await connection.QueryAsync<ManagedVenue>(new CommandDefinition($"""
-            SELECT v.id, v.name, v.slug, v.address, v.district, p.full_name AS "HostName",
-                   v.status::text AS Status, v.rejection_reason AS RejectionReason,
+            SELECT v.id AS "Id", v.name AS "Name", v.slug AS "Slug", v.address AS "Address",
+                   v.district AS "District", v.status::text AS "Status",
+                   v.rejection_reason AS "RejectionReason",
                    COUNT(c.id)::int AS "CourtCount",
-                   COUNT(c.id) FILTER (WHERE c.is_active)::int AS "ActiveCourtCount"
+                   COUNT(c.id) FILTER (WHERE c.is_active)::int AS "ActiveCourtCount",
+                   p.full_name AS "HostName", v.description AS "Description", v.cover_image AS "CoverImage"
             FROM public.venues v
             LEFT JOIN public.profiles p ON p.id = v.host_id
             LEFT JOIN public.courts c ON c.venue_id = v.id
@@ -84,11 +91,60 @@ public sealed class ManagementRepository(DbConnectionFactory database)
     {
         await using var connection = await database.CreateConnectionAsync(cancellationToken);
         return await connection.QueryAsync<ManagedCourt>(new CommandDefinition("""
-            SELECT c.id, c.name, s.name AS Sport, c.is_active AS Active
+            SELECT c.id, c.name, s.name AS Sport, c.capacity AS Capacity,
+                   c.is_indoor AS Indoor, c.base_price AS "BasePrice", c.is_active AS Active
             FROM public.courts c
             JOIN public.sports s ON s.id = c.sport_id
             WHERE c.venue_id = @venueId
             ORDER BY c.name, c.id
+            """, new { venueId }, cancellationToken: cancellationToken));
+    }
+
+    public async Task<System.Text.Json.JsonElement?> FindVenueReviewDetailsAsync(Guid venueId,
+        CancellationToken cancellationToken)
+    {
+        await using var connection = await database.CreateConnectionAsync(cancellationToken);
+        var json = await connection.ExecuteScalarAsync<string>(new CommandDefinition("""
+            SELECT jsonb_build_object(
+                'id', v.id, 'name', v.name, 'slug', v.slug, 'description', v.description,
+                'address', v.address, 'ward', v.ward, 'district', v.district, 'city', v.city,
+                'phone', v.phone, 'coverImage', v.cover_image, 'status', v.status::text,
+                'rejectionReason', v.rejection_reason, 'createdAt', v.created_at,
+                'hostName', p.full_name,
+                'courts', COALESCE((SELECT jsonb_agg(jsonb_build_object(
+                    'id', c.id, 'name', c.name, 'sport', s.name, 'sportActive', s.is_active, 'description', c.description,
+                    'surfaceType', c.surface_type, 'capacity', c.capacity, 'indoor', c.is_indoor,
+                    'basePrice', c.base_price, 'active', c.is_active) ORDER BY c.name, c.id)
+                    FROM public.courts c JOIN public.sports s ON s.id = c.sport_id
+                    WHERE c.venue_id = v.id), '[]'::jsonb),
+                'amenities', COALESCE((SELECT jsonb_agg(jsonb_build_object(
+                    'id', a.id, 'name', a.name, 'icon', a.icon) ORDER BY a.name, a.id)
+                    FROM public.amenities a JOIN public.venue_amenities va ON va.amenity_id = a.id
+                    WHERE va.venue_id = v.id), '[]'::jsonb),
+                'images', COALESCE((SELECT jsonb_agg(jsonb_build_object(
+                    'url', i.image_url, 'altText', i.alt_text) ORDER BY i.sort_order, i.id)
+                    FROM public.venue_images i WHERE i.venue_id = v.id), '[]'::jsonb),
+                'services', COALESCE((SELECT jsonb_agg(jsonb_build_object(
+                    'id', svc.id, 'name', svc.name, 'description', svc.description,
+                    'price', svc.price, 'unit', svc.unit, 'active', svc.is_active)
+                    ORDER BY svc.name, svc.id)
+                    FROM public.services svc WHERE svc.venue_id = v.id), '[]'::jsonb)
+            )::text
+            FROM public.venues v LEFT JOIN public.profiles p ON p.id = v.host_id
+            WHERE v.id = @venueId
+            """, new { venueId }, cancellationToken: cancellationToken));
+        return json is null ? null : System.Text.Json.JsonSerializer.Deserialize<System.Text.Json.JsonElement>(json);
+    }
+
+    public async Task<bool> HasPublishableCourtAsync(Guid venueId, CancellationToken cancellationToken)
+    {
+        await using var connection = await database.CreateConnectionAsync(cancellationToken);
+        return await connection.ExecuteScalarAsync<bool>(new CommandDefinition("""
+            SELECT EXISTS (
+                SELECT 1 FROM public.courts c
+                JOIN public.sports s ON s.id = c.sport_id
+                WHERE c.venue_id = @venueId AND c.is_active AND s.is_active
+            )
             """, new { venueId }, cancellationToken: cancellationToken));
     }
 
@@ -104,32 +160,32 @@ public sealed class ManagementRepository(DbConnectionFactory database)
         return affected == 1;
     }
 
-    public async Task<ManagedVenue?> CreateVenueAsync(Guid hostId, string name, string slug,
+    public async Task<VenueMutationResult?> CreateVenueAsync(Guid hostId, string name, string slug,
         string address, string? district, CancellationToken cancellationToken)
     {
         await using var connection = await database.CreateConnectionAsync(cancellationToken);
-        return await connection.QuerySingleOrDefaultAsync<ManagedVenue>(new CommandDefinition($"""
+        return await connection.QuerySingleOrDefaultAsync<VenueMutationResult>(new CommandDefinition($"""
             INSERT INTO public.venues (host_id, name, slug, address, district)
             VALUES (@hostId, @name, @slug, @address, @district)
             ON CONFLICT (slug) DO NOTHING RETURNING {VenueFields}
             """, new { hostId, name, slug, address, district }, cancellationToken: cancellationToken));
     }
 
-    public async Task<ManagedVenue?> SubmitVenueAsync(Guid id, Guid hostId, CancellationToken cancellationToken)
+    public async Task<VenueMutationResult?> SubmitVenueAsync(Guid id, Guid hostId, CancellationToken cancellationToken)
     {
         await using var connection = await database.CreateConnectionAsync(cancellationToken);
-        return await connection.QuerySingleOrDefaultAsync<ManagedVenue>(new CommandDefinition($"""
+        return await connection.QuerySingleOrDefaultAsync<VenueMutationResult>(new CommandDefinition($"""
             UPDATE public.venues SET status = 'pending', rejection_reason = NULL
             WHERE id = @id AND host_id = @hostId AND status IN ('draft', 'rejected')
             RETURNING {VenueFields}
             """, new { id, hostId }, cancellationToken: cancellationToken));
     }
 
-    public async Task<ManagedVenue?> UpdateVenueAsync(Guid id, Guid hostId, string name, string address,
+    public async Task<VenueMutationResult?> UpdateVenueAsync(Guid id, Guid hostId, string name, string address,
         string? district, string? description, string? coverImage, CancellationToken cancellationToken)
     {
         await using var connection = await database.CreateConnectionAsync(cancellationToken);
-        return await connection.QuerySingleOrDefaultAsync<ManagedVenue>(new CommandDefinition($"""
+        return await connection.QuerySingleOrDefaultAsync<VenueMutationResult>(new CommandDefinition($"""
             UPDATE public.venues SET name = @name, address = @address, district = @district,
                 description = @description, cover_image = @coverImage
             WHERE id = @id AND host_id = @hostId AND status IN ('draft', 'rejected')
@@ -163,11 +219,11 @@ public sealed class ManagementRepository(DbConnectionFactory database)
             """, new { hostId }, cancellationToken: cancellationToken));
     }
 
-    public async Task<ManagedVenue?> ReviewVenueAsync(Guid id, bool approve, string? reason,
+    public async Task<VenueMutationResult?> ReviewVenueAsync(Guid id, bool approve, string? reason,
         CancellationToken cancellationToken)
     {
         await using var connection = await database.CreateConnectionAsync(cancellationToken);
-        return await connection.QuerySingleOrDefaultAsync<ManagedVenue>(new CommandDefinition($"""
+        return await connection.QuerySingleOrDefaultAsync<VenueMutationResult>(new CommandDefinition($"""
             UPDATE public.venues
             SET status = CASE WHEN @approve THEN 'approved'::public.venue_status
                               ELSE 'rejected'::public.venue_status END,

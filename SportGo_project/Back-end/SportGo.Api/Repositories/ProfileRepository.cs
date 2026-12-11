@@ -34,15 +34,16 @@ public sealed class ProfileRepository(DbConnectionFactory database)
             cancellationToken: cancellationToken));
     }
 
-    public async Task<UserProfile?> UpdateAsync(Guid id, string fullName, string? phone,
+    public async Task<UserProfile?> UpdateAsync(Guid id, string fullName, string? phone, string? avatarUrl,
         CancellationToken cancellationToken)
     {
         await using var connection = await database.CreateConnectionAsync(cancellationToken);
         return await connection.QuerySingleOrDefaultAsync<UserProfile>(new CommandDefinition(
             $"""
-             UPDATE public.profiles SET full_name = @fullName, phone = @phone
+             UPDATE public.profiles SET full_name = @fullName, phone = @phone,
+                 avatar_url = COALESCE(@avatarUrl, avatar_url)
              WHERE id = @id AND is_active
              RETURNING {Columns}
-             """, new { id, fullName, phone }, cancellationToken: cancellationToken));
+            """, new { id, fullName, phone, avatarUrl }, cancellationToken: cancellationToken));
     }
 }

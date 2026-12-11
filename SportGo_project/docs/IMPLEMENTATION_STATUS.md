@@ -34,7 +34,7 @@
 - Danh mục đọc Supabase, có tìm kiếm, sáu bộ lọc, phân trang, sắp xếp và lịch trống. API Customer có tạo đơn, checkout, lịch sử, chi tiết, hủy, wishlist và đánh giá. Luồng đặt sân chính qua HTTP đã được kiểm thử với tài khoản tạm.
 - Frontend Customer gọi REST API. Edge xác nhận danh mục ở 1440, 768 và 390 px, trang sân, tài khoản và luồng yêu cầu đăng nhập ở checkout.
 - Host có dashboard, tạo và gửi duyệt địa điểm, tạo/sửa sân, lịch, quy tắc giá, dịch vụ, khung giờ và quyền xem booking của mình. Có API và giao diện trả lời đánh giá.
-- Admin có dashboard, xét duyệt địa điểm, danh sách tài khoản/sân/môn/booking/payment/voucher/review/refund, mục giao dịch cần đối soát, bật/tắt tài khoản Customer/Host và ẩn/hiện đánh giá.
+- Admin có dashboard, xét duyệt địa điểm, danh sách tài khoản/sân/môn/booking/payment/voucher/review; chi tiết booking hiển thị mã voucher, thanh toán, hủy và yêu cầu hoàn tiền. Hoàn tiền qua gateway và xác nhận đối soát chưa được hỗ trợ.
 - Còn thiếu quản lý ảnh và tiện ích, sửa hồ sơ địa điểm, quản lý voucher, quản lý chi tiết môn/sân từ Admin, hoàn tiền qua gateway, báo cáo doanh thu theo kỳ và job tạo slot tự động từ lịch/quy tắc giá.
 - API VNPay đã kiểm thử local các nhánh khởi tạo, tái sử dụng mã, chữ ký sai, sai số tiền và callback thất bại. Sandbox Merchant, đối soát và deployment công khai còn chờ xác minh.
 

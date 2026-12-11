@@ -9,7 +9,7 @@ function setupAdmin({ panel, operations, status }) {
     const resource = field(filter, 'Dữ liệu quản trị', 'resource', {}, 'select');
     const resources = { users: 'Tài khoản', sports: 'Môn thể thao',
         bookings: 'Đơn đặt sân',
-        vouchers: 'Voucher', reviews: 'Đánh giá', refunds: 'Yêu cầu hoàn tiền' };
+        vouchers: 'Voucher', reviews: 'Đánh giá' };
     for (const [key, label] of Object.entries(resources)) {
         resource.append(node('option', label, { value: key }));
     }
@@ -31,6 +31,8 @@ function setupAdmin({ panel, operations, status }) {
         role: 'Vai trò',
         active: 'Hoạt động',
         venue: 'Địa điểm',
+        voucher: 'Mã voucher',
+        paymentStatus: 'Thanh toán',
         sport: 'Môn',
         slug: 'Đường dẫn',
         code: 'Mã voucher',
@@ -47,6 +49,14 @@ function setupAdmin({ panel, operations, status }) {
         visible: 'Hiển thị',
         reason: 'Lý do'
     };
+    const bookingStatusNames = {
+        pending_payment: 'Chờ thanh toán', confirmed: 'Đã xác nhận', cancelled: 'Đã hủy',
+        completed: 'Hoàn tất', expired: 'Hết hạn', refunded: 'Đã hoàn tiền'
+    };
+    const paymentStatusNames = {
+        pending: 'Đang chờ thanh toán', success: 'Đã thanh toán', failed: 'Thất bại',
+        requires_review: 'Cần đối soát', refunded: 'Đã hoàn tiền', not_paid: 'Chưa thanh toán'
+    };
     async function showRecords(kind, number = 1) {
         const source = await api.request('admin/records/' + kind + '?page=' + number, secured);
         const rows = source;
@@ -57,13 +67,6 @@ function setupAdmin({ panel, operations, status }) {
             const addAccount = action('Thêm tài khoản', 'button');
             addAccount.addEventListener('click', () => showAccountForm(number));
             records.append(addAccount);
-        }
-        if (kind === 'refunds') {
-            records.append(node(
-                'p',
-                'Đây là danh sách dữ liệu phục vụ theo dõi và kiểm tra giao dịch.',
-                { class: 'sg-state' }
-            ));
         }
         if (!rows.length) records.append(message('Không có dữ liệu trên trang này.'));
         const table = node('table', null, { class: 'sg-table' });
@@ -81,6 +84,8 @@ function setupAdmin({ panel, operations, status }) {
                 const value = row[key];
                 if (value == null) { entry.append(node('td', '—')); continue; }
                 const display = key === 'amount' ? currency.format(value)
+                    : key === 'status' && kind === 'bookings' ? (bookingStatusNames[value] || value)
+                    : key === 'paymentStatus' ? (paymentStatusNames[value] || value)
                     : typeof value === 'boolean' ? (value ? 'Có' : 'Không') : value;
                 entry.append(node('td', display));
             }
@@ -189,7 +194,10 @@ function setupAdmin({ panel, operations, status }) {
             ['Trạng thái', statusNames[booking.status] || booking.status || '—'],
             ['Địa điểm', booking.venueName], ['Khách hàng', booking.customerName],
             ['Số điện thoại', booking.customerPhone], ['Email', booking.customerEmail],
-            ['Ngày tạo đơn', displayDate(booking.createdAt)], ['Ghi chú', booking.customerNote]
+            ['Thanh toán hiện tại', paymentStatusNames[booking.payments?.[0]?.status] || booking.payments?.[0]?.status || 'Chưa thanh toán'],
+            ['Ngày tạo đơn', displayDate(booking.createdAt)], ['Mã voucher', booking.voucherCode || 'Không áp dụng'],
+            ['Thời điểm gửi yêu cầu hoàn tiền (nếu có)', displayDate(booking.refunds?.[0]?.createdAt)],
+            ['Ghi chú', booking.customerNote]
         ]) {
             details.append(node('dt', label), node('dd', value || '—'));
         }
@@ -223,7 +231,48 @@ function setupAdmin({ panel, operations, status }) {
         appendDetailTable('Dịch vụ', ['Dịch vụ', 'Số lượng', 'Đơn giá', 'Thành tiền'],
             booking.services, item => [item.name, item.quantity, currency.format(item.unitPrice || 0), currency.format(item.subtotal || 0)]);
         appendDetailTable('Thanh toán của đơn', ['Mã giao dịch', 'Cổng thanh toán', 'Số tiền', 'Trạng thái', 'Thời gian'],
-            booking.payments, payment => [payment.reference, payment.provider, currency.format(payment.amount || 0), payment.status, displayDate(payment.createdAt)]);
+            booking.payments, payment => [payment.reference, payment.provider, currency.format(payment.amount || 0),
+                paymentStatusNames[payment.status] || payment.status, displayDate(payment.createdAt)]);
+        appendDetailTable('Yêu cầu hoàn tiền', ['Số tiền', 'Lý do', 'Trạng thái', 'Thời điểm gửi'],
+            booking.refunds, refund => [currency.format(refund.amount || 0), refund.reason,
+                refund.status, displayDate(refund.createdAt)]);
+        const paymentStatus = booking.payments?.[0]?.status;
+        if (paymentStatus === 'requires_review') {
+            body.append(message('Giao dịch đang cần đối soát. Trạng thái và mã giao dịch ở bảng trên là dữ liệu hiện có; hệ thống chưa hỗ trợ xác nhận đối soát từ Admin.'));
+        }
+        if (booking.status === 'cancelled' && paymentStatus === 'success' && !booking.refunds?.length) {
+            body.append(message('Đơn đã thanh toán và đã hủy nhưng chưa có yêu cầu hoàn tiền được ghi nhận. Kiểm tra lý do và thời điểm hủy theo chính sách hiện hành.'));
+        }
+        const refundable = booking.status === 'cancelled' && paymentStatus === 'success'
+            && booking.refunds?.find(refund => !['completed', 'refunded', 'success'].includes(String(refund.status).toLowerCase()));
+        if (refundable && booking.payments?.[0]?.provider?.toLowerCase() === 'vnpay') {
+            body.append(message('Trước khi hoàn tiền, hãy kiểm tra lý do hủy, thời điểm gửi yêu cầu so với giờ chơi, khoản đã thanh toán và voucher. Chính sách hoàn tiền vẫn cần được admin đối chiếu.'));
+            const noteForm = node('form', null, { class: 'sg-live-form' });
+            field(noteForm, 'Ghi chú xử lý của admin (không bắt buộc)', 'note', { maxlength: '300' });
+            const refundButton = action('Xác nhận yêu cầu hoàn tiền');
+            noteForm.append(refundButton);
+            noteForm.addEventListener('submit', async event => {
+                event.preventDefault();
+                if (!await confirmAction(`Xác nhận gửi yêu cầu hoàn ${currency.format(refundable.amount || 0)} qua VNPay? Chỉ hoàn tất khi VNPay xác nhận.`)) return;
+                refundButton.disabled = true;
+                try {
+                    const result = await write(`admin/bookings/${encodeURIComponent(id)}/refunds/${encodeURIComponent(refundable.id)}/process`, 'POST', { note: new FormData(noteForm).get('note') });
+                    dialog.close();
+                    status.textContent = result?.status === 'refunded'
+                        ? 'VNPay xác nhận hoàn tiền; đơn đã chuyển sang Đã hoàn tiền.'
+                        : 'VNPay đang xử lý. Đơn chưa được đánh dấu đã hoàn tiền.';
+                    await showBookingDetails(id);
+                } catch (error) {
+                    status.textContent = error.message;
+                } finally {
+                    refundButton.disabled = false;
+                }
+            });
+            body.append(noteForm);
+        }
+        if (booking.refunds?.some(refund => !['completed', 'rejected', 'cancelled', 'refunded', 'failed', 'success'].includes(String(refund.status).toLowerCase()))) {
+            body.append(message('Đơn có yêu cầu hoàn tiền đang chờ xử lý. Chỉ gửi lại yêu cầu sau khi đã kiểm tra trạng thái giao dịch tại VNPay để tránh hoàn tiền trùng.'));
+        }
         const totals = node('dl', null, { class: 'sg-booking-totals' });
         for (const [label, value] of [
             ['Tiền sân', booking.courtSubtotal], ['Dịch vụ', booking.serviceSubtotal],
@@ -231,6 +280,15 @@ function setupAdmin({ panel, operations, status }) {
         ]) totals.append(node('dt', label), node('dd', currency.format(value || 0)));
         body.append(totals);
         if (booking.cancellationReason) body.append(node('p', 'Lý do hủy: ' + booking.cancellationReason, { class: 'sg-state' }));
+        const requestedAt = booking.refunds?.[0]?.createdAt;
+        const firstSessionAt = booking.slots?.[0]?.startAt;
+        if (requestedAt && firstSessionAt) {
+            const hoursBefore = (new Date(firstSessionAt) - new Date(requestedAt)) / 3600000;
+            const timing = hoursBefore >= 0
+                ? `Yêu cầu được gửi trước giờ chơi ${hoursBefore.toFixed(1)} giờ.`
+                : `Yêu cầu được gửi sau giờ chơi ${Math.abs(hoursBefore).toFixed(1)} giờ.`;
+            body.append(node('p', timing + ' Đối chiếu thời điểm này với chính sách hủy đang áp dụng.', { class: 'sg-state' }));
+        }
         dialog.append(header, body);
         dialog.addEventListener('click', event => {
             if (event.target === dialog) dialog.close();

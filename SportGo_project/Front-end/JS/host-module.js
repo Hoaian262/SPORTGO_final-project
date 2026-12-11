@@ -10,7 +10,8 @@ function setupHost({ panel, operations, list, status, load, venueHeading }) {
     field(form, 'Đường dẫn', 'slug', { required: '', pattern: '[a-z0-9]+(?:-[a-z0-9]+)*', maxlength: 120 });
     field(form, 'Địa chỉ', 'address', { required: '', maxlength: 300 });
     field(form, 'Quận', 'district', { maxlength: 120 });
-    form.append(action('Tạo bản nháp'));
+    form.append(action('Tạo hồ sơ địa điểm'));
+    panel.insertBefore(node('p', 'Tạo hồ sơ, bổ sung sân con và thông tin cần thiết, sau đó gửi xét duyệt. Nếu Admin yêu cầu bổ sung, lý do sẽ hiển thị tại hồ sơ để bạn chỉnh sửa và gửi lại.', { class: 'sg-state sg-venue-application-help' }), form);
     panel.insertBefore(form, venueHeading);
     wire(form, status, async values => {
         await write('host/venues', 'POST', Object.fromEntries(values));
@@ -27,12 +28,13 @@ function setupHost({ panel, operations, list, status, load, venueHeading }) {
     async function renderHostDashboard() {
         const overview = panel.querySelector('#overview');
         if (!overview) return;
-        const [totals, bookings, user] = await Promise.all([
+        const [totals, bookings, user, venueApplications] = await Promise.all([
             api.request('host/dashboard', secured),
             api.request('host/bookings?page=1', secured),
-            api.request('auth/me', secured)
+            api.request('auth/me', secured),
+            api.request('host/venues?page=1', secured)
         ]);
-        setupHostHeader(user, bookings);
+        setupHostHeader(user, bookings, venueApplications);
         const welcome = node('section', null, { class: 'sg-host-welcome' });
         const welcomeCopy = node('div');
         welcomeCopy.append(
@@ -72,7 +74,7 @@ function setupHost({ panel, operations, list, status, load, venueHeading }) {
         panel.insertBefore(dashboardGrid, venueHeading);
     }
 
-    function setupHostHeader(user, bookings) {
+    function setupHostHeader(user, bookings, venueApplications) {
         const topbar = document.querySelector('.sg-portal-topbar');
         if (!topbar || topbar.querySelector('.sg-host-search')) return;
         const account = topbar.querySelector('.sg-portal-account');
@@ -89,10 +91,19 @@ function setupHost({ panel, operations, list, status, load, venueHeading }) {
         });
         const notification = node('button', '🔔', { type: 'button', class: 'sg-host-notification', 'aria-label': 'Thông báo' });
         const todayCount = bookings.filter(item => item.startAt && new Date(item.startAt).toDateString() === new Date().toDateString()).length;
-        if (todayCount) notification.dataset.count = todayCount;
+        const venuesNeedingUpdates = venueApplications.filter(venue => venue.status === 'rejected');
+        const notificationCount = todayCount + venuesNeedingUpdates.length;
+        if (notificationCount) notification.dataset.count = notificationCount;
         notification.addEventListener('click', () => {
             notification.classList.toggle('is-active');
-            status.textContent = todayCount ? 'Bạn có ' + todayCount + ' lượt đặt sân hôm nay.' : 'Hiện chưa có thông báo mới.';
+            if (venuesNeedingUpdates.length) {
+                setView('venues');
+                status.textContent = venuesNeedingUpdates.map(venue =>
+                    `Địa điểm “${venue.name}” cần bổ sung: ${venue.rejectionReason || 'Xem góp ý Admin trong hồ sơ.'}`
+                ).join(' ');
+            } else {
+                status.textContent = todayCount ? 'Bạn có ' + todayCount + ' lượt đặt sân hôm nay.' : 'Hiện chưa có thông báo mới.';
+            }
         });
         topbar.insertBefore(search, account);
         topbar.insertBefore(notification, account);

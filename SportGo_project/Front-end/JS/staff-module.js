@@ -1,6 +1,8 @@
 import { confirmAction } from './ui-components.js';
 import { api, currency, secured, write, node, field, action, message, wire } from './live-pages.js';
 import { portalLayout, revenuePanel } from './portal-layout.js';
+import { adminReportPanel } from './admin-reports.js';
+import { adminAccountSettings } from './admin-account-settings.js';
 
 export async function management(role, setup) {
     const host = role === 'host';
@@ -50,17 +52,30 @@ export async function management(role, setup) {
     const status = message('');
     status.className = 'sg-portal-notice';
     panel.append(status);
-    let revenueChart, attentionList;
+    let revenueChart, sportChart, attentionList, overviewDays, overviewMetric, overviewData;
     if (!host) {
         const chartSection = node('section', null, { class: 'sg-card sg-overview-revenue' });
         chartSection.dataset.portalView = 'overview';
         revenueChart = node('div', null, { class: 'sg-revenue-chart', 'aria-live': 'polite' });
-        chartSection.append(node('h2', 'Doanh thu 6 tháng gần nhất'), revenueChart);
+        overviewMetric = node('select', null, { 'aria-label': 'Chỉ số biểu đồ xu hướng' });
+        overviewMetric.append(node('option', 'Doanh thu', { value: 'revenue' }),
+            node('option', 'Số đơn đặt sân', { value: 'bookings' }));
+        overviewDays = node('select', null, { 'aria-label': 'Khoảng thời gian biểu đồ xu hướng' });
+        for (const number of [7, 14, 30]) overviewDays.append(node('option', `${number} ngày gần nhất`, { value: number }));
+        const chartControls = node('div', null, { class: 'sg-overview-chart-controls' });
+        chartControls.append(overviewMetric, overviewDays);
+        chartSection.append(node('h2', 'Xu hướng ngắn hạn'), chartControls, revenueChart);
+        const sportSection = node('section', null, { class: 'sg-card sg-overview-sports' });
+        sportSection.dataset.portalView = 'overview';
+        sportChart = node('div', null, { class: 'sg-sport-share-list', 'aria-live': 'polite' });
+        sportSection.append(node('h2', 'Tỷ lệ đơn theo môn thể thao'), sportChart);
         const attentionSection = node('section', null, { class: 'sg-card sg-overview-attention' });
         attentionSection.dataset.portalView = 'overview';
-        attentionList = node('div', null, { class: 'sg-attention-list', 'aria-live': 'polite' });
-        attentionSection.append(node('h2', 'Thông báo cần xử lý'), attentionList);
-        panel.append(chartSection, attentionSection);
+        attentionList = node('div', null, { class: 'sg-actionable-grid', 'aria-live': 'polite' });
+        attentionSection.append(node('h2', 'Việc cần xử lý gấp'), attentionList);
+        panel.append(chartSection, sportSection, attentionSection);
+        overviewMetric.addEventListener('change', () => renderTrendChart(overviewData?.daily || []));
+        overviewDays.addEventListener('change', () => loadAdminOverview().catch(showOverviewError));
     }
     const list = node('div');
     const venueHeading = node('h2', host ? 'Địa điểm của bạn' : 'Quản lý sân thể thao', { id: 'venues' });
@@ -81,10 +96,10 @@ export async function management(role, setup) {
         field(venueFilter, 'Quận / khu vực', 'district', {
             type: 'search', maxlength: 120, placeholder: 'Nhập tên quận hoặc khu vực'
         });
-        const statusFilter = field(venueFilter, 'Trạng thái', 'status', {}, 'select');
+        const statusFilter = field(venueFilter, 'Trạng thái duyệt', 'status', {}, 'select');
         for (const [value, label] of [
-            ['', 'Tất cả trạng thái'], ['pending', 'Chờ duyệt'], ['approved', 'Đang hoạt động'],
-            ['rejected', 'Đã từ chối'], ['draft', 'Bản nháp']
+            ['', 'Tất cả trạng thái'], ['pending', 'Chờ Admin duyệt'], ['approved', 'Đang hoạt động'],
+            ['rejected', 'Cần Host bổ sung'], ['draft', 'Bản nháp']
         ]) statusFilter.append(node('option', label, { value }));
         const sortFilter = field(venueFilter, 'Sắp xếp', 'sortBy', {}, 'select');
         for (const [value, label] of [
@@ -92,7 +107,7 @@ export async function management(role, setup) {
             ['name', 'Tên A đến Z'], ['courts', 'Nhiều sân trước']
         ]) sortFilter.append(node('option', label, { value }));
         sortFilter.value = 'review-first';
-        venueFilter.append(action('Lọc địa điểm'));
+        venueFilter.append(action('Áp dụng bộ lọc'));
         const resetFilters = action('Xóa lọc', 'button');
         resetFilters.addEventListener('click', () => {
             venueFilter.reset();
@@ -197,69 +212,158 @@ export async function management(role, setup) {
         await loadVouchers();
     }
     const hostActions = setup({ panel, operations, list, status, load, venueHeading });
-    const revenue = revenuePanel(role);
+    const revenue = host ? revenuePanel(role) : adminReportPanel();
     revenue.dataset.portalView = 'revenue';
     panel.append(revenue);
+    if (!host) panel.append(adminAccountSettings());
     setView('overview');
-    if (!host) loadAdminOverview().catch(error => {
-        revenueChart.replaceChildren(message('Không thể tải biểu đồ doanh thu: ' + error.message));
-        attentionList.replaceChildren(message('Không thể tải thông báo: ' + error.message));
-    });
+    if (!host) loadAdminOverview().catch(showOverviewError);
     async function loadAdminOverview() {
-        const [revenueRows, attention] = await Promise.all([
-            api.request('admin/revenue', secured),
-            api.request('admin/attention', secured)
-        ]);
+        overviewData = await api.request('admin/overview?days=' + Number(overviewDays.value || 7), secured);
+        const kpis = overviewData.kpis || {};
+        stats.replaceChildren();
+        const cards = [
+            ['Doanh thu hôm nay', currency.format(kpis.todayRevenue || 0)],
+            ['Doanh thu tháng này', currency.format(kpis.monthRevenue || 0)],
+            ['Đơn đặt sân mới hôm nay', kpis.newBookings || 0],
+            ['Sân đang hoạt động', kpis.activeCourts || 0],
+            ['Tổng người dùng (User & Host)', kpis.totalUsers || 0],
+            ['Yêu cầu hoàn tiền chờ xử lý', kpis.pendingRefunds || 0],
+            ['Sân chờ duyệt', kpis.pendingVenues || 0],
+            ['Đánh giá chờ kiểm duyệt', kpis.pendingReviews || 0]
+        ];
+        for (const [label, value] of cards) {
+            const card = node('div', null, { class: 'sg-card sg-admin-kpi' });
+            card.append(node('dt', label), node('dd', value));
+            stats.append(card);
+        }
+        renderTrendChart(overviewData.daily || []);
+        renderSportShares(overviewData.sports || []);
+        renderActionableLists(overviewData);
+    }
+
+    function showOverviewError(error) {
+        stats.replaceChildren(message('Không thể tải số liệu Tổng quan.'));
+        revenueChart.replaceChildren(message('Không thể tải xu hướng: ' + error.message));
+        sportChart.replaceChildren(message('Không thể tải tỷ lệ theo môn thể thao.'));
+        attentionList.replaceChildren(message('Không thể tải danh sách việc cần xử lý.'));
+    }
+
+    function renderTrendChart(rows) {
         revenueChart.replaceChildren();
-        if (!revenueRows.length) {
-            revenueChart.append(message('Chưa có dữ liệu doanh thu.'));
+        if (!rows.length) {
+            revenueChart.append(message('Chưa có dữ liệu trong khoảng thời gian này.'));
         } else {
-            const maxRevenue = Math.max(1, ...revenueRows.map(item => Number(item.revenue) || 0));
+            const isRevenue = overviewMetric.value === 'revenue';
+            const values = rows.map(item => Number(item[isRevenue ? 'revenue' : 'bookings']) || 0);
+            const maximum = Math.max(1, ...values);
             const compactCurrency = new Intl.NumberFormat('vi-VN', {
                 notation: 'compact', maximumFractionDigits: 1
             });
-            const monthName = new Intl.DateTimeFormat('vi-VN', { month: 'short', year: '2-digit' });
             const columns = node('div', null, { class: 'sg-revenue-columns', role: 'list',
-                'aria-label': 'Doanh thu theo tháng trong sáu tháng gần nhất' });
-            for (const item of revenueRows) {
-                const revenueValue = Number(item.revenue) || 0;
-                const month = new Date(item.month + '-01T12:00:00+07:00');
+                'aria-label': (isRevenue ? 'Doanh thu' : 'Số đơn') + ' theo ngày' });
+            columns.style.gridTemplateColumns = `repeat(${rows.length}, minmax(38px, 1fr))`;
+            const shortDate = new Intl.DateTimeFormat('vi-VN', { day: '2-digit', month: '2-digit', timeZone: 'Asia/Ho_Chi_Minh' });
+            rows.forEach((item, index) => {
+                const raw = values[index];
+                const day = new Date(item.date + 'T12:00:00+07:00');
                 const column = node('div', null, { class: 'sg-revenue-column', role: 'listitem',
-                    'aria-label': `${monthName.format(month)}: ${currency.format(revenueValue)}, ${item.transactions} giao dịch` });
-                const amount = node('span', compactCurrency.format(revenueValue), { class: 'sg-revenue-amount', 'aria-hidden': 'true' });
+                    'aria-label': `${shortDate.format(day)}: ${isRevenue ? currency.format(raw) : raw + ' đơn'}` });
+                const amount = node('span', isRevenue ? compactCurrency.format(raw) : String(raw), { class: 'sg-revenue-amount', 'aria-hidden': 'true' });
                 const track = node('div', null, { class: 'sg-revenue-track', 'aria-hidden': 'true' });
                 const bar = node('div', null, { class: 'sg-revenue-bar' });
-                bar.style.height = Math.max(2, revenueValue / maxRevenue * 100) + '%';
+                bar.style.height = (raw ? Math.max(2, raw / maximum * 100) : 0) + '%';
                 track.append(bar);
-                column.append(amount, track, node('strong', monthName.format(month)),
-                    node('small', (item.transactions || 0) + ' giao dịch'));
+                column.append(amount, track, node('strong', shortDate.format(day)));
                 columns.append(column);
-            }
+            });
             revenueChart.append(columns);
         }
+    }
 
-        attentionList.replaceChildren();
-        if (!attention.length) {
-            attentionList.append(message('Không có đơn hủy hoặc yêu cầu hoàn tiền cần chú ý.'));
+    function renderSportShares(rows) {
+        sportChart.replaceChildren();
+        if (!rows.length) {
+            sportChart.append(message('Chưa có đơn đặt sân theo môn trong khoảng thời gian này.'));
             return;
         }
-        for (const item of attention) {
-            const isRefund = item.kind === 'refund_request';
-            const alert = node('article', null, { class: 'sg-attention-item' });
-            const summary = node('div');
-            summary.append(node('strong', isRefund ? 'Yêu cầu hoàn tiền' : 'Đơn đặt sân đã hủy'),
-                node('span', [item.code, item.customer].filter(Boolean).join(' · ') || 'Đơn đặt sân'));
-            if (item.description) summary.append(node('small', item.description));
-            const open = action(isRefund ? 'Mở yêu cầu' : 'Xem và xử lý', 'button');
+        for (const item of rows) {
+            const row = node('div', null, { class: 'sg-sport-share-row' });
+            const label = node('div', null, { class: 'sg-sport-share-label' });
+            label.append(node('strong', item.name), node('span', `${item.bookings} đơn · ${Number(item.percentage || 0).toFixed(1)}%`));
+            const track = node('div', null, { class: 'sg-sport-share-track', role: 'img',
+                'aria-label': `${item.name}: ${item.bookings} đơn, ${Number(item.percentage || 0).toFixed(1)} phần trăm` });
+            const bar = node('span', null, { class: 'sg-sport-share-bar' });
+            bar.style.width = Math.min(100, Math.max(0, Number(item.percentage) || 0)) + '%';
+            track.append(bar);
+            row.append(label, track);
+            sportChart.append(row);
+        }
+    }
+
+    function renderActionableLists(data) {
+        attentionList.replaceChildren();
+        const group = (title, items, renderItem, emptyText) => {
+            const section = node('section', null, { class: 'sg-actionable-group' });
+            section.append(node('h3', title));
+            if (!items?.length) section.append(message(emptyText));
+            else for (const item of items) section.append(renderItem(item));
+            attentionList.append(section);
+        };
+        const openBooking = (id, label) => {
+            const button = action(label, 'button');
+            button.addEventListener('click', () => {
+                setView('operations');
+                panel.dispatchEvent(new CustomEvent('portal-records', { detail: { kind: 'bookings', bookingId: id } }));
+            });
+            return button;
+        };
+        const bookingStatuses = {
+            pending_payment: 'Chờ thanh toán', confirmed: 'Đã xác nhận', cancelled: 'Đã hủy',
+            completed: 'Hoàn tất', expired: 'Hết hạn', refunded: 'Đã hoàn tiền'
+        };
+        group('Đơn đặt sân mới nhất', data.latestBookings, item => {
+            const card = node('article', null, { class: 'sg-actionable-item' });
+            card.append(node('strong', item.bookingCode || 'Đơn đặt sân'),
+                node('span', [item.venue, item.customer].filter(Boolean).join(' · ')),
+                node('small', `${bookingStatuses[item.status] || item.status} · ${currency.format(item.amount || 0)}`),
+                openBooking(item.id, 'Xem chi tiết'));
+            return card;
+        }, 'Chưa có đơn đặt sân.');
+        group('Đơn đặt sân đã hủy', data.cancelledBookings, item => {
+            const card = node('article', null, { class: 'sg-actionable-item' });
+            card.append(node('strong', item.bookingCode || 'Đơn đã hủy'),
+                node('span', [item.venue, item.customer].filter(Boolean).join(' · ')),
+                node('small', item.reason || 'Không có ghi chú lý do hủy.'),
+                openBooking(item.id, 'Xem chi tiết'));
+            return card;
+        }, 'Không có đơn hủy gần đây.');
+        group('Yêu cầu hoàn tiền đang chờ', data.refundRequests, item => {
+            const card = node('article', null, { class: 'sg-actionable-item' });
+            card.append(node('strong', item.bookingCode || 'Yêu cầu hoàn tiền'),
+                node('span', [item.venue, item.customer].filter(Boolean).join(' · ')),
+                node('small', `${currency.format(item.amount || 0)} · ${item.reason || item.status}`),
+                openBooking(item.bookingId, 'Mở đơn xử lý'));
+            return card;
+        }, 'Không có yêu cầu hoàn tiền chờ xử lý.');
+        group('Sân mới chờ kiểm duyệt', data.pendingVenues, item => {
+            const card = node('article', null, { class: 'sg-actionable-item' });
+            const open = action('Mở hồ sơ duyệt', 'button');
+            open.addEventListener('click', () => panel.dispatchEvent(new CustomEvent('portal-open-venue-review', { detail: { id: item.id } })));
+            card.append(node('strong', item.name), node('span', [item.hostName, item.address].filter(Boolean).join(' · ')), open);
+            return card;
+        }, 'Không có sân mới chờ duyệt.');
+        group('Đánh giá cần kiểm duyệt', data.pendingReviews, item => {
+            const card = node('article', null, { class: 'sg-actionable-item' });
+            const open = action('Mở kiểm duyệt đánh giá', 'button');
             open.addEventListener('click', () => {
                 setView('operations');
-                panel.dispatchEvent(new CustomEvent('portal-records', {
-                    detail: isRefund ? 'refunds' : { kind: 'bookings', bookingId: item.id }
-                }));
+                panel.dispatchEvent(new CustomEvent('portal-records', { detail: { kind: 'reviews' } }));
             });
-            alert.append(summary, open);
-            attentionList.append(alert);
-        }
+            card.append(node('strong', `${item.venue} · ${item.rating}/5`),
+                node('span', [item.customer, item.comment].filter(Boolean).join(' · ')), open);
+            return card;
+        }, 'Không có đánh giá chờ kiểm duyệt.');
     }
     async function load(pageNumber = 1) {
         let venues, venueTableBody;
@@ -273,8 +377,20 @@ export async function management(role, setup) {
                 const value = String(values.get(key) || '').trim();
                 if (value) params.set(key, value);
             }
-            venues = await api.request('admin/venues?' + params, secured);
-            venueSummary.textContent = `${venues.length} sân thể thao trên trang ${pageNumber}`;
+            venueSummary.textContent = 'Đang tải danh sách sân thể thao…';
+            venueGrid.replaceChildren(message('Đang tải dữ liệu sân…'));
+            venuePagination.replaceChildren();
+            try {
+                venues = await api.request('admin/venues?' + params, secured);
+            } catch (error) {
+                venueSummary.textContent = 'Không tải được danh sách sân thể thao.';
+                venueGrid.replaceChildren(message(error.message || 'Vui lòng thử lại sau.'));
+                return;
+            }
+            venues = Array.isArray(venues) ? venues : (Array.isArray(venues?.items) ? venues.items : []);
+            const selectedStatus = values.get('status');
+            const selectedStatusLabel = statusFilter.selectedOptions[0]?.textContent;
+            venueSummary.textContent = `${venues.length} địa điểm phù hợp${selectedStatus ? ` · ${selectedStatusLabel}` : ''} · trang ${pageNumber}`;
             venueGrid.replaceChildren();
             venuePagination.replaceChildren();
             if (!venues.length) {
@@ -301,16 +417,32 @@ export async function management(role, setup) {
                 continue;
             }
             const card = node('article', null, { class: 'sg-live-booking' });
-            const statuses = { draft: 'Bản nháp', pending: 'Chờ duyệt', approved: 'Đã duyệt', rejected: 'Từ chối' };
+            const statuses = { draft: 'Bản nháp', pending: 'Chờ Admin duyệt', approved: 'Đã duyệt', rejected: 'Cần bổ sung theo góp ý Admin' };
             card.append(node('h3', venue.name), node('span', statuses[venue.status] || venue.status, { class: 'sg-badge' }),
                 node('p', venue.address));
-            if (venue.rejectionReason) card.append(node('p', venue.rejectionReason));
+            if (venue.rejectionReason) card.append(node('p', 'Lý do cần bổ sung từ Admin: ' + venue.rejectionReason, { class: 'sg-state' }));
             if (host) {
                 const details = node('details');
                 details.append(node('summary', 'Chi tiết địa điểm'), node('p', 'Đường dẫn: ' + venue.slug),
                     node('p', 'Quận: ' + (venue.district || 'Chưa cập nhật')));
                 if (['draft', 'rejected'].includes(venue.status)) {
-                    details.append(node('p', 'API Integration Pending · dữ liệu đọc dành cho biểu mẫu chỉnh sửa đầy đủ.', { class: 'sg-state' }));
+                const editor = node('form', null, { class: 'sg-live-form sg-venue-application-edit' });
+                field(editor, 'Tên địa điểm', 'name', { required: '', maxlength: 120 }).value = venue.name || '';
+                field(editor, 'Địa chỉ', 'address', { required: '', maxlength: 300 }).value = venue.address || '';
+                field(editor, 'Quận / khu vực', 'district', { maxlength: 120 }).value = venue.district || '';
+                field(editor, 'Mô tả địa điểm', 'description', { maxlength: 2000 }, 'textarea').value = venue.description || '';
+                field(editor, 'Ảnh đại diện (URL HTTPS)', 'coverImage', { maxlength: 500, type: 'url', placeholder: 'https://...' }).value = venue.coverImage || '';
+                editor.append(action('Lưu thông tin bổ sung'));
+                details.append(editor);
+                wire(editor, status, async values => {
+                    await write('host/venues/' + encodeURIComponent(venue.id), 'PUT', {
+                        name: values.get('name'), address: values.get('address'),
+                        district: values.get('district') || null, description: values.get('description') || null,
+                        coverImage: values.get('coverImage') || null
+                    });
+                    status.textContent = 'Đã lưu thông tin. Hãy gửi xét duyệt lại khi hồ sơ đã đầy đủ.';
+                    await load(pageNumber);
+                });
                 }
                 const courts = action('Quản lý sân', 'button');
                 courts.addEventListener('click', () => hostActions.manageCourts(venue)
@@ -346,7 +478,7 @@ export async function management(role, setup) {
     function appendVenueRow(body, venue, pageNumber) {
         const statuses = {
             draft: ['Bản nháp', 'draft'], pending: ['Chờ duyệt', 'pending'],
-            approved: ['Đang hoạt động', 'approved'], rejected: ['Đã từ chối', 'rejected']
+            approved: ['Đang hoạt động', 'approved'], rejected: ['Cần Host bổ sung', 'rejected']
         };
         const [statusLabel, statusClass] = statuses[venue.status] || [venue.status, ''];
         const row = body.insertRow();
@@ -361,7 +493,7 @@ export async function management(role, setup) {
         }
         row.append(statusCell);
         const actions = row.insertCell();
-        const courtsButton = action('Xem sân', 'button');
+        const courtsButton = action('Xem hồ sơ đăng ký', 'button');
         courtsButton.setAttribute('aria-expanded', 'false');
         actions.append(courtsButton);
         let courtDetailsRow;
@@ -374,29 +506,80 @@ export async function management(role, setup) {
             }
             courtsButton.disabled = true;
             try {
-                const courts = await api.request('admin/venues/' + encodeURIComponent(venue.id) + '/courts', secured);
+                const details = await api.request('admin/venues/' + encodeURIComponent(venue.id) + '/review-details', secured);
                 courtDetailsRow = node('tr', null, { class: 'sg-venue-courts-row' });
                 const detailsCell = node('td', null, { colspan: '8' });
                 const detailPanel = node('section', null, { class: 'sg-venue-courts' });
-                detailPanel.append(node('h3', 'Các sân thuộc ' + venue.name));
+                detailPanel.append(node('h3', 'Hồ sơ đăng ký: ' + details.name));
+                const summary = node('dl', null, { class: 'sg-booking-detail-grid' });
+                for (const [label, value] of [
+                    ['Chủ sân', details.hostName], ['Trạng thái', details.status], ['Mã địa điểm', details.slug],
+                    ['Địa chỉ', [details.address, details.ward, details.district, details.city].filter(Boolean).join(', ')],
+                    ['Điện thoại liên hệ', details.phone], ['Mô tả', details.description]
+                ]) summary.append(node('dt', label), node('dd', value || 'Chưa cung cấp'));
+                detailPanel.append(summary);
+                const safeImageUrl = value => {
+                    try {
+                        const parsed = new URL(value, location.href);
+                        return ['https:', 'http:'].includes(parsed.protocol) ? parsed.href : null;
+                    } catch { return null; }
+                };
+                const coverUrl = safeImageUrl(details.coverImage);
+                if (coverUrl) detailPanel.append(node('a', 'Mở ảnh đại diện địa điểm', {
+                    href: coverUrl, target: '_blank', rel: 'noopener noreferrer'
+                }));
+                if (details.images?.length) {
+                    detailPanel.append(node('h4', 'Ảnh địa điểm'));
+                    for (const image of details.images) {
+                        const imageUrl = safeImageUrl(image.url);
+                        if (imageUrl) detailPanel.append(node('a', image.altText || 'Xem ảnh', {
+                            href: imageUrl, target: '_blank', rel: 'noopener noreferrer'
+                        }));
+                    }
+                }
+                detailPanel.append(node('h4', 'Các sân đã đăng ký'));
+                const courts = details.courts || [];
+                const canBeListed = courts.some(court => court.active && court.sportActive);
+                if (!canBeListed) {
+                    detailPanel.append(message('Chưa có sân con và môn thể thao đang hoạt động để xuất hiện trong danh mục. Admin chỉ có thể gửi yêu cầu bổ sung cho đến khi Host đăng ký đủ.'));
+                }
                 if (!courts.length) {
-                    detailPanel.append(message('Địa điểm này chưa có sân thể thao.'));
+                    detailPanel.append(message('Host chưa bổ sung sân con; hãy yêu cầu cập nhật trước khi duyệt.'));
                 } else {
                     const table = node('table', null, { class: 'sg-table' });
                     const header = table.createTHead().insertRow();
-                    for (const label of ['Tên sân', 'Môn thể thao', 'Trạng thái']) header.append(node('th', label, { scope: 'col' }));
+                    for (const label of ['Tên sân', 'Môn thể thao', 'Mặt sân', 'Sức chứa', 'Khu vực', 'Giá cơ bản', 'Mô tả', 'Trạng thái']) header.append(node('th', label, { scope: 'col' }));
                     const body = table.createTBody();
                     for (const court of courts) {
                         const courtRow = body.insertRow();
                         courtRow.append(node('td', court.name), node('td', court.sport),
-                            node('td', court.active ? 'Đang hoạt động' : 'Đã tắt'));
+                            node('td', court.surfaceType || 'Chưa cung cấp'),
+                            node('td', `${court.capacity ?? '—'} người`),
+                            node('td', court.indoor ? 'Trong nhà' : 'Ngoài trời'),
+                            node('td', currency.format(court.basePrice || 0)),
+                            node('td', court.description || '—'),
+                            node('td', court.active ? 'Đang bật' : 'Đang tắt'));
                     }
                     detailPanel.append(table);
+                }
+                for (const [title, items, getText] of [
+                    ['Tiện ích', details.amenities, item => item.name],
+                    ['Dịch vụ', details.services, item => `${item.name} · ${currency.format(item.price || 0)}${item.unit ? ' / ' + item.unit : ''}`]
+                ]) {
+                    detailPanel.append(node('h4', title));
+                    detailPanel.append(items?.length
+                        ? node('p', items.map(getText).join(' · '))
+                        : message('Chưa đăng ký.'));
                 }
                 detailsCell.append(detailPanel);
                 courtDetailsRow.append(detailsCell);
                 row.after(courtDetailsRow);
                 courtsButton.setAttribute('aria-expanded', 'true');
+                if (venue.status === 'pending') {
+                    for (const decision of actions.querySelectorAll('.sg-venue-review button')) {
+                        decision.disabled = decision.value === 'approve' && !canBeListed;
+                    }
+                }
             } catch (error) {
                 status.textContent = error.message;
             } finally {
@@ -405,25 +588,42 @@ export async function management(role, setup) {
         });
         if (venue.status === 'pending') {
             const review = node('form', null, { class: 'sg-venue-review sg-venue-table-review' });
-            field(review, 'Lý do từ chối (bắt buộc khi từ chối)', 'reason', { maxlength: 500 });
+            field(review, 'Lý do cần Host bổ sung (bắt buộc)', 'reason', { maxlength: 500 });
             const approve = action('Duyệt địa điểm');
             approve.value = 'approve';
-            const reject = action('Từ chối');
+            approve.disabled = true;
+            const reject = action('Gửi yêu cầu bổ sung');
             reject.value = 'reject';
+            reject.disabled = true;
             reject.classList.add('sg-button-danger');
             review.append(approve, reject);
             wire(review, status, async (values, button) => {
                 const approveVenue = button?.value === 'approve';
                 const reason = String(values.get('reason') || '').trim();
-                if (!approveVenue && !reason) throw new Error('Vui lòng nhập lý do từ chối địa điểm.');
+                if (!approveVenue && !reason) throw new Error('Vui lòng nhập nội dung cần Host bổ sung.');
                 await write('admin/venues/' + venue.id + '/review', 'POST', {
                     approve: approveVenue, reason: approveVenue ? null : reason
                 });
-                status.textContent = approveVenue ? 'Đã duyệt địa điểm.' : 'Đã từ chối địa điểm.';
+                status.textContent = approveVenue ? 'Đã duyệt địa điểm.' : 'Đã gửi lý do bổ sung cho Host.';
                 await load(pageNumber);
             });
             actions.append(review);
         }
+    }
+    panel.addEventListener('portal-view-change', event => {
+        if (event.detail?.target === 'venues') {
+            load().catch(error => {
+                venueSummary.textContent = 'Không tải được danh sách sân thể thao.';
+                venueGrid.replaceChildren(message(error.message || 'Vui lòng thử lại sau.'));
+            });
+        }
+    });
+    if (!host) {
+        panel.addEventListener('portal-open-venue-review', () => {
+            const statusControl = venueFilter.elements.namedItem('status');
+            if (statusControl) statusControl.value = 'pending';
+            setView('venues');
+        });
     }
     await load();
 }

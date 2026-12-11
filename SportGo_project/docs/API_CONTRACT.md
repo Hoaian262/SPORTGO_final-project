@@ -7,7 +7,7 @@ URL phát triển là `http://localhost:5292`. OpenAPI hiển thị tại `/swag
 | GET /api/health | Công khai | Trạng thái API |
 | GET /api/health/database | Công khai | 200 với số bảng public hoặc 503 |
 | GET /api/catalog/sports | Công khai | Môn thể thao đang hoạt động |
-| GET /api/catalog/venues | Công khai | Danh mục có phân trang |
+| GET /api/catalog/venues | Công khai | Danh mục có phân trang; chỉ địa điểm công khai có ít nhất một sân/môn thể thao đang hoạt động |
 | GET /api/catalog/venues/{id} | Công khai | Địa điểm, sân, tiện ích, ảnh, dịch vụ và tối đa 20 đánh giá gần nhất |
 | GET /api/catalog/courts/{id}/slots?date=YYYY-MM-DD | Công khai | Slot trống theo ngày tại Việt Nam |
 | POST /api/auth/register | Công khai | Nhận email, password, fullName. Trả phiên hoặc HTTP 202 nếu cần xác nhận |
@@ -16,7 +16,7 @@ URL phát triển là `http://localhost:5292`. OpenAPI hiển thị tại `/swag
 | POST /api/auth/recover | Công khai | Nhận email và kích hoạt quy trình khôi phục của Supabase |
 | POST /api/auth/logout | Bearer | Kết thúc phiên refresh hiện tại |
 | GET /api/auth/me | Bearer | Hồ sơ và role nghiệp vụ |
-| PUT /api/auth/profile | Bearer | Nhận fullName, phone |
+| PUT /api/auth/profile | Bearer | Nhận fullName, phone và avatarUrl HTTPS tùy chọn; liên kết ảnh được lưu vào hồ sơ |
 | PUT /api/auth/password | Bearer | Nhận password mới |
 | GET /api/bookings | Customer | Danh sách đơn của người gọi, hỗ trợ page và pageSize |
 | GET /api/bookings/{id} | Customer | Chi tiết đơn, slot, dịch vụ và trạng thái thanh toán |
@@ -53,10 +53,15 @@ URL phát triển là `http://localhost:5292`. OpenAPI hiển thị tại `/swag
 | GET /api/host/reviews | Host | Đánh giá trên địa điểm thuộc sở hữu |
 | PUT /api/host/reviews/{id}/reply | Host | Trả lời đánh giá đang hiển thị |
 | GET /api/admin/dashboard | Admin | Thống kê toàn hệ thống |
+| GET /api/admin/overview?days=7..30 | Admin | KPI theo ngày/tháng, xu hướng ngày, tỷ lệ đơn theo môn và danh sách đơn mới/hoàn tiền/duyệt sân/đánh giá cần xem xét |
 | GET /api/admin/revenue | Admin | Sáu tháng doanh thu toàn hệ thống |
+| GET /api/admin/reports?from=YYYY-MM-DD&to=YYYY-MM-DD&venueId=&sportId=&status=&voucherCode= | Admin | Đối soát giá trị đặt sân, voucher, hoàn tiền, thực nhận, hủy/hết hạn; xếp hạng doanh thu/lấp đầy, giờ cao điểm và hiệu quả voucher (khoảng tối đa 366 ngày) |
 | GET /api/admin/venues | Admin | Danh sách chờ duyệt, tùy chọn pendingOnly và page |
-| POST /api/admin/venues/{id}/review | Admin | Nhận approve và reason để duyệt hoặc từ chối |
+| GET /api/admin/venues/{id}/review-details | Admin | Hồ sơ xét duyệt gồm thông tin địa điểm, chủ sân, ảnh, tiện ích, dịch vụ và toàn bộ sân con |
+| POST /api/admin/venues/{id}/review | Admin | approve cần ít nhất một sân con và môn thể thao đang hoạt động; từ chối nhận reason bắt buộc để Host bổ sung |
 | GET /api/admin/records/{resource} | Admin | Trang dữ liệu users, courts, sports, bookings, payments, reconciliation, vouchers, reviews hoặc refunds |
+| GET /api/admin/bookings/{id} | Admin | Chi tiết đơn gồm địa điểm, voucher, slot, dịch vụ, trạng thái thanh toán và yêu cầu hoàn tiền |
+| POST /api/admin/bookings/{bookingId}/refunds/{refundId}/process | Admin | Gửi yêu cầu hoàn toàn bộ qua VNPay; chỉ chữ ký hợp lệ với responseCode=00 và transactionStatus=00 mới đổi booking/payment sang refunded; trạng thái đang xử lý trả 202 |
 | PUT /api/admin/users/{id}/active | Admin | Bật hoặc tắt tài khoản Customer và Host |
 | PUT /api/admin/reviews/{id}/visibility | Admin | Ẩn hoặc hiện đánh giá |
 | GET, POST /api/host/vouchers | Host | Danh sách và tạo voucher của địa điểm sở hữu |
@@ -83,10 +88,10 @@ Các route trên đều hiện diện trong source. OpenAPI JSON là nguồn ki�
 | Payment · Member 4 | Checkout nhận services/voucherCode và trả JSON RPC. Start trả paymentUrl/transactionRef/expiresAt. IPN dùng query vnp_* đã ký, trả RspCode/Message | payments, bookings, vouchers, voucher_usages; update_booking_checkout, initiate_payment, confirm_booking_payment |
 | Account · Member 5 | Auth theo bảng trên. Me/profile trả id/fullName/phone/avatarUrl/role/isActive. Wishlist trả mảng hoặc 204. Review nhận rating/comment, tạo trả id | Supabase Auth, profiles, wishlists, reviews, bookings |
 | Host · Member 6 | Venue tạo nhận name/slug/address/district. Sửa nhận name/address/district/description/coverImage. Court nhận name/sportId/capacity/indoor/basePrice/active. Schedule nhận opens/closes/slotDuration/active. Slot nhận starts/ends/price hoặc blocked/reason. Pricing nhận name/dayOfWeek/starts/ends/price/priority/effectiveFrom/effectiveTo/active. Service nhận name/description/price/unit/active. Review reply nhận reply. Các thao tác tài nguyên con trả id; danh sách trả mảng | venues, courts, court_schedules, court_slots, pricing_rules, services, bookings, reviews |
-| Admin · Member 7 | Review venue nhận approve/reason và trả venue; active/visibility nhận active/visible và trả 204. Records trả mảng theo resource/page. Danh sách venue có pendingOnly/page | profiles, venues, courts, sports, bookings, payments, vouchers, reviews, refunds |
+| Admin · Member 7 | Review venue nhận approve/reason và trả venue; review details trả hồ sơ đầy đủ; active/visibility nhận active/visible và trả 204. Records trả mảng theo resource/page. Danh sách venue có pendingOnly/page | profiles, venues, courts, sports, amenities, venue_amenities, venue_images, services, bookings, payments, vouchers, reviews, refunds |
 | Dashboard/revenue · Host/Admin | Dashboard trả venues/courts/bookings/successfulPayments; revenue trả mảng month/revenue/transactions | venues, courts, bookings, payments |
 | Voucher · Host/Admin | Tạo nhận venueId/code/name/discountType/discountValue/startsAt/expiresAt/minOrderAmount/maxDiscount/usageLimit/perUserLimit, trả 201 và id. Toggle nhận active và trả 204 | vouchers, venues |
 
 Status chung cho route bảo vệ là 401 khi thiếu hoặc sai token và 403 khi sai role. Validation trả 400. Tài nguyên không thấy hoặc ngoài phạm vi thường trả 404 hoặc mảng rỗng cho danh sách. Xung đột slot, mã trùng và booking hết hạn có thể trả 409. Voucher không hợp lệ khi checkout trả 422. Lỗi RPC nghiệp vụ đã ánh xạ dùng mã trong `ProblemDetails.title`, ví dụ `SLOT_NOT_AVAILABLE`, `BOOKING_EXPIRED` và `INVALID_VOUCHER`. IPN dùng mã riêng của VNPay.
 
-Các mục dự kiến gồm sinh slot tự động, đối soát gateway và refund qua VNPay. Những mục này chưa có public API contract được duyệt. [Module Ownership](MODULE_OWNERSHIP.md)
+Refund toàn bộ qua VNPay Sandbox dùng endpoint Admin ở trên. Hoàn tiền chỉ chuyển booking/payment sang refunded khi response có chữ ký hợp lệ và VNPay trả responseCode=00, transactionStatus=00; trạng thái đang xử lý không được coi là hoàn tất. Cần cấu hình `VNP_API_URL` thành `https://sandbox.vnpayment.vn/merchant_webapi/api/transaction`. Hoàn từng phần và truy vấn trạng thái refund đang xử lý chưa được triển khai. [Module Ownership](MODULE_OWNERSHIP.md)
