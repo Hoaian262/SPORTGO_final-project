@@ -10,7 +10,7 @@ public sealed record VenueSummary(Guid Id, string Name, string Slug, string Addr
     string? District, string? City, string? CoverImage, decimal MinimumPrice,
     decimal? AverageRating, int ReviewCount);
 public sealed record Slot(Guid Id, DateTime StartAt, DateTime EndAt, decimal Price);
-public sealed record VenueSearch(string? Search, long? SportId, string? City, string? District,
+public sealed record VenueSearch(string? Search, long? SportId, string? City, string[] DistrictTerms,
     decimal? MinPrice, decimal? MaxPrice, bool? Indoor, long[] AmenityIds,
     string[] RatingBands, string Sort, int Page, int PageSize);
 
@@ -57,7 +57,10 @@ public sealed class CatalogRepository(DbConnectionFactory database)
               AND (@Search::text IS NULL OR strpos(lower(v.name || ' ' || v.address), lower(@Search)) > 0)
               AND (@City::text IS NULL OR lower(v.city) = lower(@City) OR
                    (@City = 'hcm' AND (v.city ILIKE '%hồ chí minh%' OR v.city ILIKE '%hcm%')))
-              AND (@District::text IS NULL OR lower(v.district) LIKE '%' || lower(@District) || '%')
+              AND (cardinality(@DistrictTerms::text[]) = 0 OR EXISTS (
+                    SELECT 1 FROM unnest(@DistrictTerms) AS term(value)
+                    WHERE lower(coalesce(v.district, '')) LIKE '%' || lower(term.value) || '%'
+                       OR lower(coalesce(v.address, '')) LIKE '%' || lower(term.value) || '%'))
               AND (cardinality(@AmenityIds::bigint[]) = 0 OR NOT EXISTS (
                     SELECT 1 FROM unnest(@AmenityIds) AS requested(id)
                     WHERE NOT EXISTS (SELECT 1 FROM public.venue_amenities a
