@@ -1226,3 +1226,15 @@ textarea:focus {
         max-width: 100%;
     }
 }
+.sg-settings-session .sg-state {
+    width: 100%;
+    max-width: 100%;
+    box-sizing: border-box;
+    margin: 0 0 14px;
+    padding: 12px 16px;
+    border: 1px solid var(--admin-border);
+    border-radius: 10px;
+    background: #F6F9F7;
+    color: var(--admin-text);
+    font-size: 13.5px;
+}
