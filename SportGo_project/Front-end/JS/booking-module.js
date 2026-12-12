@@ -20,14 +20,15 @@ async function history() {
     const status = message('');
     const filters = node('nav', null, { class: 'account-booking-filters', 'aria-label': 'Lọc trạng thái đơn' });
     const body = node('tbody');
+    const foot = node('tfoot');
     const table = node('table', null, { class: 'booking-table account-booking-table' });
     const head = node('thead');
     const headingRow = node('tr');
-    for (const label of ['Mã đặt sân', 'Thông tin sân', 'Ngày đặt', 'Giờ đặt', 'Tổng tiền', 'Trạng thái', 'Chi tiết']) {
+    for (const label of ['Thông tin sân', 'Ngày đặt', 'Khung giờ', 'Thời lượng', 'Thành tiền', 'Trạng thái', 'Chi tiết']) {
         headingRow.append(node('th', label));
     }
     head.append(headingRow);
-    table.append(head, body);
+    table.append(head, body, foot);
     const tableWrap = node('div', null, { class: 'booking-table-wrapper account-booking-table-wrap' });
     tableWrap.append(table);
     const pagination = node('div', null, { class: 'account-booking-pagination' });
@@ -44,6 +45,7 @@ async function history() {
         }
         const matching = bookings.filter(item => activeFilter === 'all' || item.status === activeFilter);
         body.replaceChildren();
+        foot.replaceChildren();
         if (!matching.length) {
             const row = node('tr');
             const cell = node('td', activeFilter === 'all' ? 'Bạn chưa có đơn đặt sân nào.' : 'Không có đơn ở trạng thái này trên trang hiện tại.');
@@ -52,21 +54,41 @@ async function history() {
             body.append(row);
         }
 
+        let pageTotal = 0;
         for (const booking of matching) {
             const details = booking.details;
             const slots = details?.slots || [];
             const firstSlot = slots[0];
             const date = firstSlot ? new Intl.DateTimeFormat('vi-VN', { dateStyle: 'short', timeZone: 'Asia/Ho_Chi_Minh' }).format(new Date(firstSlot.startAt))
                 : new Intl.DateTimeFormat('vi-VN', { dateStyle: 'short' }).format(new Date(booking.createdAt));
-            const times = slots.length ? slots.map(slot => new Intl.DateTimeFormat('vi-VN', {
-                hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Ho_Chi_Minh'
-            }).format(new Date(slot.startAt))).join(', ') : '—';
+            const timeFormat = new Intl.DateTimeFormat('vi-VN', {
+                hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: 'Asia/Ho_Chi_Minh'
+            });
+            const times = slots.length ? slots.map(slot => `${timeFormat.format(new Date(slot.startAt))}–${timeFormat.format(new Date(slot.endAt))}`).join(', ') : '—';
+            const totalMinutes = slots.reduce((sum, slot) => sum + Math.max(0, (new Date(slot.endAt) - new Date(slot.startAt)) / 60000), 0);
+            const duration = !slots.length ? '—' : totalMinutes >= 60
+                ? `${Math.floor(totalMinutes / 60)} giờ${totalMinutes % 60 ? ` ${totalMinutes % 60} phút` : ''}`
+                : `${totalMinutes} phút`;
             const row = node('tr');
+            const infoCell = node('td');
+            const venueInfo = node('div', null, { class: 'account-booking-venue' });
+            const image = node('img', null, {
+                src: booking.coverImage || 'images/court-header.jpeg',
+                alt: booking.venueName || 'Ảnh sân',
+                loading: 'lazy'
+            });
+            image.addEventListener('error', () => { image.src = 'images/court-header.jpeg'; }, { once: true });
+            const venueText = node('div', null, { class: 'account-booking-venue-text' });
+            venueText.append(node('strong', booking.venueName));
+            if (slots.length) venueText.append(node('small', [...new Set(slots.map(slot => slot.courtName).filter(Boolean))].join(', ')));
+            venueText.append(node('small', booking.bookingCode));
+            venueInfo.append(image, venueText);
+            infoCell.append(venueInfo);
             row.append(
-                node('td', booking.bookingCode),
-                node('td', booking.venueName),
+                infoCell,
                 node('td', date),
                 node('td', times),
+                node('td', duration),
                 node('td', currency.format(booking.totalAmount)),
             );
             const badge = node('span', statuses[booking.status] || booking.status, 'booking-status-badge booking-status-badge--' + booking.status);
@@ -109,6 +131,18 @@ async function history() {
             }
             row.append(actionCell);
             body.append(row);
+            pageTotal += Number(booking.totalAmount || 0);
+        }
+
+        if (matching.length) {
+            const totalRow = node('tr', null, { class: 'account-booking-total-row' });
+            const label = node('td', `Tổng cộng (${matching.length} đơn)`);
+            label.colSpan = 4;
+            totalRow.append(label, node('td', currency.format(pageTotal)));
+            const filler = node('td');
+            filler.colSpan = 2;
+            totalRow.append(filler);
+            foot.append(totalRow);
         }
 
         pagination.replaceChildren();

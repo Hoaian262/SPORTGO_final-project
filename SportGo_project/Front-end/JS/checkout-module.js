@@ -1,28 +1,125 @@
-import { api, query, currency, dateTime, secured, write, node, field, action, message, link, section, wire, requireSession, run } from './live-pages.js';
+import { api, query, currency, secured, write, node, field, action, message, link, section, wire, requireSession, run } from './live-pages.js';
+const shortDate = new Intl.DateTimeFormat('vi-VN', {
+    day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'Asia/Ho_Chi_Minh'
+});
+
+function displayDate(value) {
+    if (!value) return 'Đang cập nhật';
+    const normalized = /^\d{4}-\d{2}-\d{2}$/.test(value) ? `${value}T12:00:00+07:00` : value;
+    return shortDate.format(new Date(normalized));
+}
+
+function addSectionTitle(container, title) {
+    container.append(node('h2', title));
+}
+
+function slotTime(slot) {
+    if (!slot.startAt || !slot.endAt) {
+        const start = String(slot.time || '').slice(0, 5);
+        const hour = Number(start.slice(0, 2));
+        return start ? `${start} – ${String((hour + 1) % 24).padStart(2, '0')}:00` : 'Đang cập nhật';
+    }
+    const start = new Date(slot.startAt);
+    const end = new Date(slot.endAt);
+    const format = new Intl.DateTimeFormat('vi-VN', {
+        hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Ho_Chi_Minh'
+    });
+    return `${format.format(start)} – ${format.format(end)}`;
+}
+
+function showContact(container, { fullName, phone, email }) {
+    const rows = [
+        ['Họ và tên', fullName || 'Chưa cập nhật'],
+        ['Điện thoại', phone || 'Chưa cập nhật'],
+        ['Email', email || 'Chưa cập nhật'],
+    ];
+    const list = node('dl', null, { class: 'checkout-contact-list' });
+    for (const [label, value] of rows) {
+        list.append(node('dt', label), node('dd', value));
+    }
+    container.append(list);
+}
+
+function addSlotTable(container, slots, pending = false) {
+    const table = node('table', null, { class: 'checkout-slots-table' });
+    const head = node('thead');
+    const header = node('tr');
+    for (const label of ['Sân', 'Khung giờ', 'Giá']) header.append(node('th', label));
+    head.append(header);
+    const body = node('tbody');
+    for (const slot of slots) {
+        const row = node('tr');
+        row.append(
+            node('td', slot.courtName || slot.name || 'Sân'),
+            node('td', slotTime(slot)),
+            node('td', currency.format(slot.unitPrice ?? slot.price)),
+        );
+        body.append(row);
+    }
+    table.append(head, body);
+    const wrap = node('div', null, { class: 'checkout-slots-wrap' });
+    wrap.append(table);
+    container.append(wrap);
+    if (pending) container.append(node('p', 'Thời gian giữ sân bắt đầu sau khi bạn xác nhận thông tin đặt sân.', { class: 'checkout-hold-note' }));
+    return table;
+}
 
 async function checkout() {
-    const panel = section(query.has('booking') ? 'Chi tiết đơn đặt sân' : 'Giỏ đặt sân');
+    const bookingId = query.get('booking');
+    const panel = section(bookingId ? 'Thanh toán đặt sân' : 'Xác nhận đặt sân');
     const path = node('nav', null, { class: 'sg-crumbs', 'aria-label': 'Các bước đặt sân' });
-    path.append(node('a', 'Chọn sân', { href: 'courts.html' }), document.createTextNode(' / Giữ chỗ / Thanh toán'));
+    path.append(node('a', 'Chọn sân', { href: 'courts.html' }), document.createTextNode(' / Xác nhận / Thanh toán'));
     panel.prepend(path);
     if (!requireSession(panel)) return;
+
     const status = message('');
-    const bookingId = query.get('booking');
     const profile = await api.request('auth/me', secured);
+    const sessionEmail = api.session()?.user?.email || '';
+
     if (!bookingId) {
         const venueId = query.get('venue');
         const slotIds = query.getAll('slot');
-        if (!venueId || !slotIds.length) { panel.append(link('Chọn sân', 'courts.html')); return; }
-        panel.append(node('p', 'Đã chọn ' + slotIds.length + ' khung giờ. Giá và tình trạng giữ chỗ được xác nhận khi gửi đơn.', { class: 'sg-state' }));
-        const form = node('form', null, { class: 'sg-live-form sg-card' });
-        field(form, 'Họ và tên', 'contactName', { required: '', maxlength: 120 }).value = profile.fullName || '';
-        field(form, 'Điện thoại', 'contactPhone', { required: '', type: 'tel', maxlength: 30, autocomplete: 'tel' }).value = profile.phone || '';
-        field(form, 'Email', 'contactEmail', { required: '', type: 'email', maxlength: 254, autocomplete: 'email' }).value = api.session()?.user?.email || '';
-        field(form, 'Ghi chú', 'note', { maxlength: 500 }, 'textarea');
-        form.append(action('Đặt và giữ chỗ'));
-        panel.append(form, status);
+        if (!venueId || !slotIds.length) {
+            panel.append(link('Chọn sân để đặt', 'courts.html'));
+            return;
+        }
+        const [venue, pending] = await Promise.all([
+            api.request('catalog/venues/' + encodeURIComponent(venueId)),
+            Promise.resolve((() => {
+                try { return JSON.parse(sessionStorage.getItem('sportgoApiPendingBooking')); }
+                catch { return null; }
+            })())
+        ]);
+
+        const layout = node('div', null, { class: 'checkout-flow-grid' });
+        const summary = node('section', null, { class: 'checkout-card checkout-summary-card' });
+        addSectionTitle(summary, 'Thông tin đặt sân');
+        summary.append(node('div', 'Thời gian giữ sân sẽ chạy sau khi xác nhận', { class: 'checkout-hold-banner checkout-hold-banner--waiting' }));
+        const venueBlock = node('div', null, { class: 'checkout-venue-summary' });
+        venueBlock.append(node('strong', venue.name), node('span', 'Ngày đặt: ' + displayDate(pending?.date || query.get('date'))));
+        summary.append(venueBlock);
+        addSlotTable(summary, pending?.slots || [], true);
+        if (pending?.slots?.length) {
+            const selectedTotal = pending.slots.reduce((sum, slot) => sum + Number(slot.price || 0), 0);
+            const estimate = node('div', null, { class: 'checkout-initial-total' });
+            estimate.append(node('span', 'Tổng tiền sân'), node('strong', currency.format(selectedTotal)));
+            summary.append(estimate);
+        }
+
+        const contact = node('section', null, { class: 'checkout-card checkout-contact-card' });
+        addSectionTitle(contact, 'Thông tin người đặt');
+        const form = node('form', null, { class: 'checkout-contact-form' });
+        field(form, 'Họ và tên', 'contactName', { required: '', maxlength: 120, autocomplete: 'name' }).value = profile.fullName || '';
+        field(form, 'Số điện thoại', 'contactPhone', { required: '', type: 'tel', maxlength: 30, autocomplete: 'tel' }).value = profile.phone || '';
+        field(form, 'Email', 'contactEmail', { required: '', type: 'email', maxlength: 254, autocomplete: 'email' }).value = sessionEmail;
+        field(form, 'Ghi chú (không bắt buộc)', 'note', { maxlength: 500 }, 'textarea');
+        form.append(action('Xác nhận thông tin và giữ sân'));
+        contact.append(form, status);
+        layout.append(summary, contact);
+        panel.append(layout);
+
         wire(form, status, async values => {
-            const body = Object.fromEntries([...values].filter(([, value]) => value.trim()));
+            const body = Object.fromEntries([...values].map(([key, value]) => [key, value.trim()]));
             const result = await write('bookings', 'POST', { ...body, venueId, slotIds });
             sessionStorage.removeItem('sportgoApiPendingBooking');
             location.replace('checkout.html?booking=' + encodeURIComponent(result.booking_id));
@@ -32,38 +129,139 @@ async function checkout() {
 
     const route = 'bookings/' + encodeURIComponent(bookingId);
     const booking = await api.request(route, secured);
-    panel.append(node('h2', booking.venueName), message(booking.bookingCode + ' · ' + booking.status));
-    for (const slot of booking.slots) panel.append(node('p', slot.courtName + ' · ' + dateTime.format(new Date(slot.startAt))));
-    const total = node('p', 'Tổng cộng ' + currency.format(booking.totalAmount));
-    panel.append(total, link('Lịch sử đặt sân', 'booking-history.html'),
-        link('Kiểm tra thanh toán', 'payment-result.html?booking=' + encodeURIComponent(bookingId)));
-    if (booking.status !== 'pending_payment') return;
-    panel.append(node('p', 'Giữ chỗ đến ' + dateTime.format(new Date(booking.expiresAt))));
-    const venue = await api.request('catalog/venues/' + booking.venueId);
-    const form = node('form', null, { class: 'sg-live-form' });
-    for (const item of venue.services) {
-        field(form, item.name + ' · ' + currency.format(item.price), item.id,
-            { min: 0, max: 20, type: 'number' }).value = booking.services.find(s => s.id === item.id)?.quantity ?? 0;
+    const venue = await api.request('catalog/venues/' + encodeURIComponent(booking.venueId));
+    const layout = node('div', null, { class: 'checkout-flow-grid' });
+    const summary = node('section', null, { class: 'checkout-card checkout-summary-card' });
+    const contact = node('section', null, { class: 'checkout-card checkout-contact-card' });
+    addSectionTitle(summary, 'Thông tin đặt sân');
+    addSectionTitle(contact, 'Thông tin người đặt');
+
+    const holdBanner = node('div', null, { class: 'checkout-hold-banner' });
+    const holdLabel = node('span', 'Sân được giữ trong:');
+    const holdClock = node('strong', 'Đang kiểm tra…', { 'aria-live': 'polite' });
+    holdBanner.append(holdLabel, holdClock);
+    summary.append(holdBanner);
+
+    const venueBlock = node('div', null, { class: 'checkout-venue-summary' });
+    venueBlock.append(node('strong', booking.venueName), node('span', 'Mã đơn: ' + booking.bookingCode));
+    summary.append(venueBlock);
+
+    const slots = booking.slots || [];
+    const bookingDate = slots.length ? shortDate.format(new Date(slots[0].startAt)) : 'Đang cập nhật';
+    venueBlock.append(node('span', 'Ngày đặt: ' + bookingDate));
+    addSlotTable(summary, slots);
+
+    const totals = node('dl', null, { class: 'checkout-price-summary' });
+    const courtTotal = node('dd', currency.format(booking.courtSubtotal || 0));
+    const serviceTotal = node('dd', currency.format(booking.serviceSubtotal || 0));
+    const discountTotal = node('dd', currency.format(booking.discountAmount || 0));
+    const total = node('dd', currency.format(booking.totalAmount || 0), { class: 'checkout-grand-total' });
+    for (const [label, value] of [
+        ['Tiền sân', courtTotal], ['Dịch vụ bổ trợ', serviceTotal], ['Ưu đãi', discountTotal], ['Tổng cộng', total]
+    ]) {
+        totals.append(node('dt', label), value);
     }
-    field(form, 'Mã voucher', 'voucherCode', { maxlength: 60 });
-    form.append(action('Cập nhật hóa đơn'));
-    panel.append(form, status);
-    wire(form, status, async values => {
-        const services = venue.services.map(item => ({ serviceId: item.id, quantity: Number(values.get(item.id)) }))
-            .filter(item => item.quantity > 0);
-        await write(route + '/checkout', 'PUT', { services, voucherCode: values.get('voucherCode') });
-        const updated = await api.request(route, secured);
-        total.textContent = 'Tổng cộng ' + currency.format(updated.totalAmount);
-        status.textContent = 'Đã cập nhật hóa đơn.';
+    summary.append(totals);
+
+    showContact(contact, {
+        fullName: booking.contactName || profile.fullName,
+        phone: booking.contactPhone || profile.phone,
+        email: booking.contactEmail || sessionEmail,
     });
-    const pay = node('form');
-    pay.append(action('Thanh toán VNPay Sandbox'));
-    panel.append(pay);
-    wire(pay, status, async () => {
-        const payment = await write('payments/vnpay/' + bookingId, 'POST');
-        sessionStorage.setItem('sportgo.paymentBooking', bookingId);
-        location.assign(payment.paymentUrl);
-    });
+
+    const statusLabel = node('p', 'Trạng thái: ' + booking.status, { class: 'checkout-booking-status' });
+    contact.append(statusLabel);
+
+    let timerId = null;
+    const pending = booking.status === 'pending_payment';
+    const paymentForm = node('form', null, { class: 'checkout-service-form' });
+    if (pending) {
+        const serviceHeading = node('h3', 'Dịch vụ bổ trợ (không bắt buộc)');
+        contact.append(serviceHeading);
+        const services = venue.services || [];
+        if (services.length) {
+            const serviceList = node('div', null, { class: 'checkout-service-list' });
+            for (const service of services) {
+                const existing = booking.services?.find(item => item.id === service.id);
+                const row = node('label', null, { class: 'checkout-service-option' });
+                const info = node('span', null, { class: 'checkout-service-info' });
+                info.append(node('strong', service.name), node('small', currency.format(service.price) + ' / ' + (service.unit || 'lượt')));
+                const quantity = node('input', null, {
+                    type: 'number', min: '0', max: '20', step: '1',
+                    'aria-label': 'Số lượng ' + service.name,
+                    'data-service-id': service.id,
+                    'data-service-price': service.price
+                });
+                quantity.value = String(existing?.quantity || 0);
+                row.append(info, quantity);
+                serviceList.append(row);
+            }
+            paymentForm.append(serviceList);
+        } else {
+            contact.append(node('p', 'Địa điểm hiện chưa có dịch vụ bổ trợ.', { class: 'checkout-no-services' }));
+        }
+
+        field(paymentForm, 'Mã voucher (nếu có)', 'voucherCode', { maxlength: 60, autocomplete: 'off' }).value = booking.voucherCode || '';
+        const method = node('div', null, { class: 'checkout-payment-method' });
+        method.append(node('strong', 'Phương thức thanh toán trực tuyến'));
+        const methodLabel = node('span', null, { class: 'checkout-payment-option' });
+        const radio = node('input', null, { type: 'radio', name: 'paymentProvider', value: 'vnpay', checked: '' });
+        methodLabel.append(radio, node('span', 'VNPay · Chọn ngân hàng hoặc ví tại cổng thanh toán'));
+        method.append(methodLabel);
+        paymentForm.append(method);
+        paymentForm.append(action('Cập nhật dịch vụ và thanh toán'));
+        contact.append(paymentForm);
+
+        const updateEstimate = () => {
+            const extra = [...paymentForm.querySelectorAll('[data-service-id]')]
+                .reduce((sum, input) => sum + Number(input.value || 0) * Number(input.dataset.servicePrice || 0), 0);
+            serviceTotal.textContent = currency.format(extra);
+            total.textContent = currency.format(Math.max(0, Number(booking.courtSubtotal || 0) + extra - Number(booking.discountAmount || 0)));
+        };
+        paymentForm.addEventListener('input', updateEstimate);
+        wire(paymentForm, status, async values => {
+            if (!pending || Date.parse(booking.expiresAt) <= Date.now()) {
+                throw new Error('Thời gian giữ sân đã hết. Vui lòng chọn lại khung giờ.');
+            }
+            const serviceChoices = [...paymentForm.querySelectorAll('[data-service-id]')]
+                .map(input => ({ serviceId: input.dataset.serviceId, quantity: Number(input.value || 0) }))
+                .filter(item => item.quantity > 0);
+            await write(route + '/checkout', 'PUT', {
+                services: serviceChoices,
+                voucherCode: values.get('voucherCode') || null
+            });
+            const payment = await write('payments/vnpay/' + encodeURIComponent(bookingId), 'POST');
+            location.assign(payment.paymentUrl);
+        });
+    } else {
+        holdBanner.classList.add('checkout-hold-banner--inactive');
+        holdLabel.textContent = 'Trạng thái giữ sân:';
+        holdClock.textContent = booking.status === 'confirmed' || booking.status === 'completed'
+            ? 'Đã thanh toán' : booking.status;
+        contact.append(node('p', 'Đơn đặt sân này không còn ở bước thanh toán.', { class: 'checkout-no-services' }));
+    }
+
+    layout.append(summary, contact);
+    panel.append(layout, status);
+
+    if (pending && booking.expiresAt) {
+        const tick = () => {
+            const remaining = Math.max(0, Date.parse(booking.expiresAt) - Date.now());
+            const minutes = String(Math.floor(remaining / 60000)).padStart(2, '0');
+            const seconds = String(Math.floor((remaining % 60000) / 1000)).padStart(2, '0');
+            holdClock.textContent = `${minutes}:${seconds}`;
+            holdBanner.classList.toggle('checkout-hold-banner--warning', remaining <= 60000);
+            if (remaining <= 0) {
+                clearInterval(timerId);
+                holdClock.textContent = '00:00';
+                status.textContent = 'Thời gian giữ sân đã hết. Hãy quay lại lịch sân để chọn khung giờ khác.';
+                for (const control of paymentForm.querySelectorAll('input, button')) control.disabled = true;
+            }
+        };
+        tick();
+        timerId = window.setInterval(tick, 1000);
+        window.addEventListener('pagehide', () => clearInterval(timerId), { once: true });
+    }
 }
 
 run(checkout);

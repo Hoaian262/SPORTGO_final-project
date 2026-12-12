@@ -5,7 +5,7 @@ using SportGo.Api.Data;
 namespace SportGo.Api.Repositories;
 
 public sealed record BookingSummary(Guid Id, string BookingCode, Guid VenueId, string VenueName,
-    string Status, decimal TotalAmount, DateTime CreatedAt, DateTime? ExpiresAt);
+    string? CoverImage, string Status, decimal TotalAmount, DateTime CreatedAt, DateTime? ExpiresAt);
 
 public sealed class BookingRepository(DbConnectionFactory database)
 {
@@ -33,6 +33,7 @@ public sealed class BookingRepository(DbConnectionFactory database)
         await using var connection = await database.CreateConnectionAsync(cancellationToken);
         return await connection.QueryAsync<BookingSummary>(new CommandDefinition("""
             SELECT b.id, b.booking_code AS BookingCode, b.venue_id AS VenueId, v.name AS VenueName,
+                   v.cover_image AS CoverImage,
                    b.status::text AS Status, b.total_amount AS TotalAmount,
                    b.created_at AS CreatedAt, b.expires_at AS ExpiresAt
             FROM public.bookings b JOIN public.venues v ON v.id = b.venue_id
@@ -46,7 +47,9 @@ public sealed class BookingRepository(DbConnectionFactory database)
         QueryJsonAsync("""
             SELECT jsonb_build_object(
                 'id', b.id, 'bookingCode', b.booking_code, 'status', b.status,
-                'venueId', b.venue_id, 'venueName', v.name, 'createdAt', b.created_at,
+                'venueId', b.venue_id, 'venueName', v.name, 'coverImage', v.cover_image,
+                'contactName', b.contact_name, 'contactPhone', b.contact_phone,
+                'contactEmail', b.contact_email, 'createdAt', b.created_at,
                 'expiresAt', b.expires_at, 'courtSubtotal', b.court_subtotal,
                 'serviceSubtotal', b.service_subtotal, 'discountAmount', b.discount_amount,
                 'totalAmount', b.total_amount, 'cancellationReason', b.cancellation_reason,

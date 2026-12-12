@@ -200,3 +200,87 @@
     .profile-main .profile-content { padding: 1rem; }
     .profile-main .profile-info-row { grid-template-columns: 1fr; gap: .2rem; padding: .65rem 0; }
 }
+
+/* Booking confirmation, hold timer, optional services and payment */
+.checkout-page { padding: clamp(1rem, 4vw, 2.5rem) 1rem; }
+.checkout-page > .sg-live-panel {
+    width: min(100%, 76rem);
+    max-width: none;
+    margin: 0 auto;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+}
+.checkout-page .sg-live-panel > h1 { margin-bottom: 1.2rem; }
+.checkout-flow-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; gap: 1rem; }
+.checkout-card { padding: clamp(1rem, 2.5vw, 1.5rem); border-radius: 1.1rem; }
+.checkout-card h2 { margin: 0 0 1rem; padding-bottom: .7rem; border-bottom: 1px solid #c9ddd0; color: #082d25; font-size: 1.25rem; }
+.checkout-hold-banner { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: .9rem; padding: .8rem 1rem; border-radius: .7rem; background: #fff2c8; color: #715c12; }
+.checkout-hold-banner strong { font-size: clamp(1.15rem, 2.5vw, 1.55rem); font-variant-numeric: tabular-nums; }
+.checkout-hold-banner--waiting,
+.checkout-hold-banner--inactive { background: #eef3ed; color: #40564a; }
+.checkout-hold-banner--warning { background: #fde5df; color: #a33c2d; }
+.checkout-venue-summary { display: grid; gap: .35rem; margin-bottom: .8rem; padding: .8rem 1rem; border-radius: .7rem; background: #eff5eb; color: #52655b; font-size: .84rem; }
+.checkout-venue-summary strong { color: #0c4c3b; font-size: 1.05rem; }
+.checkout-slots-wrap { overflow-x: auto; }
+.checkout-slots-table { width: 100%; border-collapse: collapse; font-size: .82rem; }
+.checkout-slots-table th { padding: .6rem .55rem; background: #eaf2e8; color: #164d3b; text-align: left; white-space: nowrap; }
+.checkout-slots-table td { padding: .7rem .55rem; border-bottom: 1px solid #edf0ec; }
+.checkout-slots-table th:last-child,
+.checkout-slots-table td:last-child { text-align: right; white-space: nowrap; }
+.checkout-hold-note { margin: .8rem 0 0; color: #617269; font-size: .8rem; }
+.checkout-initial-total { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-top: .8rem; padding: .8rem 1rem; border-radius: .65rem; background: #f1f5f2; color: #53665c; }
+.checkout-initial-total strong { color: #083b2f; font-size: 1.1rem; }
+.checkout-price-summary { display: grid; grid-template-columns: 1fr auto; gap: .6rem .8rem; margin: 1rem 0 0; padding: .85rem 1rem; border-radius: .7rem; background: #f1f5f2; }
+.checkout-price-summary dt,
+.checkout-price-summary dd { margin: 0; }
+.checkout-price-summary dd { text-align: right; }
+.checkout-price-summary .checkout-grand-total { color: #083b2f; font-size: 1.25rem; font-weight: 800; }
+.checkout-contact-list { display: grid; grid-template-columns: minmax(7rem, .4fr) minmax(0, 1fr); gap: .55rem .8rem; margin: 0 0 1rem; padding: .8rem 0; border-bottom: 1px solid #edf0ec; font-size: .84rem; }
+.checkout-contact-list dt { color: #63736a; }
+.checkout-contact-list dd { margin: 0; color: #173d32; font-weight: 600; overflow-wrap: anywhere; }
+.checkout-booking-status { margin: .5rem 0 1rem; color: #617269; font-size: .82rem; }
+.checkout-service-form,
+.checkout-contact-form { display: grid; gap: .8rem; }
+.checkout-contact-form label,
+.checkout-service-form > label { display: grid; gap: .35rem; color: #173d32; font-size: .83rem; font-weight: 600; }
+.checkout-contact-form input,
+.checkout-contact-form textarea,
+.checkout-service-form > label input { width: 100%; box-sizing: border-box; padding: .75rem .85rem; border: 1px solid #d7e2d9; border-radius: .65rem; background: #fff; color: #173d32; font: inherit; }
+.checkout-contact-form textarea { min-height: 5rem; resize: vertical; }
+.checkout-service-list { display: grid; gap: .55rem; }
+.checkout-service-option { display: flex; align-items: center; justify-content: space-between; gap: .8rem; padding: .7rem .8rem; border: 1px solid #e1e9e2; border-radius: .65rem; background: #fbfcfa; }
+.checkout-service-info { display: grid; gap: .15rem; }
+.checkout-service-info strong { color: #194536; font-size: .86rem; }
+.checkout-service-info small { color: #66766d; font-size: .76rem; }
+.checkout-service-option input { width: 4.2rem; padding: .5rem; border: 1px solid #d4e0d6; border-radius: .5rem; font: inherit; }
+.checkout-payment-method { display: grid; gap: .6rem; margin-top: .35rem; padding: .8rem; border: 1px solid #e3ebe1; border-radius: .7rem; background: #f9fbf7; color: #385347; font-size: .82rem; }
+.checkout-payment-option { display: flex; align-items: flex-start; gap: .55rem; }
+.checkout-payment-option input { margin-top: .15rem; accent-color: #0b6048; }
+.checkout-no-services { color: #617269; font-size: .84rem; }
+.checkout-contact-form button,
+.checkout-service-form button { justify-self: start; }
+
+.account-booking-venue { display: flex; align-items: center; gap: .65rem; min-width: 11rem; }
+.account-booking-venue img { width: 3.6rem; height: 3.1rem; flex: 0 0 auto; border-radius: .45rem; object-fit: cover; }
+.account-booking-venue-text { min-width: 0; }
+.account-booking-venue-text strong { display: block; color: #174b39; font-size: .82rem; }
+.account-booking-venue-text small { display: block; margin-top: .15rem; color: #78847d; font-size: .68rem; }
+.account-booking-total-row td { background: #f3f6f3; color: #174b39; font-weight: 700; }
+.account-booking-total-row td:nth-child(2) { text-align: right; white-space: nowrap; }
+
+@media (max-width: 760px) {
+    .checkout-flow-grid { grid-template-columns: 1fr; }
+    .checkout-card { padding: 1rem; }
+    .checkout-price-summary { font-size: .85rem; }
+    .checkout-slots-table { min-width: 24rem; }
+    .account-booking-table { display: table; }
+    .account-booking-table thead { display: table-header-group; }
+    .account-booking-table tbody { display: table-row-group; }
+    .account-booking-table tfoot { display: table-footer-group; }
+    .account-booking-table tr { display: table-row; }
+    .account-booking-table th,
+    .account-booking-table td { display: table-cell; position: static; }
+    .account-booking-table td::before { display: none; }
+}
