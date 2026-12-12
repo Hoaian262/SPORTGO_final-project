@@ -54,7 +54,13 @@ function logAdminAction(actionText, targetText) {
         logs.unshift({
             action: actionText,
             target: targetText,
-            time: new Intl.DateTimeFormat('vi-VN', { hour: '2-digit', minute: '2-digit', second: '2-digit', day: '2-digit', month: '2-digit' }).format(new Date())
+            time: new Intl.DateTimeFormat('vi-VN', {
+                hour: '2-digit',
+                minute: '2-digit',
+                second: '2-digit',
+                day: '2-digit',
+                month: '2-digit'
+            }).format(new Date())
         });
         sessionStorage.setItem(AUDIT_KEY, JSON.stringify(logs.slice(0, 15)));
     } catch {}
@@ -141,6 +147,7 @@ function openQuickModal(title, renderBodyFn) {
 function buildHostLikeShell(user) {
     const shell = node('div', null, { class: 'sg-admin-shell' });
 
+    // 1. Sidebar xanh đậm bên trái
     const sidebar = node('aside', null, { class: 'sg-admin-sidebar' });
     const sideHeader = node('div', null, { class: 'sg-sidebar-header' });
     const brand = node('a', null, { href: '../index.html', class: 'sg-sidebar-brand' });
@@ -174,6 +181,7 @@ function buildHostLikeShell(user) {
 
     sidebar.append(sideHeader, nav, support);
 
+    // 2. Vùng làm việc bên phải (Topbar trắng + Main)
     const workspace = node('div', null, { class: 'sg-admin-workspace' });
     const topbar = node('header', null, { class: 'sg-admin-topbar' });
 
@@ -186,23 +194,47 @@ function buildHostLikeShell(user) {
     const bellDot = node('span', null, { class: 'sg-bell-dot', hidden: '' });
     bell.append(node('i', null, { class: 'fa-regular fa-bell' }), bellDot);
 
-    const userMenu = node('details', null, { class: 'sg-topbar-user' });
-    const summary = node('summary');
-    const initials = (user.fullName || user.email || 'AD').trim().slice(0, 2).toUpperCase();
+    // Menu tài khoản góc trên bên phải: Hover nổi & tự động xổ xuống
+    const userMenu = node('div', null, { class: 'sg-topbar-user' });
+    const trigger = node('div', null, {
+        class: 'sg-topbar-user-trigger',
+        tabindex: '0',
+        role: 'button',
+        'aria-haspopup': 'true'
+    });
+    const displayName = user.fullName || user.FullName || 'SportGo Administrator';
+    const initials = displayName.trim().slice(0, 2).toUpperCase();
     const avatar = node('span', initials, { class: 'sg-user-avatar' });
     const userMeta = node('span', null, { class: 'sg-user-meta' });
-    userMeta.append(node('strong', user.fullName || 'Admin SportGo'), node('small', 'Quản trị viên'));
-    summary.append(avatar, userMeta, node('i', null, { class: 'fa-solid fa-chevron-down', style: 'font-size:11px;color:#6E7E75;' }));
+    userMeta.append(node('strong', displayName), node('small', 'Quản trị viên'));
+    trigger.append(avatar, userMeta, node('i', null, { class: 'fa-solid fa-chevron-down sg-chevron-icon' }));
 
     const dropdown = node('div', null, { class: 'sg-user-dropdown' });
-    const logoutBtn = node('button', 'Đăng xuất', { type: 'button' });
+
+    const profileLink = node('a', null, { href: '#settings' });
+    profileLink.append(node('i', null, { class: 'fa-regular fa-id-card' }), node('span', 'Thông tin cá nhân'));
+
+    const changePassLink = node('a', null, { href: '#settings' });
+    changePassLink.append(node('i', null, { class: 'fa-solid fa-key' }), node('span', 'Đổi mật khẩu'));
+    changePassLink.addEventListener('click', () => {
+        sessionStorage.setItem('sg_admin_focus_password', '1');
+    });
+
+    const homeLink = node('a', null, { href: '../index.html' });
+    homeLink.append(node('i', null, { class: 'fa-solid fa-house' }), node('span', 'Về trang chủ SportGo'));
+
+    const logoutBtn = node('button', null, { type: 'button', class: 'is-logout' });
+    logoutBtn.append(node('i', null, { class: 'fa-solid fa-right-from-bracket' }), node('span', 'Đăng xuất'));
     logoutBtn.addEventListener('click', logoutAdmin);
+
     dropdown.append(
-        node('a', 'Thông tin cá nhân', { href: '#settings' }),
-        node('a', 'Về trang chủ SportGo', { href: '../index.html' }),
+        profileLink,
+        changePassLink,
+        homeLink,
+        node('div', null, { class: 'sg-dropdown-divider' }),
         logoutBtn
     );
-    userMenu.append(summary, dropdown);
+    userMenu.append(trigger, dropdown);
 
     topRight.append(bell, userMenu);
     topbar.append(crumb, topRight);
@@ -276,14 +308,18 @@ async function renderDashboard(container, user, bellDot) {
     const kpiGrid = node('div', null, { class: 'sg-host-kpi-grid' });
     const cards = [
         {
-            icon: 'fa-building', color: 'green', tag: 'TỔNG ĐỊA ĐIỂM',
+            icon: 'fa-building',
+            color: 'green',
+            tag: 'TỔNG ĐỊA ĐIỂM',
             value: totals.venues ?? venues.length,
             sub: `${approvedCount} đã duyệt · ${pendingList.length} chờ duyệt`,
             cta: 'Xem danh sách địa điểm →',
             onClick: () => { location.hash = '#venues'; }
         },
         {
-            icon: 'fa-circle-check', color: 'lime', tag: 'TỔNG SỐ SÂN',
+            icon: 'fa-circle-check',
+            color: 'lime',
+            tag: 'TỔNG SỐ SÂN',
             value: totals.courts ?? courts.length,
             sub: 'Sân thể thao con đang khai thác',
             cta: 'Xem phân bổ sân con →',
@@ -293,14 +329,18 @@ async function renderDashboard(container, user, bellDot) {
             }
         },
         {
-            icon: 'fa-calendar-check', color: 'blue', tag: 'TỔNG LƯỢT ĐẶT',
+            icon: 'fa-calendar-check',
+            color: 'blue',
+            tag: 'TỔNG LƯỢT ĐẶT',
             value: totals.bookings ?? 0,
             sub: 'Đơn đặt sân phát sinh toàn sàn',
             cta: 'Mở danh sách đơn đặt →',
             onClick: () => { location.hash = '#bookings'; }
         },
         {
-            icon: 'fa-coins', color: 'amber', tag: 'DOANH THU',
+            icon: 'fa-coins',
+            color: 'amber',
+            tag: 'DOANH THU',
             value: currency.format(totals.successfulPayments ?? 0),
             sub: 'Tổng giao dịch thanh toán thành công',
             cta: 'Xem đối chiếu doanh thu →',
@@ -1359,7 +1399,7 @@ async function renderVouchers(container) {
 }
 
 /* =====================================================
-   TAB 6: THÔNG TIN CÁ NHÂN & CÀI ĐẶT TÀI KHOẢN
+   TAB 6: THÔNG TIN CÁ NHÂN, ĐỔI MẬT KHẨU & CÀI ĐẶT TÀI KHOẢN
 ===================================================== */
 async function renderSettings(container, user) {
     const header = node('div', null, { class: 'sg-host-style-header' });
@@ -1376,14 +1416,23 @@ async function renderSettings(container, user) {
     notice.className = 'sg-portal-notice';
     container.append(notice);
 
+    const resolvedEmail = user.email || user.Email || api.session()?.user?.email || 'admin@sportgo.vn';
+    const resolvedName = user.fullName || user.FullName || 'SportGo Administrator';
+    const resolvedPhone = user.phone || user.Phone || '';
+
     const grid = node('div', null, { class: 'sg-settings-grid' });
 
     const cardProfile = node('section', null, { class: 'sg-settings-card' });
     cardProfile.append(node('h3', 'Thông tin hồ sơ'));
     const formProfile = node('form', null, { class: 'sg-settings-form' });
-    field(formProfile, 'Email đăng nhập', 'email', { value: user.email || '', readonly: '' });
-    field(formProfile, 'Họ và tên', 'fullName', { required: '', maxlength: 120, value: user.fullName || '' });
-    field(formProfile, 'Số điện thoại', 'phone', { type: 'tel', maxlength: 30, value: user.phone || '' });
+    field(formProfile, 'Email đăng nhập', 'email', { value: resolvedEmail, readonly: '' });
+    field(formProfile, 'Họ và tên', 'fullName', { required: '', maxlength: 120, value: resolvedName });
+    field(formProfile, 'Số điện thoại', 'phone', {
+        type: 'tel',
+        maxlength: 30,
+        value: resolvedPhone,
+        placeholder: 'Nhập số điện thoại...'
+    });
     formProfile.append(action('Lưu thay đổi'));
     cardProfile.append(formProfile);
     wire(formProfile, notice, async values => {
@@ -1395,17 +1444,21 @@ async function renderSettings(container, user) {
         notice.textContent = 'Đã cập nhật thông tin cá nhân.';
     });
 
-    const cardPass = node('section', null, { class: 'sg-settings-card' });
+    const cardPass = node('section', null, { class: 'sg-settings-card', id: 'admin-password-card' });
     cardPass.append(node('h3', 'Đổi mật khẩu'));
     const formPass = node('form', null, { class: 'sg-settings-form' });
-    field(formPass, 'Mật khẩu mới (tối thiểu 8 ký tự)', 'password', { type: 'password', required: '', minlength: 8 });
+    const newPassInput = field(formPass, 'Mật khẩu mới (tối thiểu 8 ký tự)', 'password', {
+        type: 'password',
+        required: '',
+        minlength: 8
+    });
     field(formPass, 'Nhập lại mật khẩu mới', 'confirm', { type: 'password', required: '', minlength: 8 });
     formPass.append(action('Cập nhật mật khẩu'));
     cardPass.append(formPass);
     wire(formPass, notice, async values => {
         if (values.get('password') !== values.get('confirm')) throw new Error('Mật khẩu nhập lại chưa khớp.');
         await write('auth/password', 'PUT', { password: values.get('password') });
-        logAdminAction('Đổi mật khẩu quản trị', user.email);
+        logAdminAction('Đổi mật khẩu quản trị', resolvedEmail);
         formPass.reset();
         notice.textContent = 'Đã đổi mật khẩu thành công.';
     });
@@ -1415,10 +1468,19 @@ async function renderSettings(container, user) {
     const outBtn = action('Đăng xuất khỏi hệ thống', 'button');
     outBtn.classList.add('sg-button-danger');
     outBtn.addEventListener('click', logoutAdmin);
-    cardSession.append(node('p', `Đang đăng nhập với tài khoản: ${user.email} · Vai trò: Quản trị viên`, { class: 'sg-state' }), outBtn);
+    cardSession.append(
+        node('p', `Đang đăng nhập với tài khoản: ${resolvedEmail} · Vai trò: Quản trị viên`, { class: 'sg-state' }),
+        outBtn
+    );
 
     grid.append(cardProfile, cardPass, cardSession);
     container.append(grid);
+
+    if (sessionStorage.getItem('sg_admin_focus_password') === '1') {
+        sessionStorage.removeItem('sg_admin_focus_password');
+        cardPass.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        newPassInput.focus();
+    }
 }
 
 /* =====================================================
@@ -1441,7 +1503,7 @@ async function initAdmin() {
     }
 
     if (user.role !== 'admin') {
-        main.innerHTML = `<section class="sg-card"><h1>Không có quyền truy cập</h1><p class="sg-state">Tài khoản ${user.email} không có quyền quản trị hệ thống.</p><a class="court-card-button" href="../index.html">Về trang chủ</a></section>`;
+        main.innerHTML = `<section class="sg-card"><h1>Không có quyền truy cập</h1><p class="sg-state">Tài khoản ${user.email || ''} không có quyền quản trị hệ thống.</p><a class="court-card-button" href="../index.html">Về trang chủ</a></section>`;
         return;
     }
 
