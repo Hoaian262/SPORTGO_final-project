@@ -17,70 +17,107 @@ function venueCard(venue, date, featured = false) {
     const content = node('div', null, { class: featured ? 'home-court-content' : 'court-card-content' });
     const details = link('Xem chi tiết', venueLink(venue.id) + (date ? '&date=' + encodeURIComponent(date) : ''));
     if (featured) details.className = 'home-court-button';
+    const bottom = node('div', null, { class: 'court-card-bottom' });
+    bottom.append(node('p', currency.format(venue.minimumPrice) + '/giờ', { class: 'court-card-price' }), details);
     content.append(node('h3', venue.name, { class: 'court-card-title' }),
-        node('p', venue.address, { class: 'court-card-address' }),
-        node('p', currency.format(venue.minimumPrice) + '/giờ'),
-        details);
+        node('p', venue.address, { class: 'court-card-address' }), bottom);
     card.append(image, content);
     return card;
 }
 
 async function catalog() {
-    const panel = section('Tìm sân thể thao');
-    const filters = node('form', null, { class: 'sg-live-form' });
-    const search = field(filters, 'Tên sân hoặc địa chỉ', 'search', { type: 'search' });
-    search.value = query.get('keyword') || query.get('search') || '';
-    const sport = field(filters, 'Môn thể thao', 'sportId', {}, 'select');
-    sport.append(node('option', 'Tất cả', { value: '' }));
-    field(filters, 'Quận', 'district');
-    field(filters, 'Giá từ', 'minPrice', { type: 'number', min: 0 });
-    field(filters, 'Giá đến', 'maxPrice', { type: 'number', min: 0 });
-    const indoor = field(filters, 'Loại sân', 'indoor', {}, 'select');
-    for (const [value, text] of [['', 'Tất cả'], ['true', 'Trong nhà'], ['false', 'Ngoài trời']]) {
-        indoor.append(node('option', text, { value }));
-    }
-    const date = field(filters, 'Ngày xem lịch sân', 'date', { type: 'date' });
-    date.value = query.get('date') || '';
-    const sort = field(filters, 'Sắp xếp', 'sort', {}, 'select');
-    for (const [value, text] of [['name', 'Tên sân'], ['price-asc', 'Giá tăng dần'], ['price-desc', 'Giá giảm dần']]) {
-        sort.append(node('option', text, { value }));
-    }
-    filters.append(action('Tìm sân'));
-    const status = message('Đang tải danh mục…');
-    const grid = node('div', null, { class: 'court-grid' });
-    const navigation = node('div', null, { class: 'sg-live-actions' });
-    panel.append(filters, status, grid, navigation);
+    const grid = document.querySelector('#court-grid');
+    const count = document.querySelector('#court-count');
+    const pagination = document.querySelector('#courts-pagination');
+    const searchForm = document.querySelector('.home-search-form');
+    const searchInput = document.querySelector('#home-search');
+    const dateInput = document.querySelector('#booking-date');
+    const district = document.querySelector('#filter-district');
+    const minPrice = document.querySelector('[name="min-price"]');
+    const maxPrice = document.querySelector('[name="max-price"]');
+    const sort = document.querySelector('#sort-courts');
+    const categories = [...document.querySelectorAll('.sport-category')];
+    const empty = document.querySelector('#empty-message');
+    if (!grid || !count) return;
 
-    async function load(values, pageNumber) {
+    let sports = [];
+    try {
+        sports = await api.request('catalog/sports');
+    } catch (error) {
+        count.textContent = error instanceof TypeError && /fetch/i.test(error.message)
+            ? 'Không kết nối được máy chủ. Danh mục môn thể thao chưa tải được.'
+            : error.message;
+    }
+    const activeCategory = query.get('sport') || query.get('category') || 'all';
+    const allLink = categories.find(item => item.dataset.category === 'all');
+    for (const sport of sports) {
+        if (categories.some(item => item.dataset.category.toLowerCase() === sport.name.toLowerCase())) continue;
+        const item = node('a', sport.name, { href: '#', class: 'sport-category', 'data-sport-id': sport.id });
+        item.dataset.category = sport.slug;
+        categories.at(-1)?.after(item);
+        categories.push(item);
+    }
+
+    let selectedSport = '';
+    for (const item of categories) {
+        const sport = sports.find(entry => entry.slug === item.dataset.category || entry.name === item.dataset.category);
+        if (sport) item.dataset.sportId = sport.id;
+        const isSelected = item.dataset.category === activeCategory || item.dataset.category.toLowerCase() === activeCategory.toLowerCase();
+        item.classList.toggle('sport-category--active', isSelected || (activeCategory === 'all' && item === allLink));
+        if (isSelected && sport) selectedSport = String(sport.id);
+        item.addEventListener('click', event => {
+            event.preventDefault();
+            selectedSport = item.dataset.sportId || '';
+            categories.forEach(category => category.classList.toggle('sport-category--active', category === item));
+            load(1);
+        });
+    }
+
+    if (searchInput) searchInput.value = query.get('keyword') || query.get('search') || '';
+    if (dateInput) dateInput.value = query.get('date') || '';
+    if (district && query.has('district')) district.value = query.get('district');
+    if (sort) sort.addEventListener('change', () => load(1));
+    searchForm?.addEventListener('submit', event => { event.preventDefault(); load(1); });
+    document.querySelector('.filter-submit')?.addEventListener('click', () => load(1));
+
+    async function load(pageNumber) {
+        count.textContent = 'Đang tải sân…';
+        empty.hidden = true;
         const params = new URLSearchParams({ page: pageNumber, pageSize: 9 });
-        for (const [key, value] of values) {
-            if (value.trim() && key !== 'date') params.set(key, value.trim());
-        }
-        const result = await api.request('catalog/venues?' + params);
-        grid.replaceChildren(...result.items.map(venue => venueCard(venue, values.get('date'))));
-        status.textContent = result.total ? result.total + ' địa điểm' : 'Không có địa điểm phù hợp.';
-        navigation.replaceChildren();
-        for (const [text, target] of [['Trang trước', pageNumber - 1], ['Trang sau', pageNumber + 1]]) {
-            if (target < 1 || target > Math.ceil(result.total / result.pageSize)) continue;
-            const button = action(text, 'button');
-            button.addEventListener('click', async () => {
-                button.disabled = true;
-                try { await load(values, target); } catch (error) {
-                    status.textContent = error.message;
-                    button.disabled = false;
-                }
-            });
-            navigation.append(button);
+        const values = {
+            search: searchInput?.value.trim(),
+            district: district?.value,
+            minPrice: minPrice?.value,
+            maxPrice: maxPrice?.value,
+            sportId: selectedSport,
+            sort: sort?.value === 'price-low' ? 'price-asc' : sort?.value === 'price-high' ? 'price-desc' : (sort?.value || 'name')
+        };
+        for (const [key, value] of Object.entries(values)) if (value) params.set(key, value);
+        try {
+            const result = await api.request('catalog/venues?' + params);
+            grid.replaceChildren(...result.items.map(venue => venueCard(venue, dateInput?.value)));
+            count.textContent = `Hiển thị ${result.total} sân thể thao`;
+            empty.hidden = result.items.length > 0;
+            if (!result.items.length) empty.textContent = 'Không tìm thấy sân phù hợp với bộ lọc.';
+            pagination?.replaceChildren();
+            const pageCount = Math.ceil(result.total / result.pageSize);
+            for (let page = 1; page <= pageCount; page++) {
+                const button = node('button', String(page), { type: 'button', class: `pagination-link${page === pageNumber ? ' pagination-link--active' : ''}`, 'aria-current': page === pageNumber ? 'page' : 'false' });
+                button.addEventListener('click', () => load(page));
+                pagination?.append(button);
+            }
+        } catch (error) {
+            const text = error instanceof TypeError && /fetch/i.test(error.message)
+                ? 'Không kết nối được máy chủ. Hãy kiểm tra API rồi bấm Tìm kiếm để thử lại.'
+                : error.message;
+            count.textContent = text;
+            grid.replaceChildren();
+            empty.hidden = true;
+            pagination?.replaceChildren();
         }
     }
 
-    wire(filters, status, values => load(values, 1));
-    for (const entry of await api.request('catalog/sports')) {
-        const option = node('option', entry.name, { value: entry.id });
-        option.selected = query.get('sport') === entry.slug || query.get('category') === entry.slug;
-        sport.append(option);
-    }
-    await load(new FormData(filters), 1);
+    await load(1);
 }
 
 async function details() {
@@ -167,7 +204,10 @@ async function home() {
         document.querySelector('[data-live-count="sports"]').textContent = sports.length;
         grid.replaceChildren(...venues.items.map(venue => venueCard(venue, null, true)));
     } catch (error) {
-        grid.replaceChildren(message(error.message));
+        const text = error instanceof TypeError && /fetch/i.test(error.message)
+            ? 'Không thể kết nối đến máy chủ SportGo. Kiểm tra API đang chạy rồi thử lại.'
+            : error.message;
+        grid.replaceChildren(message(text));
     }
 }
 

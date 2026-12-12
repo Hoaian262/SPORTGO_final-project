@@ -1,3 +1,40 @@
+.sg-live-panel:has(.court-grid) { max-width: 82rem; }
+.court-grid, .home-court-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr));
+    gap: 1.1rem;
+    margin-block: 1.5rem;
+}
+.court-card, .home-court-card {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    overflow: hidden;
+    border: 1px solid var(--sg-line);
+    border-radius: var(--sg-radius);
+    background: var(--sg-surface);
+    box-shadow: var(--sg-shadow);
+    transition: transform .18s ease, box-shadow .18s ease;
+}
+.court-card:hover, .home-court-card:hover { transform: translateY(-3px); box-shadow: 0 12px 30px #082d2518; }
+.court-card-image, .home-court-image { overflow: hidden; background: var(--sg-canvas); }
+.court-card-image img, .home-court-image img { display: block; width: 100%; aspect-ratio: 16 / 10; object-fit: cover; }
+.court-card-content, .home-court-content { display: flex; flex: 1; flex-direction: column; align-items: flex-start; gap: .45rem; padding: 1rem; }
+.court-card-content p, .home-court-content p { margin: 0; color: var(--sg-muted); }
+.court-card-title { margin: 0; color: var(--sg-forest); font-size: 1.15rem; }
+.court-card-content .court-card-button, .home-court-content .home-court-button { margin-top: auto; }
+.sg-live-panel:has(.court-grid) > .sg-live-form { padding: 1.25rem; border: 1px solid var(--sg-line); border-radius: var(--sg-radius); background: #f8faf8; }
+.sg-live-panel:has(.court-grid) > .sg-live-form button { align-self: end; }
+.sg-live-panel:has(.court-grid) > .sg-live-actions { display: flex; justify-content: center; }
+.sg-live-panel:has(.sg-venue-gallery) { max-width: 78rem; }
+.sg-live-panel:has(.sg-venue-gallery) > p:first-of-type { color: var(--sg-muted); }
+.sg-live-panel:has(.sg-venue-gallery) > .sg-card { padding: clamp(1rem, 3vw, 1.5rem); }
+.sg-live-panel .sg-slot-grid { margin-top: 1rem; }
+.sg-live-panel .sg-slot-grid label { min-height: 3.5rem; background: #fff; font-weight: 600; }
+.sg-live-panel .sg-slot-grid label:has(:checked) { color: var(--sg-forest); box-shadow: 0 0 0 2px #09604725; }
+.sg-live-panel .sg-booking-panel { border: 1px solid var(--sg-line); border-radius: var(--sg-radius); background: #f8faf8; padding: clamp(1rem, 3vw, 1.5rem); }
+.sg-live-panel .sg-booking-panel h2 { margin-top: 0; }
+
 .sg-venue-gallery { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: .75rem; margin: 1.5rem 0; }
 .sg-venue-gallery img { display: block; width: 100%; height: clamp(10rem, 25vw, 21rem); object-fit: cover; border-radius: var(--sg-radius); background: var(--sg-canvas); }
 .sg-venue-gallery img:only-child { grid-column: 1 / -1; }
