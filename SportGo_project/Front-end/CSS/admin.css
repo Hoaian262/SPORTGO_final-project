@@ -1,29 +1,795 @@
-<!doctype html>
-<html lang="vi">
-<head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Dashboard quản trị · SportGo</title>
-    <meta name="theme-color" content="#103d32">
-    <link rel="icon" type="image/png" href="../images/logo-light.png">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
-    <link rel="stylesheet" href="../CSS/style.css">
-    <link rel="stylesheet" href="../CSS/live-pages.css">
-    <link rel="stylesheet" href="../CSS/design-system.css">
-    <link rel="stylesheet" href="../CSS/portal-ui.css">
-    <link rel="stylesheet" href="../CSS/admin.css">
-</head>
-<body data-sportgo-page="admin">
-    <header class="sg-live-panel">
-        <nav aria-label="Điều hướng chính">
-            <a href="../index.html">SportGo</a> · <a href="../profile.html">Tài khoản</a>
-        </nav>
-    </header>
-    <main id="portal-main"></main>
-    <script src="../JS/api.js"></script>
-    <script type="module" src="../JS/admin-module.js"></script>
-</body>
-</html>
+/* =====================================================
+   SPORTGO ADMIN DASHBOARD - ĐỒNG BỘ GIAO DIỆN VỚI HOST
+===================================================== */
+
+[data-sportgo-page="admin"] {
+    --admin-sidebar-bg: #035733;
+    --admin-primary: #035733;
+    --admin-dark: #024226;
+    --admin-accent: #B7ED62;
+    --admin-bg: #F6F8F7;
+    --admin-surface: #FFFFFF;
+    --admin-border: #E5ECE8;
+    --admin-text: #1E2E26;
+    --admin-muted: #6E7E75;
+    --admin-radius: 14px;
+
+    margin: 0;
+    background: var(--admin-bg);
+    color: var(--admin-text);
+    font-family: "Be Vietnam Pro", "Inter", sans-serif;
+}
+
+[data-sportgo-page="admin"] [hidden] {
+    display: none !important;
+}
+
+/* =====================================================
+   1. KHUNG LAYOUT 2 CỘT GIỐNG HOST
+===================================================== */
+
+.sg-admin-shell {
+    display: grid;
+    grid-template-columns: 260px minmax(0, 1fr);
+    min-height: 100vh;
+}
+
+.sg-admin-shell.is-collapsed {
+    grid-template-columns: 78px minmax(0, 1fr);
+}
+
+/* SIDEBAR XANH ĐẬM */
+.sg-admin-sidebar {
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    padding: 20px 16px;
+    background: var(--admin-sidebar-bg);
+    color: #FFFFFF;
+    overflow-y: auto;
+    z-index: 60;
+}
+
+.sg-sidebar-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 24px;
+    padding: 0 4px;
+}
+
+.sg-sidebar-brand {
+    display: inline-flex;
+    align-items: center;
+}
+
+.sg-sidebar-brand img {
+    height: 36px;
+    object-fit: contain;
+}
+
+.sg-sidebar-toggle {
+    width: 34px;
+    height: 34px;
+    border: 0;
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.12);
+    color: #FFFFFF;
+    cursor: pointer;
+}
+
+.sg-sidebar-toggle:hover {
+    background: rgba(255, 255, 255, 0.2);
+}
+
+.sg-sidebar-nav {
+    display: grid;
+    gap: 6px;
+}
+
+.sg-nav-group-title {
+    margin: 14px 12px 6px;
+    color: rgba(255, 255, 255, 0.55);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.8px;
+}
+
+.sg-nav-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 14px;
+    border-radius: 12px;
+    color: rgba(255, 255, 255, 0.85);
+    font-size: 14px;
+    font-weight: 600;
+    text-decoration: none;
+    transition: background 0.18s, color 0.18s;
+}
+
+.sg-nav-item i {
+    width: 18px;
+    text-align: center;
+    font-size: 15px;
+}
+
+.sg-nav-item:hover {
+    background: rgba(255, 255, 255, 0.1);
+    color: #FFFFFF;
+}
+
+.sg-nav-item.active,
+.sg-nav-item[aria-current] {
+    background: var(--admin-accent);
+    color: #0B3520;
+    font-weight: 700;
+}
+
+.sg-admin-shell.is-collapsed .sg-nav-item span,
+.sg-admin-shell.is-collapsed .sg-nav-group-title,
+.sg-admin-shell.is-collapsed .sg-sidebar-brand,
+.sg-admin-shell.is-collapsed .sg-sidebar-support div:last-child {
+    display: none;
+}
+
+.sg-sidebar-support {
+    margin-top: auto;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px;
+    border-radius: 14px;
+    background: rgba(255, 255, 255, 0.1);
+}
+
+.sg-support-icon {
+    width: 36px;
+    height: 36px;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.14);
+}
+
+.sg-sidebar-support strong {
+    display: block;
+    font-size: 13px;
+}
+
+.sg-sidebar-support span {
+    font-size: 11px;
+    color: rgba(255, 255, 255, 0.72);
+}
+
+/* =====================================================
+   2. VÙNG LÀM VIỆC PHẢI: TOPBAR TRẮNG + NỘI DUNG
+===================================================== */
+
+.sg-admin-workspace {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+.sg-admin-topbar {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    height: 68px;
+    padding: 0 28px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: #FFFFFF;
+    border-bottom: 1px solid var(--admin-border);
+}
+
+.sg-topbar-breadcrumb {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 14px;
+    color: var(--admin-muted);
+}
+
+.sg-topbar-breadcrumb i {
+    font-size: 11px;
+}
+
+.sg-topbar-breadcrumb strong {
+    color: var(--admin-text);
+    font-weight: 700;
+}
+
+.sg-topbar-right {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+}
+
+.sg-topbar-bell {
+    position: relative;
+    width: 40px;
+    height: 40px;
+    display: grid;
+    place-items: center;
+    border: 1px solid var(--admin-border);
+    border-radius: 10px;
+    color: var(--admin-text);
+    text-decoration: none;
+}
+
+.sg-topbar-bell:hover {
+    background: #F4F7F5;
+}
+
+.sg-bell-dot {
+    position: absolute;
+    top: 9px;
+    right: 10px;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #E04F4F;
+}
+
+.sg-topbar-user {
+    position: relative;
+}
+
+.sg-topbar-user summary {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    list-style: none;
+    cursor: pointer;
+}
+
+.sg-topbar-user summary::-webkit-details-marker {
+    display: none;
+}
+
+.sg-user-avatar {
+    width: 38px;
+    height: 38px;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    background: #E3F1E8;
+    color: var(--admin-primary);
+    font-size: 13px;
+    font-weight: 800;
+}
+
+.sg-user-meta strong {
+    display: block;
+    font-size: 13px;
+    color: var(--admin-text);
+}
+
+.sg-user-meta small {
+    display: block;
+    font-size: 11px;
+    color: var(--admin-muted);
+}
+
+.sg-user-dropdown {
+    position: absolute;
+    right: 0;
+    top: calc(100% + 10px);
+    min-width: 190px;
+    padding: 8px;
+    border: 1px solid var(--admin-border);
+    border-radius: 12px;
+    background: #FFFFFF;
+    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.1);
+    display: grid;
+    gap: 4px;
+    z-index: 100;
+}
+
+.sg-user-dropdown a,
+.sg-user-dropdown button {
+    padding: 9px 12px;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--admin-text);
+    font: inherit;
+    font-size: 13px;
+    text-align: left;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.sg-user-dropdown a:hover,
+.sg-user-dropdown button:hover {
+    background: #F1F6F3;
+    color: var(--admin-primary);
+}
+
+.sg-admin-main {
+    padding: 26px 28px;
+    max-width: 1460px;
+    width: 100%;
+    min-width: 0;
+}
+
+/* =====================================================
+   3. HEADER CHÀO MỪNG & 4 THẺ KPI GIỐNG HOST
+===================================================== */
+
+.sg-host-style-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 16px;
+    margin-bottom: 22px;
+}
+
+.sg-host-style-header .sg-eyebrow {
+    margin: 0 0 4px;
+    color: #2B8A4E;
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: 0.6px;
+}
+
+.sg-host-style-header h1 {
+    margin: 0 0 6px;
+    color: var(--admin-primary);
+    font-size: clamp(23px, 2.5vw, 30px);
+    font-weight: 800;
+}
+
+.sg-host-style-header p {
+    margin: 0;
+    color: var(--admin-muted);
+    font-size: 14px;
+}
+
+.sg-host-kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 16px;
+    margin-bottom: 22px;
+}
+
+.sg-host-kpi-card {
+    padding: 20px;
+    border: 1px solid var(--admin-border);
+    border-radius: 16px;
+    background: #FFFFFF;
+    box-shadow: 0 4px 16px rgba(12, 45, 28, 0.03);
+}
+
+.sg-host-kpi-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 14px;
+}
+
+.sg-kpi-icon {
+    width: 38px;
+    height: 38px;
+    display: grid;
+    place-items: center;
+    border-radius: 10px;
+    font-size: 16px;
+}
+
+.sg-kpi-icon.green { background: #E4F5E9; color: #167942; }
+.sg-kpi-icon.lime { background: #EEF8DF; color: #4A8518; }
+.sg-kpi-icon.blue { background: #E6F0FD; color: #2463EB; }
+.sg-kpi-icon.amber { background: #FEF2E4; color: #D97706; }
+
+.sg-kpi-tag {
+    color: var(--admin-muted);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+}
+
+.sg-host-kpi-card strong {
+    display: block;
+    font-size: clamp(22px, 2.2vw, 28px);
+    font-weight: 800;
+    color: #14261C;
+    margin-bottom: 4px;
+    font-variant-numeric: tabular-nums;
+}
+
+.sg-host-kpi-card small {
+    color: var(--admin-muted);
+    font-size: 12px;
+}
+
+.sg-dashboard-split {
+    display: grid;
+    grid-template-columns: 1.5fr 1fr;
+    gap: 18px;
+    align-items: start;
+}
+
+/* =====================================================
+   4. CARDS, FORMS, BUTTONS, TABLES
+===================================================== */
+
+[data-sportgo-page="admin"] .sg-card,
+[data-sportgo-page="admin"] .sg-portal-section {
+    min-width: 0;
+    padding: 22px;
+    background: var(--admin-surface);
+    border: 1px solid var(--admin-border);
+    border-radius: 16px;
+    box-shadow: 0 4px 16px rgba(12, 45, 28, 0.03);
+}
+
+[data-sportgo-page="admin"] .sg-portal-section {
+    margin-block: 18px;
+}
+
+[data-sportgo-page="admin"] .sg-admin-main h2 {
+    margin: 0 0 14px;
+    color: #14261C;
+    font-size: 18px;
+    font-weight: 750;
+}
+
+[data-sportgo-page="admin"] .sg-live-form {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    gap: 13px;
+    margin-block: 14px;
+}
+
+[data-sportgo-page="admin"] .sg-live-form label,
+[data-sportgo-page="admin"] .sg-admin-main label {
+    display: grid;
+    gap: 6px;
+    color: var(--admin-text);
+    font-size: 12px;
+    font-weight: 650;
+}
+
+[data-sportgo-page="admin"] .sg-admin-main input,
+[data-sportgo-page="admin"] .sg-admin-main select,
+[data-sportgo-page="admin"] .sg-admin-main textarea {
+    max-width: 100%;
+    min-height: 41px;
+    padding: 8px 12px;
+    border: 1px solid #D8E3DA;
+    border-radius: 9px;
+    background: #FFFFFF;
+    color: var(--admin-text);
+    font: inherit;
+    font-size: 13px;
+}
+
+[data-sportgo-page="admin"] .sg-admin-main input:focus,
+[data-sportgo-page="admin"] .sg-admin-main select:focus,
+[data-sportgo-page="admin"] .sg-admin-main textarea:focus {
+    outline: none;
+    border-color: var(--admin-primary);
+    box-shadow: 0 0 0 3px rgba(3, 87, 51, 0.12);
+}
+
+[data-sportgo-page="admin"] .sg-admin-main button,
+[data-sportgo-page="admin"] .sg-admin-main .court-card-button {
+    min-height: 40px;
+    padding: 9px 16px;
+    border: 0;
+    border-radius: 10px;
+    background: var(--admin-primary);
+    color: #FFFFFF;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 700;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    cursor: pointer;
+    transition: background 0.18s, transform 0.18s;
+}
+
+[data-sportgo-page="admin"] .sg-admin-main button:hover,
+[data-sportgo-page="admin"] .sg-admin-main .court-card-button:hover {
+    background: var(--admin-dark);
+    transform: translateY(-1px);
+}
+
+[data-sportgo-page="admin"] .sg-admin-main button:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+    transform: none;
+}
+
+[data-sportgo-page="admin"] .sg-button-secondary {
+    background: #EEF4F0 !important;
+    color: var(--admin-primary) !important;
+}
+
+[data-sportgo-page="admin"] .sg-button-secondary.active {
+    background: var(--admin-primary) !important;
+    color: #FFFFFF !important;
+}
+
+[data-sportgo-page="admin"] .sg-button-danger {
+    background: #B83A3A !important;
+    color: #FFFFFF !important;
+}
+
+[data-sportgo-page="admin"] .sg-button-danger:hover {
+    background: #922B2B !important;
+}
+
+/* BẢNG DỮ LIỆU */
+[data-sportgo-page="admin"] .sg-table-scroll {
+    width: 100%;
+    margin-top: 14px;
+    overflow-x: auto;
+    border: 1px solid var(--admin-border);
+    border-radius: 12px;
+    background: #FFFFFF;
+}
+
+[data-sportgo-page="admin"] .sg-table {
+    width: 100%;
+    min-width: 650px;
+    border-collapse: collapse;
+    text-align: left;
+}
+
+[data-sportgo-page="admin"] .sg-table thead th {
+    padding: 13px 15px;
+    background: #F1F6F3;
+    color: #2E4D3C;
+    font-size: 11px;
+    font-weight: 800;
+    white-space: nowrap;
+    border-bottom: 1px solid var(--admin-border);
+}
+
+[data-sportgo-page="admin"] .sg-table tbody td,
+[data-sportgo-page="admin"] .sg-table tbody th {
+    padding: 13px 15px;
+    color: #3E5247;
+    font-size: 13px;
+    line-height: 1.5;
+    vertical-align: middle;
+    border-bottom: 1px solid #EEF3EF;
+}
+
+[data-sportgo-page="admin"] .sg-table tbody tr:hover {
+    background: #F9FCFA;
+}
+
+/* BADGE TRẠNG THÁI */
+.sg-venue-status {
+    display: inline-block;
+    padding: 5px 10px;
+    border-radius: 99px;
+    background: #EDF1ED;
+    color: #56635A;
+    font-size: 11px;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.sg-venue-status.pending { background: #FFF3D7; color: #8B5C00; }
+.sg-venue-status.approved { background: #E3F4E7; color: #196B38; }
+.sg-venue-status.rejected { background: #FDE8E8; color: #9A3030; }
+.sg-venue-status.draft { background: #EDF0F5; color: #586579; }
+
+.sg-portal-notice:not(:empty) {
+    margin: 12px 0;
+    padding: 12px 16px;
+    border: 1px solid #CDE5D4;
+    border-radius: 10px;
+    background: #EAF7EE;
+    color: #175C32;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.sg-state {
+    padding: 16px;
+    border-radius: 10px;
+    background: #F2F6F3;
+    color: #52685A;
+    font-size: 13px;
+}
+
+/* BỘ LỌC & DUYỆT ĐỊA ĐIỂM */
+.sg-venue-filters {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+    align-items: end;
+    gap: 12px;
+    padding: 16px;
+    border: 1px solid var(--admin-border);
+    border-radius: 14px;
+    background: #FFFFFF;
+}
+
+.sg-venue-code {
+    display: block;
+    margin-top: 3px;
+    color: var(--admin-muted);
+    font-size: 11px;
+}
+
+.sg-venue-rejection {
+    display: block;
+    margin-top: 6px;
+    padding: 6px 10px;
+    border-left: 3px solid #C65050;
+    background: #FFF5F5;
+    color: #873C3C;
+    font-size: 11px;
+}
+
+.sg-venue-review {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    gap: 8px;
+}
+
+/* BIỂU ĐỒ DOANH THU */
+.sg-revenue-columns {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(56px, 1fr));
+    align-items: end;
+    gap: 14px;
+    min-height: 230px;
+    padding: 12px 6px 0;
+    border-bottom: 1px solid var(--admin-border);
+}
+
+.sg-revenue-column {
+    display: grid;
+    grid-template-rows: 20px 150px auto auto;
+    justify-items: center;
+    gap: 6px;
+    text-align: center;
+}
+
+.sg-revenue-amount {
+    color: var(--admin-muted);
+    font-size: 10px;
+    font-variant-numeric: tabular-nums;
+}
+
+.sg-revenue-track {
+    display: flex;
+    align-items: end;
+    width: 42px;
+    height: 100%;
+    border-radius: 8px 8px 3px 3px;
+    background: #EDF3EB;
+    overflow: hidden;
+}
+
+.sg-revenue-bar {
+    width: 100%;
+    min-height: 4px;
+    background: linear-gradient(180deg, #5EB05E, #035733);
+}
+
+.sg-revenue-column strong { font-size: 12px; }
+.sg-revenue-column small { font-size: 10px; color: var(--admin-muted); }
+
+/* DANH SÁCH CHỜ XỬ LÝ TRÊN DASHBOARD */
+.sg-attention-list {
+    display: grid;
+    gap: 10px;
+}
+
+.sg-attention-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 14px;
+    border: 1px solid #F0DEC4;
+    border-left: 4px solid #E09336;
+    border-radius: 10px;
+    background: #FFFBF4;
+}
+
+.sg-attention-item > div {
+    display: grid;
+    gap: 3px;
+}
+
+.sg-attention-item strong { font-size: 13px; }
+.sg-attention-item span { font-size: 12px; color: var(--admin-muted); }
+
+/* MODAL CHI TIẾT ĐƠN */
+.sg-booking-dialog {
+    width: min(760px, calc(100vw - 32px));
+    padding: 0;
+    border: 1px solid var(--admin-border);
+    border-radius: 16px;
+    box-shadow: 0 24px 64px rgba(0, 0, 0, 0.24);
+}
+
+.sg-booking-dialog::backdrop {
+    background: rgba(15, 30, 22, 0.55);
+}
+
+.sg-booking-dialog-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--admin-border);
+}
+
+.sg-booking-dialog-header h2 { margin: 0; font-size: 18px; }
+.sg-booking-dialog-body { padding: 20px; }
+
+.sg-booking-detail-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px 18px;
+    margin: 0;
+    padding: 16px;
+    border: 1px solid var(--admin-border);
+    border-radius: 12px;
+    background: #F8FAF8;
+}
+
+.sg-booking-detail-grid dt { color: var(--admin-muted); font-size: 11px; }
+.sg-booking-detail-grid dd { margin: 2px 0 0; font-size: 13px; font-weight: 700; }
+
+/* CÀI ĐẶT TÀI KHOẢN */
+.sg-settings-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+}
+
+.sg-settings-card {
+    padding: 20px;
+    border: 1px solid var(--admin-border);
+    border-radius: 16px;
+    background: #FFFFFF;
+}
+
+.sg-settings-card h3 { margin: 0 0 14px; font-size: 16px; }
+.sg-settings-session { grid-column: 1 / -1; }
+
+.sg-settings-form {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+}
+
+.sg-settings-form label:first-child,
+.sg-settings-form button {
+    grid-column: 1 / -1;
+}
+
+.sg-settings-form button { justify-self: start; }
+.sg-settings-form input[readonly] { background: #F2F5F3; color: var(--admin-muted); }
+
+@media (max-width: 1024px) {
+    .sg-host-kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .sg-dashboard-split { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 768px) {
+    .sg-admin-shell { grid-template-columns: 1fr; }
+    .sg-admin-sidebar { position: relative; height: auto; }
+    .sg-settings-grid { grid-template-columns: 1fr; }
+}
