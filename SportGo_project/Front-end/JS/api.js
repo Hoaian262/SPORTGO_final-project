@@ -7,7 +7,16 @@
 
     function session() {
         try {
-            return JSON.parse(sessionStorage.getItem(key));
+            const current = JSON.parse(sessionStorage.getItem(key));
+            if (!current || current.user?.email || !current.access_token) return current;
+
+            const payload = current.access_token.split('.')[1];
+            if (!payload) return current;
+            const base64 = payload.replaceAll('-', '+').replaceAll('_', '/');
+            const bytes = Uint8Array.from(atob(base64.padEnd(Math.ceil(base64.length / 4) * 4, '=')), char => char.charCodeAt(0));
+            const email = JSON.parse(new TextDecoder().decode(bytes)).email;
+            if (email) current.user = { ...(current.user || {}), email };
+            return current;
         } catch {
             return null;
         }

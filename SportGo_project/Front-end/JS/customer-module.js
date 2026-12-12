@@ -3,7 +3,7 @@ import {
     api, query, venueLink, secured, write, node, field,
     action, message, link, section, wire, requireSession, run
 } from './live-pages.js';
-import { createAccountShell, accountHeader, accountMessage } from './account-ui.js';
+import { createAccountShell, accountHeader, accountMessage } from './account-ui.js?v=2';
 
 async function profile() {
     const modes = {

@@ -1,6 +1,6 @@
 import { confirmAction } from './ui-components.js';
 import { api, currency, secured, write, node, field, action, message, link, section, wire, requireSession, run } from './live-pages.js';
-import { createAccountShell, accountHeader } from './account-ui.js';
+import { createAccountShell, accountHeader } from './account-ui.js?v=2';
 
 async function history() {
     const loginPanel = section('Lịch sử đặt sân');
