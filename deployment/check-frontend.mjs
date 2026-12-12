@@ -33,16 +33,23 @@ for (const page of pages) {
     for (const [, target] of html.matchAll(/\b(?:href|src)=["']([^"']+)["']/gi)) checkTarget(target, page);
 }
 
-for (const file of readdirSync(join(dist, 'CSS'))) {
-    const from = 'CSS/' + file;
+function* filesWithin(directory, prefix = '') {
+    for (const entry of readdirSync(directory, { withFileTypes: true })) {
+        const relative = prefix + entry.name;
+        if (entry.isDirectory()) yield* filesWithin(join(directory, entry.name), relative + '/');
+        else if (entry.isFile()) yield relative;
+    }
+}
+
+const builtFiles = [...filesWithin(dist)];
+for (const from of builtFiles.filter(file => file.endsWith('.css'))) {
     const css = readFileSync(join(dist, from), 'utf8');
     for (const [, doubleQuoted, singleQuoted, bare] of css.matchAll(/url\(\s*(?:"([^"]+)"|'([^']+)'|([^\s)]+))\s*\)/gi)) {
         checkTarget(doubleQuoted ?? singleQuoted ?? bare, from);
     }
 }
 
-for (const file of readdirSync(join(dist, 'JS'))) {
-    const from = 'JS/' + file;
+for (const from of builtFiles.filter(file => file.endsWith('.js'))) {
     execFileSync(process.execPath, ['--check', join(dist, from)], { stdio: 'inherit' });
     const js = readFileSync(join(dist, from), 'utf8');
     for (const [, target] of js.matchAll(/\bfrom\s*["'](\.\.?\/[^"']+)["']/g)) checkTarget(target, from);

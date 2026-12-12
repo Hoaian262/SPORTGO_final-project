@@ -190,7 +190,12 @@ public sealed class AuthController(
         {
             return Problem(
                 statusCode: status,
-                title: "Supabase Auth rejected the request.");
+                title: status switch
+                {
+                    504 => "Dịch vụ đăng nhập phản hồi chậm. Vui lòng thử lại.",
+                    502 => "Chưa thể kết nối dịch vụ đăng nhập. Vui lòng thử lại.",
+                    _ => "Supabase Auth rejected the request."
+                });
         }
 
         return session is null

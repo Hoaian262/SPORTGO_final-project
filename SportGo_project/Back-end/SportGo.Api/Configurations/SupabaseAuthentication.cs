@@ -56,7 +56,7 @@ internal static class SupabaseAuthentication
         builder.Services.AddHttpClient<SupabaseAuthService>(client =>
         {
             client.BaseAddress = new Uri(issuer + "/");
-            client.Timeout = TimeSpan.FromSeconds(10);
+            client.Timeout = TimeSpan.FromSeconds(30);
             if (!string.IsNullOrWhiteSpace(key))
             {
                 client.DefaultRequestHeaders.Add("apikey", key);

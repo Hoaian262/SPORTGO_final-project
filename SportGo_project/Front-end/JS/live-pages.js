@@ -4,7 +4,7 @@ const currency = new Intl.NumberFormat('vi-VN', { style: 'currency', currency: '
 const dateTime = new Intl.DateTimeFormat('vi-VN', {
     dateStyle: 'short', timeStyle: 'short', timeZone: 'Asia/Ho_Chi_Minh'
 });
-const venueLink = id => 'courts-details.html?id=' + encodeURIComponent(id);
+const venueLink = id => 'courts-details.html?id=' + encodeURIComponent(id) + '&source=api';
 const secured = { auth: true };
 const write = (path, method, body) => api.request(path, { auth: true, method, body });
 

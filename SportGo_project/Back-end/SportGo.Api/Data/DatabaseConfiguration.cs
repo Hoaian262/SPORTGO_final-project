@@ -45,6 +45,7 @@ internal static class DatabaseConfiguration
         }
 
         settings.SslMode = SslMode.VerifyFull;
+        settings.GssEncryptionMode = GssEncryptionMode.Disable;
         var certificate = configuration["Database:RootCertificate"] ?? settings.RootCertificate;
         var packagedCertificate = Path.Combine(AppContext.BaseDirectory, CertificatePath);
         settings.RootCertificate = string.IsNullOrWhiteSpace(certificate)

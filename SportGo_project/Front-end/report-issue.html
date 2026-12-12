@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="description" content="Gửi thông tin sự cố khi sử dụng SportGo."><title>Báo cáo sự cố · SportGo</title><link rel="icon" type="image/png" href="images/logo-light.png"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet"><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css"><link rel="stylesheet" href="CSS/style.css"><link rel="stylesheet" href="CSS/design-system.css"><link rel="stylesheet" href="CSS/help-center.css"></head>
+<body><header class="site-header"><div class="header-container"><a href="index.html" class="header-logo"><img src="images/logo-light.png" alt="SportGo"></a><nav class="main-nav" aria-label="Menu chính"><ul><li><a href="index.html">Trang chủ</a></li><li><a href="courts.html">Danh sách sân</a></li><li><a href="about.html">Về SportGo</a></li></ul></nav><div class="header-actions header-actions--guest"><a href="profile.html" class="account-icon" aria-label="Tài khoản"><i class="fa-solid fa-user"></i></a><a class="auth-link" href="profile.html?view=login">Đăng nhập</a><a class="auth-link auth-link--primary" href="profile.html?view=register">Đăng ký</a></div></div><div class="hero-content"><h1>BÁO CÁO SỰ CỐ</h1><p>Cho chúng tôi biết vấn đề bạn gặp để nhóm có thể hỗ trợ.</p></div></header>
+<main id="main-content" class="help-page"><nav class="help-breadcrumb" aria-label="Đường dẫn"><a href="index.html">Trang chủ</a> / <span aria-current="page">Báo cáo sự cố</span></nav><section class="help-intro"><div><h2>Gửi thông tin cho đội ngũ SportGo</h2><p>Mô tả các bước dẫn tới sự cố. Nếu liên quan booking hoặc thanh toán, hãy thêm mã đơn để tra cứu nhanh hơn.</p></div><span class="help-intro-icon" aria-hidden="true"><i class="fa-solid fa-headset"></i></span></section>
+<div class="help-grid"><section class="help-card"><h2>Thông tin sự cố</h2><form class="help-form" id="issue-form">
+    <div class="help-form-grid"><label>Họ và tên<input name="name" autocomplete="name" maxlength="120" required></label><label>Email liên hệ<input name="email" type="email" autocomplete="email" maxlength="254" required></label></div>
+    <div class="help-form-grid"><label>Loại sự cố<select name="category" required><option value="">Chọn loại sự cố</option><option>Đặt sân hoặc khung giờ</option><option>Thanh toán hoặc hoàn tiền</option><option>Tài khoản hoặc đăng nhập</option><option>Thông tin sân</option><option>Góp ý giao diện</option><option>Khác</option></select></label><label>Mã đơn đặt sân (nếu có)<input name="bookingCode" maxlength="80" placeholder="Ví dụ: SG-..."></label></div>
+    <label>Mô tả sự cố<textarea name="details" minlength="10" maxlength="3000" placeholder="Bạn đã thao tác gì? Điều gì xảy ra? Bạn mong đợi điều gì?" required></textarea></label>
+    <label class="help-consent"><input type="checkbox" name="privacy" required><span>Tôi đồng ý gửi các thông tin trên tới bộ phận hỗ trợ SportGo để xử lý yêu cầu.</span></label>
+    <button class="help-submit" type="submit"><i class="fa-regular fa-envelope" aria-hidden="true"></i> Gửi báo cáo</button><p class="help-form-status" id="issue-status" role="status" aria-live="polite">Biểu mẫu sẽ mở ứng dụng email của bạn để gửi tới support@sportgo.vn; trang web không lưu nội dung báo cáo.</p>
+</form></section><aside class="help-aside"><section class="help-aside-card"><h2>Trước khi gửi</h2><p>Với booking, hãy chuẩn bị mã đơn và thời điểm xảy ra sự cố. Với thanh toán, không gửi thông tin thẻ, mật khẩu hoặc mã OTP.</p></section><section class="help-aside-card"><h2>Email hỗ trợ</h2><p>Nếu ứng dụng email không tự mở, gửi trực tiếp tới:</p><a href="mailto:support@sportgo.vn">support@sportgo.vn</a></section><section class="help-aside-card"><h2>Có thể hữu ích</h2><div class="help-link-list"><a href="faq.html">Câu hỏi thường gặp</a><a href="booking-guide.html">Hướng dẫn đặt sân</a><a href="cancellation-policy.html">Chính sách hủy và hoàn tiền</a></div></section></aside></div></main>
+<footer class="site-footer">
+        <div class="footer-container">
+            <div class="footer-brand">
+                <a href="index.html" class="footer-logo">
+                    <img src="images/logo-light.png" alt="SportGo">
+                </a>
+                <p class="footer-slogan">
+                    Tìm sân dễ dàng - Đặt lịch nhanh chóng - Ra sân ngay.
+                </p>
+                <h3>Kết nối với SportGo</h3>
+                <div class="footer-socials">
+                    <a href="#" aria-label="Facebook"><i class="fa-brands fa-facebook-f"></i></a>
+                    <a href="#" aria-label="YouTube"><i class="fa-brands fa-youtube"></i></a>
+                    <a href="#" aria-label="Instagram"><i class="fa-brands fa-instagram"></i></a>
+                    <a href="#" aria-label="TikTok"><i class="fa-brands fa-tiktok"></i></a>
+                </div>
+            </div>
+
+            <div class="footer-column">
+                <h3>Khám phá</h3>
+                <ul>
+                    <li><a href="index.html">Trang chủ</a></li>
+                    <li><a href="courts.html">Danh sách sân tập</a></li>
+                    <li><a href="about.html">Về SportGo</a></li>
+                </ul>
+            </div>
+
+            <div class="footer-column">
+                <h3>CSKH</h3>
+                <ul>
+                    <li><a href="booking-guide.html">Hướng dẫn đặt sân</a></li>
+                    <li><a href="cancellation-policy.html">Chính sách hủy và hoàn tiền</a></li>
+                    <li><a href="faq.html">Câu hỏi thường gặp</a></li>
+                    <li><a href="report-issue.html">Báo cáo sự cố</a></li>
+                </ul>
+            </div>
+
+            <div class="footer-column footer-contact">
+                <h3>Thông tin liên hệ</h3>
+                <ul>
+                    <li><i class="fa-solid fa-location-dot"></i><span>123 Nguyễn Văn Linh, Q.7, TP.HCM</span></li>
+                    <li><i class="fa-solid fa-phone"></i><span>0123 456 789</span></li>
+                    <li><i class="fa-solid fa-envelope"></i><span>support@sportgo.vn</span></li>
+                    <li><i class="fa-solid fa-clock"></i><span>6:00 - 22:00 hằng ngày</span></li>
+                </ul>
+            </div>
+        </div>
+
+        <div class="footer-bottom">
+            <p>© 2026 SportGo. Đồ án môn Phát triển ứng dụng thương mại điện tử, UEH.</p>
+            <div class="footer-bottom-links">
+                <a href="privacy-policy.html">Chính sách bảo mật</a>
+                <a href="terms-of-use.html">Điều khoản sử dụng</a>
+            </div>
+        </div>
+    </footer><script type="module" src="JS/report-issue.js"></script></body></html>

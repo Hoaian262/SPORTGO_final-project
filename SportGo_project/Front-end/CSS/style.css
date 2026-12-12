@@ -3330,6 +3330,18 @@ a.information-value:hover {
     font-weight: 700;
 }
 
+.price-table td:first-child strong,
+.price-table td:first-child small {
+    display: block;
+}
+
+.price-table td:first-child small {
+    margin-top: 4px;
+    color: #718078;
+    font-size: 11px;
+    font-weight: 400;
+}
+
 .price-note {
     margin: 12px 0 0;
     color: #68736e;
@@ -4704,6 +4716,36 @@ a.information-value:hover {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+}
+
+.home-account-trigger--icon-only {
+    width: 42px;
+    height: 42px;
+    justify-content: center;
+    padding: 0;
+    border-radius: 50%;
+}
+
+.home-account-trigger--icon-only::after {
+    display: none;
+}
+
+.home-account-identity-name,
+.home-account-identity-email {
+    display: block;
+    padding-inline: 15px;
+}
+
+.home-account-identity-name {
+    padding-top: 13px;
+    color: var(--color-white);
+}
+
+.home-account-identity-email {
+    padding-bottom: 12px;
+    color: rgba(255, 255, 255, .72);
+    font-size: .78rem;
+    overflow-wrap: anywhere;
 }
 
 .home-account-dropdown {

@@ -5,11 +5,14 @@ using SportGo.Api.Data;
 namespace SportGo.Api.Repositories;
 
 public sealed record Sport(long Id, string Name, string Slug, string? IconUrl);
+public sealed record CatalogAmenity(long Id, string Name, string? Icon);
 public sealed record VenueSummary(Guid Id, string Name, string Slug, string Address, string? Ward,
-    string? District, string? City, string? CoverImage, decimal MinimumPrice);
+    string? District, string? City, string? CoverImage, decimal MinimumPrice,
+    decimal? AverageRating, int ReviewCount);
 public sealed record Slot(Guid Id, DateTime StartAt, DateTime EndAt, decimal Price);
-public sealed record VenueSearch(string? Search, long? SportId, string? District, decimal? MinPrice,
-    decimal? MaxPrice, bool? Indoor, long? AmenityId, string Sort, int Page, int PageSize);
+public sealed record VenueSearch(string? Search, long? SportId, string? City, string? District,
+    decimal? MinPrice, decimal? MaxPrice, bool? Indoor, long[] AmenityIds,
+    string[] RatingBands, string Sort, int Page, int PageSize);
 
 public sealed class CatalogRepository(DbConnectionFactory database)
 {
@@ -19,6 +22,14 @@ public sealed class CatalogRepository(DbConnectionFactory database)
         return await connection.QueryAsync<Sport>(new CommandDefinition("""
             SELECT id, name, slug, icon_url AS IconUrl FROM public.sports
             WHERE is_active ORDER BY name, id
+            """, cancellationToken: cancellationToken));
+    }
+
+    public async Task<IEnumerable<CatalogAmenity>> GetAmenitiesAsync(CancellationToken cancellationToken)
+    {
+        await using var connection = await database.CreateConnectionAsync(cancellationToken);
+        return await connection.QueryAsync<CatalogAmenity>(new CommandDefinition("""
+            SELECT id, name, icon FROM public.amenities ORDER BY name, id
             """, cancellationToken: cancellationToken));
     }
 
@@ -37,16 +48,31 @@ public sealed class CatalogRepository(DbConnectionFactory database)
                   AND (@MaxPrice::numeric IS NULL OR c.base_price <= @MaxPrice)
                   AND (@Indoor::bool IS NULL OR c.is_indoor = @Indoor)
             ) matching ON matching.minimum_price IS NOT NULL
+            LEFT JOIN LATERAL (
+                SELECT avg(r.rating)::numeric AS average_rating, count(*)::int AS review_count
+                FROM public.reviews r
+                WHERE r.venue_id = v.id AND r.is_visible
+            ) rating ON TRUE
             WHERE public.is_public_venue(v.id)
               AND (@Search::text IS NULL OR strpos(lower(v.name || ' ' || v.address), lower(@Search)) > 0)
-              AND (@District::text IS NULL OR lower(v.district) = lower(@District))
-              AND (@AmenityId::bigint IS NULL OR EXISTS (
-                    SELECT 1 FROM public.venue_amenities a
-                    WHERE a.venue_id = v.id AND a.amenity_id = @AmenityId))
+              AND (@City::text IS NULL OR lower(v.city) = lower(@City) OR
+                   (@City = 'hcm' AND (v.city ILIKE '%hồ chí minh%' OR v.city ILIKE '%hcm%')))
+              AND (@District::text IS NULL OR lower(v.district) LIKE '%' || lower(@District) || '%')
+              AND (cardinality(@AmenityIds::bigint[]) = 0 OR NOT EXISTS (
+                    SELECT 1 FROM unnest(@AmenityIds) AS requested(id)
+                    WHERE NOT EXISTS (SELECT 1 FROM public.venue_amenities a
+                                      WHERE a.venue_id = v.id AND a.amenity_id = requested.id)))
+              AND (cardinality(@RatingBands::text[]) = 0 OR EXISTS (
+                    SELECT 1 FROM public.reviews r WHERE r.venue_id = v.id AND r.is_visible
+                    GROUP BY r.venue_id
+                    HAVING ('5' = ANY(@RatingBands) AND avg(r.rating) >= 5)
+                        OR ('4' = ANY(@RatingBands) AND avg(r.rating) >= 4 AND avg(r.rating) < 5)
+                        OR ('3' = ANY(@RatingBands) AND avg(r.rating) < 4)))
             """;
         var sql = $"""
             SELECT v.id, v.name, v.slug, v.address, v.ward, v.district, v.city,
-                   v.cover_image AS CoverImage, matching.minimum_price AS MinimumPrice
+                   v.cover_image AS CoverImage, matching.minimum_price AS MinimumPrice,
+                   rating.average_rating AS AverageRating, rating.review_count AS ReviewCount
             {matches}
             ORDER BY CASE WHEN @Sort = 'price-asc' THEN matching.minimum_price END ASC,
                      CASE WHEN @Sort = 'price-desc' THEN matching.minimum_price END DESC,
@@ -76,7 +102,17 @@ public sealed class CatalogRepository(DbConnectionFactory database)
                 'courts', COALESCE((SELECT jsonb_agg(jsonb_build_object(
                     'id', c.id, 'name', c.name, 'sportId', c.sport_id, 'sport', s.name,
                     'description', c.description, 'surfaceType', c.surface_type,
-                    'indoor', c.is_indoor, 'capacity', c.capacity, 'basePrice', c.base_price
+                    'indoor', c.is_indoor, 'capacity', c.capacity, 'basePrice', c.base_price,
+                    'pricingRules', COALESCE((SELECT jsonb_agg(jsonb_build_object(
+                        'id', p.id, 'name', p.name, 'dayOfWeek', p.day_of_week,
+                        'startTime', p.start_time, 'endTime', p.end_time,
+                        'pricePerHour', p.price_per_hour, 'priority', p.priority,
+                        'effectiveFrom', p.effective_from, 'effectiveTo', p.effective_to
+                    ) ORDER BY p.priority DESC, p.start_time, p.name, p.id)
+                        FROM public.pricing_rules p
+                        WHERE p.court_id = c.id AND p.is_active
+                          AND (p.effective_from IS NULL OR p.effective_from <= CURRENT_DATE)
+                          AND (p.effective_to IS NULL OR p.effective_to >= CURRENT_DATE)), '[]'::jsonb)
                 ) ORDER BY c.name, c.id)
                     FROM public.courts c JOIN public.sports s ON s.id = c.sport_id
                     WHERE c.venue_id = v.id AND c.is_active AND s.is_active), '[]'::jsonb),

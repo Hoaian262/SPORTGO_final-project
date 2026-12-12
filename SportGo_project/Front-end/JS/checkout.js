@@ -13,6 +13,36 @@
     const message = document.getElementById("checkout-message");
     if (!infoBox || !form) return;
 
+    const apiPending = (() => {
+        try { return JSON.parse(sessionStorage.getItem("sportgoApiPendingBooking")); }
+        catch { return null; }
+    })();
+    const checkoutQuery = new URLSearchParams(location.search);
+    const apiVenueId = checkoutQuery.get('venue') || apiPending?.venueId;
+    const apiSlotIds = checkoutQuery.getAll('slot').length
+        ? checkoutQuery.getAll('slot')
+        : (checkoutQuery.get('slots') || '').split(',').filter(Boolean).length
+            ? (checkoutQuery.get('slots') || '').split(',').filter(Boolean)
+            : (Array.isArray(apiPending?.slots) ? apiPending.slots.map(slot => slot.id).filter(Boolean) : []);
+
+    if (checkoutQuery.has('booking') || (apiVenueId && apiSlotIds.length)) {
+        const canonical = new URLSearchParams();
+        if (apiVenueId) canonical.set('venue', apiVenueId);
+        const date = checkoutQuery.get('date') || apiPending?.date;
+        if (date) canonical.set('date', date);
+        apiSlotIds.forEach(id => canonical.append('slot', id));
+        if (checkoutQuery.get('booking')) canonical.set('booking', checkoutQuery.get('booking'));
+        if (checkoutQuery.toString() !== canonical.toString()) {
+            location.replace('checkout.html?' + canonical.toString());
+            return;
+        }
+        import('./checkout-module.js').catch(() => {
+            message.textContent = 'Không tải được thông tin đặt sân. Vui lòng tải lại trang.';
+            message.classList.add('checkout-message--error');
+        });
+        return;
+    }
+
     function escapeHtml(value) {
         return String(value ?? "").replace(/[&<>"']/g, c => ({
             "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"

@@ -3,7 +3,173 @@
 // =====================================
 
 const params = new URLSearchParams(window.location.search);
-const courtId = Number(params.get("id"));
+const rawCourtId = params.get("id");
+const apiVenue = params.get("source") === "api" || !/^\d+$/.test(rawCourtId || "");
+const apiBase = document.querySelector('meta[name="sportgo-api-url"]')?.content ||
+    (['localhost', '127.0.0.1'].includes(location.hostname) ? 'http://localhost:5292' : location.origin);
+
+async function loadApiVenue() {
+    const response = await fetch(`${apiBase.replace(/\/$/, '')}/api/catalog/venues/${encodeURIComponent(rawCourtId || '')}`);
+    if (!response.ok) throw new Error(response.status === 404 ? 'Không tìm thấy sân này hoặc sân chưa được công khai.' : 'Không tải được thông tin sân.');
+    const venue = await response.json();
+    const page = document.querySelector('.court-detail-page');
+    const mainImage = document.querySelector('.court-feature-image img');
+    const localImage = value => typeof value === 'string' && /^images\/[^/\\?#]+\.(?:avif|jpe?g|png|webp)$/i.test(value) ? value : 'images/court-header.jpeg';
+    const text = (selector, value) => { const element = document.querySelector(selector); if (element) element.textContent = value || 'Đang cập nhật'; };
+    if (mainImage) { mainImage.src = localImage(venue.coverImage); mainImage.alt = venue.name; }
+    text('.court-profile-info h1', venue.name);
+    text('.court-profile-address span', venue.address);
+    text('.court-profile-description', venue.description);
+    text('.information-item .information-value', venue.address);
+    const values = document.querySelectorAll('.information-item .information-value');
+    if (values[0]) values[0].textContent = venue.address || 'Đang cập nhật';
+    if (values[1]) { values[1].textContent = venue.phone || 'Đang cập nhật'; values[1].setAttribute('href', venue.phone ? `tel:${venue.phone.replace(/\s/g, '')}` : '#'); }
+    if (values[2]) values[2].textContent = '05:00–24:00 hằng ngày';
+    if (values[3]) values[3].textContent = `${venue.courts.length} sân thể thao`;
+    const tag = document.querySelector('.court-sport-tag');
+    if (tag) tag.textContent = [...new Set(venue.courts.map(item => item.sport))].join(' · ') || 'Sân thể thao';
+    const description = document.querySelector('.court-description p');
+    if (description) description.textContent = venue.description || 'Thông tin giới thiệu sân đang được cập nhật.';
+    const amenities = document.querySelector('.amenities-list');
+    if (amenities) amenities.replaceChildren(...venue.amenities.map(item => { const chip = document.createElement('span'); chip.textContent = item.name; return chip; }));
+    const photos = [venue.coverImage, ...venue.images.map(item => item.url)].filter(Boolean).slice(0, 3);
+    const gallerySection = document.querySelector('.court-gallery')?.closest('.detail-section');
+    const gallery = document.querySelector('.court-gallery');
+    if (gallery && photos.length) {
+        gallery.replaceChildren(...photos.map((src, index) => { const figure = document.createElement('figure'); figure.className = 'gallery-item'; const img = document.createElement('img'); img.src = localImage(src); img.alt = venue.images[index - 1]?.altText || venue.name; figure.append(img); return figure; }));
+    } else if (gallerySection) gallerySection.hidden = true;
+    const pricesBody = document.querySelector('.price-table tbody');
+    if (pricesBody) {
+        const courts = Array.isArray(venue.courts) ? venue.courts : [];
+        const dayNames = ['Chủ nhật', 'Thứ 2', 'Thứ 3', 'Thứ 4', 'Thứ 5', 'Thứ 6', 'Thứ 7'];
+        const groupedRules = new Map();
+        for (const [index, court] of courts.entries()) {
+            const courtName = court.name || `Sân ${index + 1}`;
+            for (const rule of Array.isArray(court.pricingRules) ? court.pricingRules : []) {
+                const amount = Number(rule.pricePerHour);
+                if (!Number.isFinite(amount) || amount <= 0) continue;
+                const key = [rule.name, rule.startTime, rule.endTime, amount, rule.dayOfWeek,
+                    rule.effectiveFrom, rule.effectiveTo].join('|');
+                const group = groupedRules.get(key) || { rule, amount, courts: [] };
+                group.courts.push(courtName);
+                groupedRules.set(key, group);
+            }
+        }
+
+        let rows = [...groupedRules.values()].sort((a, b) =>
+            String(a.rule.startTime).localeCompare(String(b.rule.startTime)) ||
+            a.amount - b.amount || String(a.rule.name).localeCompare(String(b.rule.name), 'vi'));
+        if (!rows.length) {
+            const normalize = value => String(value || '').normalize('NFD')
+                .replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('vi')
+                .replace(/[^a-z0-9]+/g, ' ').trim();
+            const legacyVenue = Array.isArray(window.courts)
+                ? window.courts.find(item => normalize(item.name) === normalize(venue.name) ||
+                    normalize(item.address) === normalize(venue.address))
+                : null;
+            const legacyPrices = Array.isArray(legacyVenue?.prices) ? legacyVenue.prices : [];
+            rows = legacyPrices.map(rule => ({
+                rule: { name: rule.name, time: rule.time },
+                amount: Number(rule.price),
+                courts: courts.map((court, index) => court.name || `Sân ${index + 1}`),
+            })).filter(item => Number.isFinite(item.amount) && item.amount > 0);
+        }
+        pricesBody.replaceChildren();
+        if (rows.length) {
+            for (const { rule, amount, courts: applicableCourts } of rows) {
+                const row = document.createElement('tr');
+                const label = document.createElement('td');
+                const time = document.createElement('td');
+                const price = document.createElement('td');
+                const ruleName = document.createElement('strong');
+                ruleName.textContent = rule.name || 'Giá thuê';
+                label.append(ruleName);
+
+                const courtLabel = applicableCourts.length === courts.length
+                    ? 'Tất cả sân' : applicableCourts.join(', ');
+                const detail = document.createElement('small');
+                const day = Number(rule.dayOfWeek);
+                const dayLabel = rule.dayOfWeek != null && Number.isInteger(day) && dayNames[day]
+                    ? `${dayNames[day]} · ` : '';
+                detail.textContent = `${dayLabel}${courtLabel}`;
+                label.append(detail);
+
+                const start = String(rule.startTime || '').slice(0, 5);
+                const end = String(rule.endTime || '').slice(0, 5);
+                time.textContent = rule.time || (start && end ? `${start}–${end}` : 'Theo lịch áp dụng');
+                price.textContent = `${amount.toLocaleString('vi-VN')}đ/giờ`;
+                row.append(label, time, price);
+                pricesBody.append(row);
+            }
+        } else if (courts.length) {
+            for (const [index, court] of courts.entries()) {
+                const row = document.createElement('tr');
+                const name = document.createElement('td');
+                const period = document.createElement('td');
+                const price = document.createElement('td');
+                name.textContent = court.name || `Sân ${index + 1}`;
+                period.textContent = 'Giá cơ bản';
+                const amount = Number(court.basePrice);
+                price.textContent = Number.isFinite(amount) && amount > 0
+                    ? `${amount.toLocaleString('vi-VN')}đ/giờ`
+                    : 'Đang cập nhật';
+                row.append(name, period, price);
+                pricesBody.append(row);
+            }
+        } else {
+            const row = document.createElement('tr');
+            const cell = document.createElement('td');
+            cell.colSpan = 3;
+            cell.textContent = 'Chưa có dữ liệu giá sân.';
+            row.append(cell);
+            pricesBody.append(row);
+        }
+    }
+    const bookingForm = document.querySelector('#booking-form');
+    const grid = document.querySelector('#booking-schedule-grid');
+    const scheduleMessage = document.querySelector('#booking-schedule-message');
+    const summary = document.querySelector('#booking-selection-summary');
+    const bookingMessage = document.querySelector('#booking-message');
+    const dateInput = document.querySelector('#booking-date');
+    const selected = new Map();
+    const timeSlots = Array.from({ length: 19 }, (_, i) => `${String(i + 5).padStart(2, '0')}:00`);
+    const currency = value => `${Number(value).toLocaleString('vi-VN')}đ`;
+    const paintSummary = () => {
+        const total = [...selected.values()].reduce((sum, item) => sum + item.price, 0);
+        summary.innerHTML = selected.size
+            ? `<h4>Chi phí dự kiến</h4><ul>${[...selected.values()].map(item => `<li><span>${item.name} · ${item.time}</span><strong>${currency(item.price)}</strong></li>`).join('')}</ul><p class="booking-total"><span>${selected.size} khung giờ · Tổng cộng</span><strong>${currency(total)}</strong></p>`
+            : '<h4>Chi phí dự kiến</h4><p>Chưa chọn khung giờ.</p>';
+    };
+    const renderAvailability = async () => {
+        selected.clear(); paintSummary();
+        if (!dateInput.value || !venue.courts.length) { grid.innerHTML = '<p class="booking-schedule-empty">Sân chưa có khung giờ để đặt.</p>'; return; }
+        grid.innerHTML = '<p class="booking-schedule-empty">Đang tải lịch sân…</p>';
+        try {
+            const data = await Promise.all(venue.courts.map(async court => ({ court, slots: await (await fetch(`${apiBase.replace(/\/$/, '')}/api/catalog/courts/${court.id}/slots?date=${encodeURIComponent(dateInput.value)}`)).json() })));
+            grid.innerHTML = `<table class="booking-schedule-table"><thead><tr><th>Sân / Giờ</th>${timeSlots.map(time => `<th>${time}</th>`).join('')}</tr></thead><tbody>${data.map(({court,slots}) => `<tr><th>${court.name}</th>${timeSlots.map(time => { const slot=slots.find(item => new Date(item.startAt).toLocaleTimeString('en-GB',{timeZone:'Asia/Ho_Chi_Minh',hour:'2-digit',minute:'2-digit'})===time); return `<td>${slot ? `<button type="button" class="booking-slot booking-slot--available" data-id="${slot.id}" data-court="${court.name}" data-time="${time}" data-price="${slot.price}" aria-label="${court.name}, ${time}"></button>` : '<span class="booking-slot booking-slot--booked" aria-label="Không có lịch"></span>'}</td>`; }).join('')}</tr>`).join('')}</tbody></table>`;
+            grid.querySelectorAll('button.booking-slot').forEach(button => button.addEventListener('click', () => { if(selected.has(button.dataset.id)){selected.delete(button.dataset.id);button.classList.remove('booking-slot--selected')}else{selected.set(button.dataset.id,{id:button.dataset.id,name:button.dataset.court,time:button.dataset.time,price:Number(button.dataset.price)});button.classList.add('booking-slot--selected')}paintSummary();}));
+            scheduleMessage.textContent = slotsCount(data) ? '' : 'Không có khung giờ trống trong ngày đã chọn.';
+        } catch { grid.innerHTML = '<p class="booking-schedule-empty">Không tải được lịch sân. Hãy thử lại sau.</p>'; }
+    };
+    const slotsCount = rows => rows.reduce((sum,row)=>sum+row.slots.length,0);
+    if (dateInput && params.get('date')) dateInput.value = params.get('date');
+    dateInput?.addEventListener('change', renderAvailability);
+    await renderAvailability();
+    bookingForm?.addEventListener('submit', event => {
+        event.preventDefault();
+        if (!selected.size) { bookingMessage.textContent = 'Vui lòng chọn ít nhất một khung giờ còn trống.'; bookingMessage.classList.add('booking-message--error'); return; }
+        sessionStorage.setItem('sportgoApiPendingBooking', JSON.stringify({ venueId: venue.id, venueName: venue.name, date: dateInput.value, slots: [...selected.values()] }));
+        const checkoutQuery = new URLSearchParams({ venue: venue.id, date: dateInput.value });
+        for (const slotId of selected.keys()) checkoutQuery.append('slot', slotId);
+        location.href = `checkout.html?${checkoutQuery.toString()}`;
+    });
+    if (page) page.dataset.venueLoaded = 'true';
+}
+
+if (apiVenue) {
+    loadApiVenue().catch(error => { const page=document.querySelector('.court-detail-page'); if(page) page.innerHTML=`<section class="detail-section" role="alert"><h1>Không tải được thông tin sân</h1><p>${error.message}</p><a href="courts.html">Quay lại danh sách sân</a></section>`; });
+} else {
+const courtId = Number(rawCourtId);
 
 // =====================================
 // 2. LẤY DỮ LIỆU SÂN TỪ COURTS-DATA.JS
@@ -57,6 +223,7 @@ if (quickInfo.length >= 2) {
         <i class="fa-solid fa-star"></i> ${court.rating}
         <small>(${court.reviews})</small>
     `;
+}
 }
 
     // =====================================
