@@ -158,7 +158,9 @@ async function catalog() {
                 : error.message;
             count.textContent = text;
             grid.replaceChildren();
-            empty.hidden = true;
+            empty.hidden = false;
+            empty.textContent = `Không tải được danh sách sân: ${text}`;
+            empty.setAttribute('role', 'alert');
             pagination?.replaceChildren();
         }
     }

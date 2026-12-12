@@ -11,8 +11,8 @@ public sealed record VenueSummary(Guid Id, string Name, string Slug, string Addr
     decimal? AverageRating, int ReviewCount);
 public sealed record Slot(Guid Id, DateTime StartAt, DateTime EndAt, decimal Price);
 public sealed record VenueSearch(string? Search, long? SportId, string? City, string? District,
-    decimal? MinPrice, decimal? MaxPrice, bool? Indoor, long[]? AmenityIds,
-    string[]? RatingBands, string Sort, int Page, int PageSize);
+    decimal? MinPrice, decimal? MaxPrice, bool? Indoor, long[] AmenityIds,
+    string[] RatingBands, string Sort, int Page, int PageSize);
 
 public sealed class CatalogRepository(DbConnectionFactory database)
 {
@@ -58,11 +58,11 @@ public sealed class CatalogRepository(DbConnectionFactory database)
               AND (@City::text IS NULL OR lower(v.city) = lower(@City) OR
                    (@City = 'hcm' AND (v.city ILIKE '%hồ chí minh%' OR v.city ILIKE '%hcm%')))
               AND (@District::text IS NULL OR lower(v.district) LIKE '%' || lower(@District) || '%')
-              AND (@AmenityIds::bigint[] IS NULL OR NOT EXISTS (
+              AND (cardinality(@AmenityIds::bigint[]) = 0 OR NOT EXISTS (
                     SELECT 1 FROM unnest(@AmenityIds) AS requested(id)
                     WHERE NOT EXISTS (SELECT 1 FROM public.venue_amenities a
                                       WHERE a.venue_id = v.id AND a.amenity_id = requested.id)))
-              AND (@RatingBands::text[] IS NULL OR EXISTS (
+              AND (cardinality(@RatingBands::text[]) = 0 OR EXISTS (
                     SELECT 1 FROM public.reviews r WHERE r.venue_id = v.id AND r.is_visible
                     GROUP BY r.venue_id
                     HAVING ('5' = ANY(@RatingBands) AND avg(r.rating) >= 5)

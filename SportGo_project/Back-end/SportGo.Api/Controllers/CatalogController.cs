@@ -31,10 +31,11 @@ public sealed class CatalogController(CatalogRepository catalog) : ControllerBas
         {
             return Problem(statusCode: 400, title: "Invalid catalog filter.");
         }
-        var requestedAmenities = amenityIds ?? (amenityId.HasValue ? new[] { amenityId.Value } : null);
+        var requestedAmenities = amenityIds ?? (amenityId.HasValue ? new[] { amenityId.Value } : Array.Empty<long>());
         var (items, total) = await catalog.SearchAsync(
             new VenueSearch(search?.Trim(), sportId, city?.Trim(), district?.Trim(), minPrice, maxPrice,
-                indoor, requestedAmenities, ratingBands?.Distinct().ToArray(), sort, page, pageSize), cancellationToken);
+                indoor, requestedAmenities, ratingBands?.Distinct().ToArray() ?? Array.Empty<string>(),
+                sort, page, pageSize), cancellationToken);
         return Ok(new { items, total, page, pageSize });
     }
 
