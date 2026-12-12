@@ -76,7 +76,17 @@ public sealed class CatalogRepository(DbConnectionFactory database)
                 'courts', COALESCE((SELECT jsonb_agg(jsonb_build_object(
                     'id', c.id, 'name', c.name, 'sportId', c.sport_id, 'sport', s.name,
                     'description', c.description, 'surfaceType', c.surface_type,
-                    'indoor', c.is_indoor, 'capacity', c.capacity, 'basePrice', c.base_price
+                    'indoor', c.is_indoor, 'capacity', c.capacity, 'basePrice', c.base_price,
+                    'pricingRules', COALESCE((SELECT jsonb_agg(jsonb_build_object(
+                        'id', p.id, 'name', p.name, 'dayOfWeek', p.day_of_week,
+                        'startTime', p.start_time, 'endTime', p.end_time,
+                        'pricePerHour', p.price_per_hour, 'priority', p.priority,
+                        'effectiveFrom', p.effective_from, 'effectiveTo', p.effective_to
+                    ) ORDER BY p.priority DESC, p.start_time, p.name, p.id)
+                        FROM public.pricing_rules p
+                        WHERE p.court_id = c.id AND p.is_active
+                          AND (p.effective_from IS NULL OR p.effective_from <= CURRENT_DATE)
+                          AND (p.effective_to IS NULL OR p.effective_to >= CURRENT_DATE)), '[]'::jsonb)
                 ) ORDER BY c.name, c.id)
                     FROM public.courts c JOIN public.sports s ON s.id = c.sport_id
                     WHERE c.venue_id = v.id AND c.is_active AND s.is_active), '[]'::jsonb),

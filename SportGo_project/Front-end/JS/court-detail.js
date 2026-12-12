@@ -41,15 +41,59 @@ async function loadApiVenue() {
     const pricesBody = document.querySelector('.price-table tbody');
     if (pricesBody) {
         const courts = Array.isArray(venue.courts) ? venue.courts : [];
+        const dayNames = ['Chủ nhật', 'Thứ 2', 'Thứ 3', 'Thứ 4', 'Thứ 5', 'Thứ 6', 'Thứ 7'];
+        const groupedRules = new Map();
+        for (const [index, court] of courts.entries()) {
+            const courtName = court.name || `Sân ${index + 1}`;
+            for (const rule of Array.isArray(court.pricingRules) ? court.pricingRules : []) {
+                const amount = Number(rule.pricePerHour);
+                if (!Number.isFinite(amount) || amount <= 0) continue;
+                const key = [rule.name, rule.startTime, rule.endTime, amount, rule.dayOfWeek,
+                    rule.effectiveFrom, rule.effectiveTo].join('|');
+                const group = groupedRules.get(key) || { rule, amount, courts: [] };
+                group.courts.push(courtName);
+                groupedRules.set(key, group);
+            }
+        }
+
+        const rows = [...groupedRules.values()].sort((a, b) =>
+            String(a.rule.startTime).localeCompare(String(b.rule.startTime)) ||
+            a.amount - b.amount || String(a.rule.name).localeCompare(String(b.rule.name), 'vi'));
         pricesBody.replaceChildren();
-        if (courts.length) {
+        if (rows.length) {
+            for (const { rule, amount, courts: applicableCourts } of rows) {
+                const row = document.createElement('tr');
+                const label = document.createElement('td');
+                const time = document.createElement('td');
+                const price = document.createElement('td');
+                const ruleName = document.createElement('strong');
+                ruleName.textContent = rule.name || 'Giá thuê';
+                label.append(ruleName);
+
+                const courtLabel = applicableCourts.length === courts.length
+                    ? 'Tất cả sân' : applicableCourts.join(', ');
+                const detail = document.createElement('small');
+                const day = Number(rule.dayOfWeek);
+                const dayLabel = rule.dayOfWeek != null && Number.isInteger(day) && dayNames[day]
+                    ? `${dayNames[day]} · ` : '';
+                detail.textContent = `${dayLabel}${courtLabel}`;
+                label.append(detail);
+
+                const start = String(rule.startTime || '').slice(0, 5);
+                const end = String(rule.endTime || '').slice(0, 5);
+                time.textContent = start && end ? `${start}–${end}` : 'Theo lịch áp dụng';
+                price.textContent = `${amount.toLocaleString('vi-VN')}đ/giờ`;
+                row.append(label, time, price);
+                pricesBody.append(row);
+            }
+        } else if (courts.length) {
             for (const [index, court] of courts.entries()) {
                 const row = document.createElement('tr');
                 const name = document.createElement('td');
                 const period = document.createElement('td');
                 const price = document.createElement('td');
                 name.textContent = court.name || `Sân ${index + 1}`;
-                period.textContent = 'Tất cả khung giờ';
+                period.textContent = 'Giá cơ bản';
                 const amount = Number(court.basePrice);
                 price.textContent = Number.isFinite(amount) && amount > 0
                     ? `${amount.toLocaleString('vi-VN')}đ/giờ`
