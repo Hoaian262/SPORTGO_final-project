@@ -7,6 +7,18 @@ function imageSource(value) {
     return null;
 }
 
+function legacyVenueFor(venue) {
+    const normalize = value => String(value || '').normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D')
+        .toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+    const name = normalize(venue.name);
+    const address = normalize(venue.address);
+    return Array.isArray(window.courts)
+        ? window.courts.find(item => normalize(item.name) === name ||
+            (address && normalize(item.address) === address))
+        : null;
+}
+
 function venueCard(venue, date, featured = false) {
     const card = node('article', null, { class: featured ? 'home-court-card' : 'court-card' });
     const image = node('div', null, { class: featured ? 'home-court-image' : 'court-card-image' });
@@ -25,8 +37,12 @@ function venueCard(venue, date, featured = false) {
         document.createTextNode(' ' + venue.address));
     content.append(address);
     const rating = node('p', null, { class: 'court-card-rating' });
-    const averageRating = Number(venue.averageRating);
-    const reviewCount = Number(venue.reviewCount || 0);
+    const localRating = legacyVenueFor(venue);
+    const apiReviewCount = Number(venue.reviewCount || 0);
+    const reviewCount = apiReviewCount || Number(localRating?.reviews || 0);
+    const averageRating = apiReviewCount
+        ? Number(venue.averageRating)
+        : Number(localRating?.rating);
     const ratingText = Number.isFinite(averageRating) && reviewCount > 0
         ? `${new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 1 }).format(averageRating)} (${reviewCount} đánh giá)`
         : 'Chưa có đánh giá';
@@ -133,10 +149,10 @@ async function catalog() {
             .map(input => input.value);
         for (const rating of selectedRatings) params.append('ratingBands', rating);
         if (unresolvedAmenities.length) {
-            count.textContent = 'Không tìm thấy tiện ích đã chọn trong danh mục máy chủ.';
-            grid.replaceChildren();
-            empty.hidden = true;
-            pagination?.replaceChildren();
+            count.textContent = 'Chưa lọc được tiện ích: API chưa trả về danh mục tiện ích.';
+            empty.hidden = false;
+            empty.textContent = 'Hãy deploy bản API mới trên Render rồi thử lại. Danh sách sân hiện tại được giữ nguyên.';
+            empty.setAttribute('role', 'status');
             return;
         }
         try {

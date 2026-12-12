@@ -33,10 +33,24 @@ public sealed class CatalogController(CatalogRepository catalog) : ControllerBas
         }
         var requestedAmenities = amenityIds ?? (amenityId.HasValue ? new[] { amenityId.Value } : Array.Empty<long>());
         var (items, total) = await catalog.SearchAsync(
-            new VenueSearch(search?.Trim(), sportId, city?.Trim(), district?.Trim(), minPrice, maxPrice,
+            new VenueSearch(search?.Trim(), sportId, city?.Trim(), GetDistrictTerms(district), minPrice, maxPrice,
                 indoor, requestedAmenities, ratingBands?.Distinct().ToArray() ?? Array.Empty<string>(),
                 sort, page, pageSize), cancellationToken);
         return Ok(new { items, total, page, pageSize });
+    }
+
+    private static string[] GetDistrictTerms(string? district)
+    {
+        var value = district?.Trim();
+        if (string.IsNullOrWhiteSpace(value)) return Array.Empty<string>();
+        return value.ToLowerInvariant() switch
+        {
+            "quận 5" => ["quận 5", "q. 5", "q.5", "q5"],
+            "quận 8" => ["quận 8", "q. 8", "q.8", "q8"],
+            "quận 10" => ["quận 10", "q. 10", "q.10", "q10"],
+            "thủ đức" => ["thủ đức", "tp. thủ đức", "thành phố thủ đức"],
+            _ => [value]
+        };
     }
 
     [HttpGet("venues/{id:guid}")]
