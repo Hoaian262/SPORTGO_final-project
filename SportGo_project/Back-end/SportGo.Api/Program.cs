@@ -1,4 +1,4 @@
-using Npgsql;
+﻿using Npgsql;
 using SportGo.Api.Configurations;
 using SportGo.Api.Data;
 using SportGo.Api.Repositories;
@@ -22,6 +22,7 @@ builder.Services.AddScoped<BookingRepository>();
 builder.Services.AddScoped<BookingService>();
 builder.Services.AddScoped<PaymentRepository>();
 builder.Services.AddScoped<VnPayService>();
+builder.Services.AddHttpClient(nameof(VnPayService), client => client.Timeout = TimeSpan.FromSeconds(20));
 builder.Services.AddScoped<ManagementRepository>();
 builder.Services.AddScoped<CustomerRepository>();
 builder.Services.AddScoped<HostOperationsRepository>();
@@ -36,12 +37,12 @@ builder.Services.AddProblemDetails();
 var origins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? [];
 if (builder.Environment.IsDevelopment() && origins.Length == 0)
 {
-    origins = 
-    [   "http://localhost:5500", 
+    origins =
+    [   "http://localhost:5500",
         "http://127.0.0.1:5500",
         "http://localhost:3000",
         "http://127.0.0.1:3000"
-        
+
     ];
 }
 builder.Services.AddCors(options => options.AddDefaultPolicy(policy =>

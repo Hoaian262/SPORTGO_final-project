@@ -12,7 +12,7 @@ namespace SportGo.Api.Controllers;
 [Route("api/admin")]
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
 public sealed class AdminController(ManagementRepository management, AdminOperationsRepository operations,
-    SupabaseAdminUsersService authUsers) : ControllerBase
+    SupabaseAdminUsersService authUsers, VnPayService gateway) : ControllerBase
 {
     [HttpGet("dashboard")]
     public async Task<IActionResult> Dashboard(CancellationToken cancellationToken) =>
@@ -25,6 +25,33 @@ public sealed class AdminController(ManagementRepository management, AdminOperat
     [HttpGet("attention")]
     public async Task<IActionResult> Attention(CancellationToken cancellationToken) =>
         Ok(await operations.AttentionAsync(cancellationToken));
+
+    /// <summary>Returns Admin KPI cards, short-term trends, sport mix and actionable work queues.</summary>
+    [HttpGet("overview")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    public async Task<IActionResult> Overview(CancellationToken cancellationToken,
+        [Range(7, 30)] int days = 7) =>
+        Ok(await operations.OverviewAsync(days, cancellationToken));
+
+    /// <summary>Returns filtered financial reconciliation and venue/voucher performance reports.</summary>
+    [HttpGet("reports")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    public async Task<IActionResult> Reports(CancellationToken cancellationToken,
+        DateOnly? from = null, DateOnly? to = null, Guid? venueId = null, long? sportId = null,
+        [RegularExpression("^(completed|cancelled|expired)$")] string? status = null,
+        [StringLength(80)] string? voucherCode = null)
+    {
+        var today = DateOnly.FromDateTime(DateTime.UtcNow.AddHours(7));
+        var start = from ?? today.AddDays(-29);
+        var end = to ?? today;
+        if (end < start || end.DayNumber - start.DayNumber > 365)
+            return Problem(statusCode: StatusCodes.Status400BadRequest,
+                title: "Khoảng thời gian không hợp lệ (tối đa 366 ngày).",
+                detail: "Ngày kết thúc phải bằng hoặc sau ngày bắt đầu.");
+
+        return Ok(await operations.ReportAsync(start, end, venueId, sportId, status,
+            string.IsNullOrWhiteSpace(voucherCode) ? null : voucherCode.Trim(), cancellationToken));
+    }
 
     [HttpGet("venues")]
     public async Task<IActionResult> List(CancellationToken cancellationToken,
@@ -40,12 +67,28 @@ public sealed class AdminController(ManagementRepository management, AdminOperat
     public async Task<IActionResult> VenueCourts(Guid id, CancellationToken cancellationToken) =>
         Ok(await management.ListVenueCourtsAsync(id, cancellationToken));
 
+    /// <summary>Returns the full submitted venue application for administrative review.</summary>
+    [HttpGet("venues/{id:guid}/review-details")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> VenueReviewDetails(Guid id, CancellationToken cancellationToken)
+    {
+        var details = await management.FindVenueReviewDetailsAsync(id, cancellationToken);
+        return details is null ? NotFound() : Ok(details.Value);
+    }
+
     [HttpPost("venues/{id:guid}/review")]
     public async Task<IActionResult> Review(Guid id, VenueReviewRequest request, CancellationToken cancellationToken)
     {
         if (request.Approve is false && string.IsNullOrWhiteSpace(request.Reason))
         {
             return Problem(statusCode: 400, title: "Provide a reason for rejecting the venue.");
+        }
+
+        if (request.Approve is true && !await management.HasPublishableCourtAsync(id, cancellationToken))
+        {
+            return Problem(statusCode: StatusCodes.Status409Conflict,
+                title: "Địa điểm cần ít nhất một sân con đang hoạt động thuộc môn thể thao đang bật trước khi được duyệt.");
         }
 
         var venue = await management.ReviewVenueAsync(id, request.Approve!.Value,
@@ -69,6 +112,51 @@ public sealed class AdminController(ManagementRepository management, AdminOperat
         var booking = await operations.FindBookingAsync(id, cancellationToken);
         return booking is null ? NotFound() : Ok(booking.Value);
     }
+
+    [HttpPost("bookings/{bookingId:guid}/refunds/{refundId:guid}/process")]
+    public async Task<IActionResult> ProcessRefund(Guid bookingId, Guid refundId,
+        RefundProcessRequest request, CancellationToken cancellationToken)
+    {
+        if (!HttpContext.Items.TryGetValue(typeof(UserProfile), out var profileValue) || profileValue is not UserProfile profile)
+            return Unauthorized();
+        var payment = await operations.FindRefundPaymentAsync(bookingId, refundId, cancellationToken);
+        if (payment is null) return NotFound();
+        if (payment.BookingStatus != "cancelled" || payment.PaymentStatus != "success" ||
+            !payment.Provider.Equals("vnpay", StringComparison.OrdinalIgnoreCase) || payment.Amount <= 0)
+            return Conflict(new ProblemDetails { Status = 409, Title = "Đơn không đủ điều kiện hoàn tiền qua VNPay." });
+        if (!gateway.IsRefundConfigured)
+            return Problem(statusCode: 503, title: "VNPay Refund Sandbox chưa được cấu hình.");
+
+        try
+        {
+            var response = await gateway.RefundAsync(payment.TransactionRef, payment.Amount,
+                payment.TransactionAt, request.Note?.Trim() is { Length: > 0 } note
+                    ? $"{payment.Reason} | Admin: {note}" : payment.Reason,
+                profile.Id.ToString(), HttpContext.Connection.RemoteIpAddress ?? IPAddress.Loopback,
+                cancellationToken);
+            var code = response.TryGetProperty("vnp_ResponseCode", out var responseCode) ? responseCode.GetString() : null;
+            var transactionStatus = response.TryGetProperty("vnp_TransactionStatus", out var transactionState)
+                ? transactionState.GetString() : null;
+            if (code == "00" && transactionStatus == "00")
+            {
+                await operations.CompleteRefundAsync(refundId, bookingId, payment.PaymentId, cancellationToken);
+                return Ok(new { status = "refunded", message = "VNPay đã xác nhận hoàn tiền thành công." });
+            }
+            if (code == "00" && transactionStatus is "05" or "06")
+                return Accepted(new { status = "processing", message = "VNPay đang xử lý; đơn chưa được đánh dấu đã hoàn tiền." });
+            return Conflict(new { status = "rejected", message = "VNPay chưa chấp nhận hoàn tiền.", code });
+        }
+        catch (HttpRequestException)
+        {
+            return Problem(statusCode: 502, title: "Không nhận được xác nhận từ VNPay. Hãy đối soát giao dịch trước khi thử lại.");
+        }
+        catch (InvalidOperationException)
+        {
+            return Problem(statusCode: 502, title: "Phản hồi VNPay không hợp lệ; đơn chưa được đánh dấu đã hoàn tiền.");
+        }
+    }
+
+    public sealed record RefundProcessRequest([StringLength(300)] string? Note);
 
     [HttpPut("reviews/{id:guid}/visibility")]
     public async Task<IActionResult> SetReviewVisibility(Guid id, VisibilityRequest request,
