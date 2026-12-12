@@ -218,7 +218,6 @@
 .checkout-card h2 { margin: 0 0 1rem; padding-bottom: .7rem; border-bottom: 1px solid #c9ddd0; color: #082d25; font-size: 1.25rem; }
 .checkout-hold-banner { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: .9rem; padding: .8rem 1rem; border-radius: .7rem; background: #fff2c8; color: #715c12; }
 .checkout-hold-banner strong { font-size: clamp(1.15rem, 2.5vw, 1.55rem); font-variant-numeric: tabular-nums; }
-.checkout-hold-banner--waiting,
 .checkout-hold-banner--inactive { background: #eef3ed; color: #40564a; }
 .checkout-hold-banner--warning { background: #fde5df; color: #a33c2d; }
 .checkout-venue-summary { display: grid; gap: .35rem; margin-bottom: .8rem; padding: .8rem 1rem; border-radius: .7rem; background: #eff5eb; color: #52655b; font-size: .84rem; }
@@ -229,7 +228,6 @@
 .checkout-slots-table td { padding: .7rem .55rem; border-bottom: 1px solid #edf0ec; }
 .checkout-slots-table th:last-child,
 .checkout-slots-table td:last-child { text-align: right; white-space: nowrap; }
-.checkout-hold-note { margin: .8rem 0 0; color: #617269; font-size: .8rem; }
 .checkout-initial-total { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-top: .8rem; padding: .8rem 1rem; border-radius: .65rem; background: #f1f5f2; color: #53665c; }
 .checkout-initial-total strong { color: #083b2f; font-size: 1.1rem; }
 .checkout-price-summary { display: grid; grid-template-columns: 1fr auto; gap: .6rem .8rem; margin: 1rem 0 0; padding: .85rem 1rem; border-radius: .7rem; background: #f1f5f2; }
@@ -258,6 +256,7 @@
 .checkout-payment-method { display: grid; gap: .6rem; margin-top: .35rem; padding: .8rem; border: 1px solid #e3ebe1; border-radius: .7rem; background: #f9fbf7; color: #385347; font-size: .82rem; }
 .checkout-payment-option { display: flex; align-items: flex-start; gap: .55rem; }
 .checkout-payment-option input { margin-top: .15rem; accent-color: #0b6048; }
+.checkout-payment-method > small { color: #66766d; line-height: 1.5; }
 .checkout-no-services { color: #617269; font-size: .84rem; }
 .checkout-contact-form button,
 .checkout-service-form button { justify-self: start; }

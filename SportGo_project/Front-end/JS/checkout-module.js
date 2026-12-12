@@ -40,7 +40,7 @@ function showContact(container, { fullName, phone, email }) {
     container.append(list);
 }
 
-function addSlotTable(container, slots, pending = false) {
+function addSlotTable(container, slots) {
     const table = node('table', null, { class: 'checkout-slots-table' });
     const head = node('thead');
     const header = node('tr');
@@ -60,7 +60,6 @@ function addSlotTable(container, slots, pending = false) {
     const wrap = node('div', null, { class: 'checkout-slots-wrap' });
     wrap.append(table);
     container.append(wrap);
-    if (pending) container.append(node('p', 'Thời gian giữ sân bắt đầu sau khi bạn xác nhận thông tin đặt sân.', { class: 'checkout-hold-note' }));
     return table;
 }
 
@@ -94,11 +93,10 @@ async function checkout() {
         const layout = node('div', null, { class: 'checkout-flow-grid' });
         const summary = node('section', null, { class: 'checkout-card checkout-summary-card' });
         addSectionTitle(summary, 'Thông tin đặt sân');
-        summary.append(node('div', 'Thời gian giữ sân sẽ chạy sau khi xác nhận', { class: 'checkout-hold-banner checkout-hold-banner--waiting' }));
         const venueBlock = node('div', null, { class: 'checkout-venue-summary' });
         venueBlock.append(node('strong', venue.name), node('span', 'Ngày đặt: ' + displayDate(pending?.date || query.get('date'))));
         summary.append(venueBlock);
-        addSlotTable(summary, pending?.slots || [], true);
+        addSlotTable(summary, pending?.slots || []);
         if (pending?.slots?.length) {
             const selectedTotal = pending.slots.reduce((sum, slot) => sum + Number(slot.price || 0), 0);
             const estimate = node('div', null, { class: 'checkout-initial-total' });
@@ -204,10 +202,19 @@ async function checkout() {
         field(paymentForm, 'Mã voucher (nếu có)', 'voucherCode', { maxlength: 60, autocomplete: 'off' }).value = booking.voucherCode || '';
         const method = node('div', null, { class: 'checkout-payment-method' });
         method.append(node('strong', 'Phương thức thanh toán trực tuyến'));
-        const methodLabel = node('span', null, { class: 'checkout-payment-option' });
-        const radio = node('input', null, { type: 'radio', name: 'paymentProvider', value: 'vnpay', checked: '' });
-        methodLabel.append(radio, node('span', 'VNPay · Chọn ngân hàng hoặc ví tại cổng thanh toán'));
-        method.append(methodLabel);
+        const paymentOptions = [
+            ['bank', 'Chuyển khoản ngân hàng'],
+            ['wallet', 'Ví điện tử'],
+            ['gateway', 'Cổng thanh toán trực tuyến · VNPay'],
+        ];
+        for (const [value, label] of paymentOptions) {
+            const methodLabel = node('label', null, { class: 'checkout-payment-option' });
+            const radio = node('input', null, { type: 'radio', name: 'paymentProvider', value });
+            if (value === 'gateway') radio.checked = true;
+            methodLabel.append(radio, node('span', label));
+            method.append(methodLabel);
+        }
+        method.append(node('small', 'Thanh toán hiện được xử lý qua VNPay; ngân hàng hoặc ví khả dụng sẽ được chọn tại cổng thanh toán.'));
         paymentForm.append(method);
         paymentForm.append(action('Cập nhật dịch vụ và thanh toán'));
         contact.append(paymentForm);

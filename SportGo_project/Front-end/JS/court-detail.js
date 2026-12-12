@@ -39,10 +39,33 @@ async function loadApiVenue() {
         gallery.replaceChildren(...photos.map((src, index) => { const figure = document.createElement('figure'); figure.className = 'gallery-item'; const img = document.createElement('img'); img.src = localImage(src); img.alt = venue.images[index - 1]?.altText || venue.name; figure.append(img); return figure; }));
     } else if (gallerySection) gallerySection.hidden = true;
     const pricesBody = document.querySelector('.price-table tbody');
-    const prices = venue.courts.map(court => Number(court.basePrice)).filter(Number.isFinite);
-    if (pricesBody) pricesBody.innerHTML = prices.length
-        ? `<tr><td>Giá theo khung giờ</td><td>Hiển thị khi chọn sân và ngày</td><td>Từ ${Math.min(...prices).toLocaleString('vi-VN')}đ/giờ</td></tr>`
-        : '<tr><td>Giá thuê</td><td>Đang cập nhật</td><td>Đang cập nhật</td></tr>';
+    if (pricesBody) {
+        const courts = Array.isArray(venue.courts) ? venue.courts : [];
+        pricesBody.replaceChildren();
+        if (courts.length) {
+            for (const [index, court] of courts.entries()) {
+                const row = document.createElement('tr');
+                const name = document.createElement('td');
+                const period = document.createElement('td');
+                const price = document.createElement('td');
+                name.textContent = court.name || `Sân ${index + 1}`;
+                period.textContent = 'Tất cả khung giờ';
+                const amount = Number(court.basePrice);
+                price.textContent = Number.isFinite(amount) && amount > 0
+                    ? `${amount.toLocaleString('vi-VN')}đ/giờ`
+                    : 'Đang cập nhật';
+                row.append(name, period, price);
+                pricesBody.append(row);
+            }
+        } else {
+            const row = document.createElement('tr');
+            const cell = document.createElement('td');
+            cell.colSpan = 3;
+            cell.textContent = 'Chưa có dữ liệu giá sân.';
+            row.append(cell);
+            pricesBody.append(row);
+        }
+    }
     const bookingForm = document.querySelector('#booking-form');
     const grid = document.querySelector('#booking-schedule-grid');
     const scheduleMessage = document.querySelector('#booking-schedule-message');
