@@ -16,13 +16,18 @@ async function loadApiVenue() {
     const mainImage = document.querySelector('.court-feature-image img');
     const localImage = value => typeof value === 'string' && /^images\/[^/\\?#]+\.(?:avif|jpe?g|png|webp)$/i.test(value) ? value : 'images/court-header.jpeg';
     const text = (selector, value) => { const element = document.querySelector(selector); if (element) element.textContent = value || 'Đang cập nhật'; };
+    const normalize = value => String(value || '').normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+    const localVenue = Array.isArray(window.courts)
+        ? window.courts.find(item => normalize(item.name) === normalize(venue.name)) : null;
+    const address = window.sportGoFormatVenueAddress?.(venue, localVenue?.address) || venue.address;
     if (mainImage) { mainImage.src = localImage(venue.coverImage); mainImage.alt = venue.name; }
     text('.court-profile-info h1', venue.name);
-    text('.court-profile-address span', venue.address);
+    text('.court-profile-address span', address);
     text('.court-profile-description', venue.description);
-    text('.information-item .information-value', venue.address);
+    text('.information-item .information-value', address);
     const values = document.querySelectorAll('.information-item .information-value');
-    if (values[0]) values[0].textContent = venue.address || 'Đang cập nhật';
+    if (values[0]) values[0].textContent = address || 'Đang cập nhật';
     if (values[1]) { values[1].textContent = venue.phone || 'Đang cập nhật'; values[1].setAttribute('href', venue.phone ? `tel:${venue.phone.replace(/\s/g, '')}` : '#'); }
     if (values[2]) values[2].textContent = '05:00–24:00 hằng ngày';
     if (values[3]) values[3].textContent = `${venue.courts.length} sân thể thao`;
