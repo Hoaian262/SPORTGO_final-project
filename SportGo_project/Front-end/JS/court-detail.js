@@ -56,9 +56,24 @@ async function loadApiVenue() {
             }
         }
 
-        const rows = [...groupedRules.values()].sort((a, b) =>
+        let rows = [...groupedRules.values()].sort((a, b) =>
             String(a.rule.startTime).localeCompare(String(b.rule.startTime)) ||
             a.amount - b.amount || String(a.rule.name).localeCompare(String(b.rule.name), 'vi'));
+        if (!rows.length) {
+            const normalize = value => String(value || '').normalize('NFD')
+                .replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('vi')
+                .replace(/[^a-z0-9]+/g, ' ').trim();
+            const legacyVenue = Array.isArray(window.courts)
+                ? window.courts.find(item => normalize(item.name) === normalize(venue.name) ||
+                    normalize(item.address) === normalize(venue.address))
+                : null;
+            const legacyPrices = Array.isArray(legacyVenue?.prices) ? legacyVenue.prices : [];
+            rows = legacyPrices.map(rule => ({
+                rule: { name: rule.name, time: rule.time },
+                amount: Number(rule.price),
+                courts: courts.map((court, index) => court.name || `Sân ${index + 1}`),
+            })).filter(item => Number.isFinite(item.amount) && item.amount > 0);
+        }
         pricesBody.replaceChildren();
         if (rows.length) {
             for (const { rule, amount, courts: applicableCourts } of rows) {
@@ -81,7 +96,7 @@ async function loadApiVenue() {
 
                 const start = String(rule.startTime || '').slice(0, 5);
                 const end = String(rule.endTime || '').slice(0, 5);
-                time.textContent = start && end ? `${start}–${end}` : 'Theo lịch áp dụng';
+                time.textContent = rule.time || (start && end ? `${start}–${end}` : 'Theo lịch áp dụng');
                 price.textContent = `${amount.toLocaleString('vi-VN')}đ/giờ`;
                 row.append(label, time, price);
                 pricesBody.append(row);
