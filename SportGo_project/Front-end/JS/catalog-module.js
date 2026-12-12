@@ -32,12 +32,13 @@ function venueCard(venue, date, featured = false) {
     const bottom = node('div', null, { class: 'court-card-bottom' });
     bottom.append(node('p', currency.format(venue.minimumPrice) + '/giờ', { class: 'court-card-price' }), details);
     content.append(node('h3', venue.name, { class: 'court-card-title' }));
+    const localVenue = legacyVenueFor(venue);
     const address = node('p', null, { class: 'court-card-address' });
     address.append(node('i', null, { class: 'fa-solid fa-location-dot', 'aria-hidden': 'true' }),
-        document.createTextNode(' ' + venue.address));
+        document.createTextNode(' ' + (window.sportGoFormatVenueAddress?.(venue, localVenue?.address) || venue.address)));
     content.append(address);
     const rating = node('p', null, { class: 'court-card-rating' });
-    const localRating = legacyVenueFor(venue);
+    const localRating = localVenue;
     const apiReviewCount = Number(venue.reviewCount || 0);
     const reviewCount = apiReviewCount || Number(localRating?.reviews || 0);
     const averageRating = apiReviewCount

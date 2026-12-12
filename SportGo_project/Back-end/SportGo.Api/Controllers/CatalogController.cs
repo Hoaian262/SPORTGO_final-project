@@ -45,9 +45,18 @@ public sealed class CatalogController(CatalogRepository catalog) : ControllerBas
         if (string.IsNullOrWhiteSpace(value)) return Array.Empty<string>();
         return value.ToLowerInvariant() switch
         {
+            "quận 1" => ["quận 1", "q. 1", "q.1", "q1"],
+            "quận 2" => ["quận 2", "q. 2", "q.2", "q2"],
+            "quận 3" => ["quận 3", "q. 3", "q.3", "q3"],
+            "quận 4" => ["quận 4", "q. 4", "q.4", "q4"],
             "quận 5" => ["quận 5", "q. 5", "q.5", "q5"],
+            "quận 6" => ["quận 6", "q. 6", "q.6", "q6"],
+            "quận 7" => ["quận 7", "q. 7", "q.7", "q7"],
             "quận 8" => ["quận 8", "q. 8", "q.8", "q8"],
+            "quận 9" => ["quận 9", "q. 9", "q.9", "q9"],
             "quận 10" => ["quận 10", "q. 10", "q.10", "q10"],
+            "quận 11" => ["quận 11", "q. 11", "q.11", "q11"],
+            "quận 12" => ["quận 12", "q. 12", "q.12", "q12"],
             "thủ đức" => ["thủ đức", "tp. thủ đức", "thành phố thủ đức"],
             _ => [value]
         };

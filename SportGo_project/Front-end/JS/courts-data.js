@@ -30,7 +30,7 @@ window.courts = [
         name: "Sân bóng rổ Lam Sơn",
         sport: "Bóng rổ",
         image: "images/bongro.jpg",
-        address: "320/1 Trần Bình Trọng, Phường Chợ Quán, TP.HCM",
+        address: "320/1 Trần Bình Trọng, Phường Chợ Quán, Quận 5, TP.HCM",
         price: 100000,
         rating: "3.9",
         reviews: "98",
@@ -351,7 +351,7 @@ window.courts = [
         name: "Sân cầu lông An Khánh",
         sport: "Cầu lông",
         image: "images/cau-long-an-khanh.jpg",
-        address: "26 Lương Định Của, khu vực An Khánh, TP.HCM",
+        address: "26 Lương Định Của, khu vực An Khánh, TP. Thủ Đức (Quận 2 cũ), TP.HCM",
         price: 70000,
         rating: "4.8",
         reviews: "282",
@@ -390,7 +390,7 @@ window.courts = [
         name: "Sân bóng rổ 29Ballers",
         sport: "Bóng rổ",
         image: "images/29ballers.webp",
-        address: "353/3 Bình Quới, TP.HCM",
+        address: "353/3 Bình Quới, Bình Thạnh, TP.HCM",
         price: 250000,
         rating: "4.8",
         reviews: "51",
@@ -407,7 +407,7 @@ window.courts = [
         name: "Flik Pickleball Quận 10",
         sport: "Pickleball",
         image: "images/flik.jpg",
-        address: "C30 Thành Thái, phường Diên Hồng, TP.HCM",
+        address: "C30 Thành Thái, phường Diên Hồng, Quận 10, TP.HCM",
         price: 120000,
         rating: "4.9",
         reviews: "211",
@@ -442,3 +442,23 @@ window.courts = [
         prices: []
     }
 ]; 
+
+window.sportGoFormatVenueAddress = function (venue, fallbackAddress = '') {
+    const normalize = value => String(value || '').normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D')
+        .toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+    let address = String(venue?.address || '').trim();
+    const fallback = String(fallbackAddress || '').trim();
+    const firstPart = value => normalize(value.split(',')[0]);
+    if (fallback && firstPart(address) && firstPart(address) === firstPart(fallback) &&
+        fallback.length > address.length) address = fallback;
+
+    const district = String(venue?.district || '').trim();
+    if (district && !normalize(address).includes(normalize(district))) {
+        const citySuffix = /(,\s*(?:TP\.?\s*(?:Hồ Chí Minh|HCM)|Thành phố Hồ Chí Minh))$/i;
+        address = citySuffix.test(address)
+            ? address.replace(citySuffix, `, ${district}$1`)
+            : [address, district].filter(Boolean).join(', ');
+    }
+    return address || 'Đang cập nhật';
+};
