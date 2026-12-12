@@ -13,6 +13,30 @@
     const message = document.getElementById("checkout-message");
     if (!infoBox || !form) return;
 
+    const apiPending = (() => {
+        try { return JSON.parse(sessionStorage.getItem("sportgoApiPendingBooking")); }
+        catch { return null; }
+    })();
+    if (apiPending && Array.isArray(apiPending.slots) && apiPending.slots.length) {
+        infoBox.innerHTML = `<p><strong>${escapeHtml(apiPending.venueName)}</strong></p><p>Ngày đặt: ${escapeHtml(apiPending.date)}</p>`;
+        body.innerHTML = apiPending.slots.map(slot => `<tr><td>${escapeHtml(slot.name)}</td><td>${escapeHtml(slot.time)} – ${escapeHtml(String(Number(slot.time.slice(0,2)) + 1).padStart(2,'0') + ':00')}</td><td>${Number(slot.price).toLocaleString('vi-VN')}đ</td></tr>`).join("");
+        totalEl.textContent = apiPending.slots.reduce((sum, slot) => sum + Number(slot.price), 0).toLocaleString('vi-VN') + 'đ';
+        const countdown = document.getElementById('hold-countdown');
+        if (countdown) countdown.textContent = 'Chờ đăng nhập';
+        form.hidden = true;
+        message.textContent = 'Lịch đã chọn. Đăng nhập để gửi yêu cầu đặt sân và tiếp tục thanh toán.';
+        message.classList.remove('checkout-message--error');
+        const actions = document.createElement('div');
+        actions.className = 'checkout-actions';
+        const login = document.createElement('a');
+        login.className = 'checkout-submit';
+        login.href = 'profile.html?view=login&return=' + encodeURIComponent(location.pathname.split('/').pop() + location.search);
+        login.textContent = 'Đăng nhập để tiếp tục';
+        actions.append(login);
+        form.after(actions);
+        return;
+    }
+
     function escapeHtml(value) {
         return String(value ?? "").replace(/[&<>"']/g, c => ({
             "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"

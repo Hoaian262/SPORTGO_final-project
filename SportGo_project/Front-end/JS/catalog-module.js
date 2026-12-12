@@ -20,7 +20,11 @@ function venueCard(venue, date, featured = false) {
     const bottom = node('div', null, { class: 'court-card-bottom' });
     bottom.append(node('p', currency.format(venue.minimumPrice) + '/giờ', { class: 'court-card-price' }), details);
     content.append(node('h3', venue.name, { class: 'court-card-title' }),
-        node('p', venue.address, { class: 'court-card-address' }), bottom);
+        node('p', venue.address, { class: 'court-card-address' }));
+    const rating = node('p', null, { class: 'court-card-rating' });
+    rating.append(node('i', null, { class: 'fa-solid fa-star', 'aria-hidden': 'true' }),
+        document.createTextNode(' Đánh giá sẽ cập nhật từ dữ liệu sân'));
+    content.append(rating, bottom);
     card.append(image, content);
     return card;
 }
