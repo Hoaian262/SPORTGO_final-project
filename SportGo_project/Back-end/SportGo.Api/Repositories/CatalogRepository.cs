@@ -60,6 +60,7 @@ public sealed class CatalogRepository(DbConnectionFactory database)
               AND (cardinality(@DistrictTerms::text[]) = 0 OR EXISTS (
                     SELECT 1 FROM unnest(@DistrictTerms) AS term(value)
                     WHERE lower(coalesce(v.district, '')) LIKE '%' || lower(term.value) || '%'
+                       OR lower(coalesce(v.ward, '')) LIKE '%' || lower(term.value) || '%'
                        OR lower(coalesce(v.address, '')) LIKE '%' || lower(term.value) || '%'))
               AND (cardinality(@AmenityIds::bigint[]) = 0 OR NOT EXISTS (
                     SELECT 1 FROM unnest(@AmenityIds) AS requested(id)

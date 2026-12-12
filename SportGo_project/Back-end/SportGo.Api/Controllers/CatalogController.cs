@@ -49,7 +49,8 @@ public sealed class CatalogController(CatalogRepository catalog) : ControllerBas
             "quận 2" => ["quận 2", "q. 2", "q.2", "q2"],
             "quận 3" => ["quận 3", "q. 3", "q.3", "q3"],
             "quận 4" => ["quận 4", "q. 4", "q.4", "q4"],
-            "quận 5" => ["quận 5", "q. 5", "q.5", "q5"],
+            // Chợ Quán is the current ward name for venues historically indexed under District 5.
+            "quận 5" => ["quận 5", "q. 5", "q.5", "q5", "chợ quán"],
             "quận 6" => ["quận 6", "q. 6", "q.6", "q6"],
             "quận 7" => ["quận 7", "q. 7", "q.7", "q7"],
             "quận 8" => ["quận 8", "q. 8", "q.8", "q8"],

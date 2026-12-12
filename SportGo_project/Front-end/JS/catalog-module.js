@@ -126,7 +126,10 @@ async function catalog() {
     async function load(pageNumber) {
         count.textContent = 'Đang tải sân…';
         empty.hidden = true;
-        const params = new URLSearchParams({ page: pageNumber, pageSize: 9 });
+        const selectedRatings = [...document.querySelectorAll('input[name="rating"]:checked')]
+            .map(input => input.value);
+        const pageSize = selectedRatings.length ? 100 : 9;
+        const params = new URLSearchParams({ page: selectedRatings.length ? 1 : pageNumber, pageSize });
         const values = {
             search: searchInput?.value.trim(),
             city: city?.value,
@@ -146,9 +149,6 @@ async function catalog() {
             if (match) params.append('amenityIds', match.id);
             else unresolvedAmenities.push(input.value);
         }
-        const selectedRatings = [...document.querySelectorAll('input[name="rating"]:checked')]
-            .map(input => input.value);
-        for (const rating of selectedRatings) params.append('ratingBands', rating);
         if (unresolvedAmenities.length) {
             count.textContent = 'Chưa lọc được tiện ích: API chưa trả về danh mục tiện ích.';
             empty.hidden = false;
@@ -157,7 +157,33 @@ async function catalog() {
             return;
         }
         try {
-            const result = await api.request('catalog/venues?' + params);
+            let result = await api.request('catalog/venues?' + params);
+            if (selectedRatings.length) {
+                const venues = [...result.items];
+                for (let page = 2; venues.length < result.total; page++) {
+                    const nextParams = new URLSearchParams(params);
+                    nextParams.set('page', page);
+                    const next = await api.request('catalog/venues?' + nextParams);
+                    if (!next.items.length) break;
+                    venues.push(...next.items);
+                }
+
+                const filtered = venues.filter(venue => {
+                    const apiReviewCount = Number(venue.reviewCount || 0);
+                    const localVenue = legacyVenueFor(venue);
+                    const rating = apiReviewCount > 0
+                        ? Number(venue.averageRating) : Number(localVenue?.rating);
+                    if (!Number.isFinite(rating) || (apiReviewCount <= 0 && !localVenue)) return false;
+                    return selectedRatings.some(band =>
+                        band === '5' ? rating >= 5 : band === '4' ? rating >= 4 && rating < 5 : rating < 4);
+                });
+                result = {
+                    items: filtered.slice((pageNumber - 1) * 9, pageNumber * 9),
+                    total: filtered.length,
+                    page: pageNumber,
+                    pageSize: 9,
+                };
+            }
             grid.replaceChildren(...result.items.map(venue => venueCard(venue, dateInput?.value)));
             count.textContent = `Hiển thị ${result.total} sân thể thao`;
             empty.hidden = result.items.length > 0;
