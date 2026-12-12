@@ -74,10 +74,19 @@ public sealed class AuthController(
         ProfileUpdate request,
         CancellationToken cancellationToken)
     {
+        if (!string.IsNullOrWhiteSpace(request.AvatarUrl) &&
+            (!Uri.TryCreate(request.AvatarUrl, UriKind.Absolute, out var avatarUri) ||
+             avatarUri.Scheme != Uri.UriSchemeHttps))
+        {
+            return Problem(statusCode: StatusCodes.Status400BadRequest,
+                title: "Liên kết ảnh đại diện phải là URL HTTPS hợp lệ.");
+        }
+
         var profile = await profiles.UpdateAsync(
             CurrentProfile().Id,
             request.FullName.Trim(),
             request.Phone?.Trim(),
+            request.AvatarUrl?.Trim(),
             cancellationToken);
 
         return profile is null ? Forbid() : Ok(profile);
@@ -181,7 +190,12 @@ public sealed class AuthController(
         {
             return Problem(
                 statusCode: status,
-                title: "Supabase Auth rejected the request.");
+                title: status switch
+                {
+                    504 => "Dịch vụ đăng nhập phản hồi chậm. Vui lòng thử lại.",
+                    502 => "Chưa thể kết nối dịch vụ đăng nhập. Vui lòng thử lại.",
+                    _ => "Supabase Auth rejected the request."
+                });
         }
 
         return session is null
@@ -210,7 +224,8 @@ public sealed class AuthController(
 
     public sealed record ProfileUpdate(
         [Required, StringLength(120)] string FullName,
-        [Phone, StringLength(30)] string? Phone);
+        [Phone, StringLength(30)] string? Phone,
+        [Url, StringLength(500)] string? AvatarUrl);
 
     public sealed record PasswordUpdate(
         [Required, StringLength(256)] string CurrentPassword,
