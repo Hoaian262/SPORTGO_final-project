@@ -2282,6 +2282,82 @@ a {
     background: #145344;
 }
 
+/* Live venue cards on the home page */
+.home-court-content {
+    gap: 10px;
+    padding: 18px 20px 20px;
+}
+
+.home-court-content .court-card-title {
+    width: 100%;
+    min-height: 2.6em;
+    margin: 0;
+    color: var(--color-dark);
+    font-size: 18px;
+    font-weight: 700;
+    line-height: 1.35;
+}
+
+.home-court-content .court-card-address {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    min-height: 2.8em;
+    margin: 0;
+    color: #66756c;
+    font-size: 14px;
+    line-height: 1.5;
+}
+
+.home-court-content .court-card-address i {
+    flex: 0 0 auto;
+    margin: 4px 0 0;
+    color: #0b6048;
+}
+
+.home-court-content .court-card-rating {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    min-height: 1.5em;
+    margin: 0;
+    color: #66756c;
+    font-size: 14px;
+}
+
+.home-court-content .court-card-rating i {
+    flex: 0 0 auto;
+    margin: 0;
+    color: #f2b52b;
+}
+
+.home-court-content .court-card-bottom {
+    width: 100%;
+    align-items: center;
+    gap: 12px;
+    padding-top: 10px;
+}
+
+.home-court-content .court-card-price {
+    min-width: 0;
+    color: #287344;
+    font-size: 16px;
+    line-height: 1.35;
+    white-space: normal;
+}
+
+.home-court-content .home-court-button {
+    flex: 0 0 auto;
+    width: auto;
+    min-width: 118px;
+    min-height: 44px;
+    box-sizing: border-box;
+    padding: 0 16px;
+    border-radius: 999px;
+    font-size: 14px;
+    white-space: nowrap;
+}
+
 .home-view-all {
     margin-top: 25px;
     text-align: center;
