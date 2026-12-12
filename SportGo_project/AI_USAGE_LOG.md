@@ -1,5 +1,41 @@
 # Nhật ký sử dụng AI
 
+## 12/12/2026 — Tinh gọn xuất báo cáo và bổ sung Cài đặt tài khoản Admin
+
+- **Công cụ** Codex.
+- **Yêu cầu** Chỉ giữ một nút xuất báo cáo mở lựa chọn định dạng; xây dựng màn cài đặt tài khoản theo mẫu quản trị thực tế.
+- **Thay đổi** Đưa CSV/Excel/PDF vào menu Xuất dữ liệu ở đầu báo cáo. Thêm màn Admin gồm hồ sơ (tên/điện thoại/URL avatar HTTPS), email và vai trò chỉ đọc, đổi mật khẩu có xác nhận, trạng thái phiên hiện tại và đăng xuất; API lưu URL avatar vào `profiles.avatar_url`. Ghi chú rõ phiên khác và tùy chỉnh thông báo/giao diện chưa được API hỗ trợ.
+- **Xác minh** `node --check` cho các module báo cáo, cài đặt Admin, Staff và portal layout thành công; API build thành công (cảnh báo NU1903 dependency đã tồn tại); chưa kiểm thử trình duyệt.
+
+## 12/12/2026 — Xây dựng Báo cáo & đối soát Admin
+
+- **Công cụ** Codex.
+- **Yêu cầu** Báo cáo theo khoảng thời gian/cơ sở/môn/trạng thái/voucher, đối soát tài chính, bảng hiệu suất và xuất CSV/Excel/PDF.
+- **Thay đổi** Thêm endpoint `admin/reports`, truy vấn tổng giá trị đơn/giảm giá/hoàn tiền/thực nhận/tỷ lệ hủy-hết hạn, top cơ sở theo doanh thu/lấp đầy, giờ đặt cao điểm và hiệu quả voucher. Tách giao diện báo cáo Admin với kỳ tùy chọn/tháng/quý và xuất CSV, Excel-compatible XLS, PDF qua hộp thoại in.
+- **Xác minh** `node --check` cho module báo cáo và module Admin thành công; `dotnet build` thành công (còn cảnh báo NU1903 đã có trên dependency Microsoft.Bcl.Cryptography 10.0.2); chưa truy vấn trực tiếp dữ liệu database.
+
+## 12/12/2026 — Điều chỉnh Tổng quan Admin thành dashboard vận hành
+
+- **Công cụ** Codex.
+- **Yêu cầu** Thêm KPI doanh thu/đơn/sân/người dùng/hàng đợi, xu hướng ngắn hạn, cơ cấu thể thao và danh sách việc cần xử lý.
+- **Thay đổi** Bổ sung API `admin/overview` lấy số liệu thật từ bookings/payments/profiles/courts/refunds/venues/reviews; dashboard có KPI theo ngày/tháng, biểu đồ 7/14/30 ngày chuyển giữa doanh thu và đơn, tỷ lệ đơn theo môn, cùng danh sách đơn mới, hoàn tiền, sân chờ duyệt và đánh giá chưa hiển thị; nút mở các màn xử lý tương ứng.
+- **Xác minh** Kiểm tra cú pháp JavaScript, build API và diff.
+
+## 12/12/2026 — Hoàn thiện luồng Host đăng ký và Admin duyệt địa điểm
+
+- **Công cụ** Codex.
+- **Yêu cầu** Host gửi địa điểm mới để Admin xem đầy đủ hồ sơ, duyệt công khai hoặc gửi lý do yêu cầu bổ sung; Host chỉnh sửa và gửi lại.
+- **Thay đổi** Bổ sung API hồ sơ duyệt gồm thông tin địa điểm/chủ sân/ảnh/tiện ích/dịch vụ/tất cả sân con; thông báo yêu cầu duyệt mới trên Tổng quan Admin và mở bộ lọc trạng thái chờ duyệt; yêu cầu Admin mở hồ sơ trước khi quyết định; chỉ duyệt khi có ít nhất một sân và môn thể thao đang hoạt động; sửa thứ tự ánh xạ Dapper của danh sách và dùng DTO đúng số trường cho API tạo/gửi duyệt/cập nhật để tránh lỗi 500; nút gửi yêu cầu bổ sung lưu lý do; Host nhận lý do trong thông báo/hồ sơ, chỉnh sửa tên/địa chỉ/mô tả/ảnh và gửi xét duyệt lại; địa điểm được duyệt tiếp tục hiển thị qua quy tắc danh mục công khai hiện có.
+- **Xác minh** Kiểm tra cú pháp JavaScript, biên dịch API và rà soát diff.
+
+## 11/12/2026 — Luồng hoàn tiền đơn đặt sân Admin
+
+- **Công cụ** Codex.
+- **Yêu cầu** Xây dựng luồng để Admin rà soát đơn đã hủy nhưng đã thanh toán, gửi hoàn tiền và chỉ chuyển trạng thái sang đã hoàn tiền khi gateway xác nhận.
+- **Thay đổi** Bổ sung lời gọi VNPay Refund Sandbox có xác minh chữ ký response; API Admin chỉ cho xử lý đơn cancelled/payment success/provider VNPay, hoàn toàn bộ theo refund record; khi gateway báo đang xử lý giữ nguyên trạng thái, khi xác nhận thành công cập nhật refund/payment/booking; thêm thao tác xác nhận trong chi tiết đơn và cập nhật hợp đồng API.
+- **Giới hạn** Chưa triển khai truy vấn tình trạng yêu cầu refund đang xử lý; cần cấu hình `VNP_API_URL` trỏ merchant transaction API VNPay Sandbox.
+- **Xác minh** Biên dịch API và rà soát diff.
+
 ## 10/12/2026 — Duy trì phiên Admin trên header trang chủ
 
 - **Công cụ** Codex.
@@ -89,3 +125,25 @@
 - **Thay đổi** Loại bin/obj khỏi Docker context để kết quả build trên runner không ghi đè tệp restore trong image. Đóng gói CSS/JS đặt cạnh trang Host/Admin. Kiểm tra tài nguyên CSS và JavaScript đệ quy để bao phủ thư mục con.
 - **Xác minh** Tái hiện lỗi thiếu admin/admin.css trước khi sửa. Sau sửa, build frontend và kiểm tra 12 trang, liên kết tài nguyên, cú pháp JavaScript, quét thông tin bí mật và git diff --check đều đạt trên máy. Cần GitHub Actions xác minh Docker do máy chưa có Docker.
 - **Giới hạn** Nhật ký Vercel yêu cầu đăng nhập và quyền dự án; chưa xác nhận nguyên nhân lỗi riêng của Vercel. Không thay đổi quyền truy cập hoặc cấu hình Production.
+
+## 11/12/2026 — Chạy local và kiểm thử Host với Supabase của nhóm
+
+- **Công cụ** Codex.
+- **Yêu cầu** Cấu hình môi trường local, đăng nhập tài khoản thật và kiểm thử chức năng Host.
+- **Thay đổi** Tạo cấu hình riêng được Git bỏ qua; bổ sung constructor cho ManagedVenue để Dapper đọc được danh sách và kết quả tạo/sửa địa điểm. Tăng thời gian chờ xác thực lên 30 giây, xử lý lỗi mạng và timeout bằng HTTP 502/504.
+- **Xác minh** Backend build thành công; health database kết nối 23 bảng. 27/27 ca kiểm thử HTTP/API thật đạt, gồm đăng nhập, đọc dữ liệu Host, tạo/sửa và dọn địa điểm/dịch vụ QA, chặn Customer và ngăn Host sửa địa điểm Host khác. Không ghi token hoặc mật khẩu vào kết quả kiểm thử.
+- **Giới hạn** Chưa xác minh toàn bộ thao tác giao diện do điều khiển Chrome bị ngắt khi phát hiện thao tác người dùng. Bản sửa mới chỉ ở local, cần review phần Auth và repository dùng chung trước khi tích hợp.
+
+## 12/12/2026 — Tích hợp bản sửa Host với main mới nhất
+
+- **Yêu cầu** Đưa bản sửa local vào fix/host-login, kiểm thử và gộp main theo yêu cầu trực tiếp của thành viên.
+- **Thay đổi** Giữ các cập nhật Host/Admin mới của nhóm. Lỗi ánh xạ địa điểm đã được main sửa bằng thứ tự cột và VenueMutationResult, nên giữ nguyên cách sửa đó thay vì bổ sung constructor local. Bổ sung thời gian chờ xác thực 30 giây và thông báo HTTP 502/504 khi dịch vụ xác thực chậm/lỗi mạng.
+- **Xác minh** Build backend và frontend đạt; kiểm tra 12 trang, liên kết tài nguyên, cú pháp JavaScript và quét bí mật đạt. Chạy lại 27/27 ca API thật thành công, gồm CRUD dữ liệu QA và phân quyền Host/Customer; dữ liệu thử đã dọn. Ba ca mô phỏng timeout, lỗi mạng và hủy yêu cầu đều đạt. File .env không được theo dõi trong Git.
+- **Giới hạn** Cảnh báo dependency NU1903 hiện có chưa nằm trong bản sửa này. Website Production cần được kiểm tra sau khi quy trình triển khai từ main hoàn tất.
+
+## 11/12/2026 — Cải tiến tác vụ đơn đặt sân Admin
+
+- **Công cụ** Codex.
+- **Yêu cầu** Hiển thị voucher/trạng thái giao dịch trong danh sách và chi tiết đơn; đưa tra cứu hủy/hoàn tiền về đơn đặt sân, bỏ mục Hoàn tiền bên trái.
+- **Thay đổi** Bổ sung mã voucher và trạng thái thanh toán vào danh sách; chi tiết gồm thời điểm/lý do hủy, voucher, thanh toán và yêu cầu hoàn tiền; thông báo mở đúng đơn; gỡ mục Hoàn tiền khỏi menu. Giao diện nêu rõ API hiện chưa hỗ trợ thực hiện hoàn tiền/đối soát.
+- **Xác minh** Kiểm tra cú pháp JavaScript, biên dịch API và `git diff --check`.
