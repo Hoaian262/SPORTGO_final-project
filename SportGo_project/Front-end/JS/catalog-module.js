@@ -19,11 +19,19 @@ function venueCard(venue, date, featured = false) {
     if (featured) details.className = 'home-court-button';
     const bottom = node('div', null, { class: 'court-card-bottom' });
     bottom.append(node('p', currency.format(venue.minimumPrice) + '/giờ', { class: 'court-card-price' }), details);
-    content.append(node('h3', venue.name, { class: 'court-card-title' }),
-        node('p', venue.address, { class: 'court-card-address' }));
+    content.append(node('h3', venue.name, { class: 'court-card-title' }));
+    const address = node('p', null, { class: 'court-card-address' });
+    address.append(node('i', null, { class: 'fa-solid fa-location-dot', 'aria-hidden': 'true' }),
+        document.createTextNode(' ' + venue.address));
+    content.append(address);
     const rating = node('p', null, { class: 'court-card-rating' });
+    const averageRating = Number(venue.averageRating);
+    const reviewCount = Number(venue.reviewCount || 0);
+    const ratingText = Number.isFinite(averageRating) && reviewCount > 0
+        ? `${new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 1 }).format(averageRating)} (${reviewCount} đánh giá)`
+        : 'Chưa có đánh giá';
     rating.append(node('i', null, { class: 'fa-solid fa-star', 'aria-hidden': 'true' }),
-        document.createTextNode(' Đánh giá sẽ cập nhật từ dữ liệu sân'));
+        document.createTextNode(' ' + ratingText));
     content.append(rating, bottom);
     card.append(image, content);
     return card;
@@ -36,6 +44,7 @@ async function catalog() {
     const searchForm = document.querySelector('.home-search-form');
     const searchInput = document.querySelector('#home-search');
     const dateInput = document.querySelector('#booking-date');
+    const city = document.querySelector('#filter-city');
     const district = document.querySelector('#filter-district');
     const minPrice = document.querySelector('[name="min-price"]');
     const maxPrice = document.querySelector('[name="max-price"]');
@@ -45,6 +54,7 @@ async function catalog() {
     if (!grid || !count) return;
 
     let sports = [];
+    let amenities = [];
     try {
         sports = await api.request('catalog/sports');
     } catch (error) {
@@ -52,6 +62,18 @@ async function catalog() {
             ? 'Không kết nối được máy chủ. Danh mục môn thể thao chưa tải được.'
             : error.message;
     }
+    try { amenities = await api.request('catalog/amenities'); }
+    catch { amenities = []; }
+
+    const normalize = value => String(value || '').normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D')
+        .toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+    const amenityAliases = {
+        wifi: ['wifi', 'wi fi'],
+        parking: ['bai giu xe', 'bai do xe', 'parking'],
+        'changing-room': ['phong thay do', 'changing room'],
+        toilet: ['nha ve sinh', 'toilet'],
+    };
     const activeCategory = query.get('sport') || query.get('category') || 'all';
     const allLink = categories.find(item => item.dataset.category === 'all');
     for (const sport of sports) {
@@ -90,6 +112,7 @@ async function catalog() {
         const params = new URLSearchParams({ page: pageNumber, pageSize: 9 });
         const values = {
             search: searchInput?.value.trim(),
+            city: city?.value,
             district: district?.value,
             minPrice: minPrice?.value,
             maxPrice: maxPrice?.value,
@@ -97,6 +120,25 @@ async function catalog() {
             sort: sort?.value === 'price-low' ? 'price-asc' : sort?.value === 'price-high' ? 'price-desc' : (sort?.value || 'name')
         };
         for (const [key, value] of Object.entries(values)) if (value) params.set(key, value);
+        const selectedAmenities = [...document.querySelectorAll('input[name="amenities"]:checked')];
+        const unresolvedAmenities = [];
+        for (const input of selectedAmenities) {
+            const aliases = amenityAliases[input.value] || [normalize(input.value)];
+            const match = amenities.find(item => aliases.includes(normalize(item.name)) ||
+                aliases.some(alias => normalize(item.name).includes(alias)));
+            if (match) params.append('amenityIds', match.id);
+            else unresolvedAmenities.push(input.value);
+        }
+        const selectedRatings = [...document.querySelectorAll('input[name="rating"]:checked')]
+            .map(input => input.value);
+        for (const rating of selectedRatings) params.append('ratingBands', rating);
+        if (unresolvedAmenities.length) {
+            count.textContent = 'Không tìm thấy tiện ích đã chọn trong danh mục máy chủ.';
+            grid.replaceChildren();
+            empty.hidden = true;
+            pagination?.replaceChildren();
+            return;
+        }
         try {
             const result = await api.request('catalog/venues?' + params);
             grid.replaceChildren(...result.items.map(venue => venueCard(venue, dateInput?.value)));
