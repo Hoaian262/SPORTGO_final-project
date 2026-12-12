@@ -17,23 +17,29 @@
         try { return JSON.parse(sessionStorage.getItem("sportgoApiPendingBooking")); }
         catch { return null; }
     })();
-    if (apiPending && Array.isArray(apiPending.slots) && apiPending.slots.length) {
-        infoBox.innerHTML = `<p><strong>${escapeHtml(apiPending.venueName)}</strong></p><p>Ngày đặt: ${escapeHtml(apiPending.date)}</p>`;
-        body.innerHTML = apiPending.slots.map(slot => `<tr><td>${escapeHtml(slot.name)}</td><td>${escapeHtml(slot.time)} – ${escapeHtml(String(Number(slot.time.slice(0,2)) + 1).padStart(2,'0') + ':00')}</td><td>${Number(slot.price).toLocaleString('vi-VN')}đ</td></tr>`).join("");
-        totalEl.textContent = apiPending.slots.reduce((sum, slot) => sum + Number(slot.price), 0).toLocaleString('vi-VN') + 'đ';
-        const countdown = document.getElementById('hold-countdown');
-        if (countdown) countdown.textContent = 'Chờ đăng nhập';
-        form.hidden = true;
-        message.textContent = 'Lịch đã chọn. Đăng nhập để gửi yêu cầu đặt sân và tiếp tục thanh toán.';
-        message.classList.remove('checkout-message--error');
-        const actions = document.createElement('div');
-        actions.className = 'checkout-actions';
-        const login = document.createElement('a');
-        login.className = 'checkout-submit';
-        login.href = 'profile.html?view=login&return=' + encodeURIComponent(location.pathname.split('/').pop() + location.search);
-        login.textContent = 'Đăng nhập để tiếp tục';
-        actions.append(login);
-        form.after(actions);
+    const checkoutQuery = new URLSearchParams(location.search);
+    const apiVenueId = checkoutQuery.get('venue') || apiPending?.venueId;
+    const apiSlotIds = checkoutQuery.getAll('slot').length
+        ? checkoutQuery.getAll('slot')
+        : (checkoutQuery.get('slots') || '').split(',').filter(Boolean).length
+            ? (checkoutQuery.get('slots') || '').split(',').filter(Boolean)
+            : (Array.isArray(apiPending?.slots) ? apiPending.slots.map(slot => slot.id).filter(Boolean) : []);
+
+    if (checkoutQuery.has('booking') || (apiVenueId && apiSlotIds.length)) {
+        const canonical = new URLSearchParams();
+        if (apiVenueId) canonical.set('venue', apiVenueId);
+        const date = checkoutQuery.get('date') || apiPending?.date;
+        if (date) canonical.set('date', date);
+        apiSlotIds.forEach(id => canonical.append('slot', id));
+        if (checkoutQuery.get('booking')) canonical.set('booking', checkoutQuery.get('booking'));
+        if (checkoutQuery.toString() !== canonical.toString()) {
+            location.replace('checkout.html?' + canonical.toString());
+            return;
+        }
+        import('./checkout-module.js').catch(() => {
+            message.textContent = 'Không tải được thông tin đặt sân. Vui lòng tải lại trang.';
+            message.classList.add('checkout-message--error');
+        });
         return;
     }
 

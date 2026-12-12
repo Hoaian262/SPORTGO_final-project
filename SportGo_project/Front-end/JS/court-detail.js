@@ -77,7 +77,9 @@ async function loadApiVenue() {
         event.preventDefault();
         if (!selected.size) { bookingMessage.textContent = 'Vui lòng chọn ít nhất một khung giờ còn trống.'; bookingMessage.classList.add('booking-message--error'); return; }
         sessionStorage.setItem('sportgoApiPendingBooking', JSON.stringify({ venueId: venue.id, venueName: venue.name, date: dateInput.value, slots: [...selected.values()] }));
-        location.href = `checkout.html?venue=${encodeURIComponent(venue.id)}&date=${encodeURIComponent(dateInput.value)}&slots=${encodeURIComponent([...selected.keys()].join(','))}`;
+        const checkoutQuery = new URLSearchParams({ venue: venue.id, date: dateInput.value });
+        for (const slotId of selected.keys()) checkoutQuery.append('slot', slotId);
+        location.href = `checkout.html?${checkoutQuery.toString()}`;
     });
     if (page) page.dataset.venueLoaded = 'true';
 }

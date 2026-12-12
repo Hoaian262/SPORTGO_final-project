@@ -49,8 +49,16 @@ for (const directory of ['', 'host', 'admin']) {
         if (!entry.isFile() || !entry.name.endsWith('.html')) continue;
         const html = readFileSync(join(source, entry.name), 'utf8');
         const meta = `<meta name="sportgo-api-url" content="${apiUrl.origin}">`;
-        const page = html.replace('</head>', `    ${meta}\n</head>`);
+        let page = html.replace('</head>', `    ${meta}\n</head>`);
         if (page === html) throw new Error(`Missing closing head in ${join(directory, entry.name)}`);
+
+        if (!directory && /class=["'][^"']*\bheader-actions\b/.test(page)) {
+            const accountScripts = [];
+            if (!page.includes('src="JS/api.js"')) accountScripts.push('<script src="JS/api.js"></script>');
+            if (!page.includes('src="JS/home-header.js"')) accountScripts.push('<script src="JS/home-header.js"></script>');
+            if (accountScripts.length) page = page.replace('</body>', `    ${accountScripts.join('\n    ')}\n</body>`);
+        }
+
         writeFileSync(join(destination, entry.name), page);
     }
 }

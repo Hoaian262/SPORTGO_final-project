@@ -3,6 +3,7 @@ import {
     api, query, venueLink, secured, write, node, field,
     action, message, link, section, wire, requireSession, run
 } from './live-pages.js';
+import { createAccountShell, accountHeader, accountMessage } from './account-ui.js';
 
 async function profile() {
     const modes = {
@@ -143,67 +144,72 @@ async function profile() {
     const user = await api.request('auth/me', secured);
 
     if (view === 'wishlist' && user.role === 'customer') {
-        panel.append(link('Về tài khoản', 'profile.html'));
-        await renderWishlist(panel, status);
+        const shell = createAccountShell(user, 'info');
+        shell.content.append(accountHeader('Địa điểm yêu thích'), status);
+        await renderWishlist(shell.content, status);
         return;
     }
 
-    const form = node('form', null, {
-        class: 'sg-live-form'
+    const shell = createAccountShell(user, 'info');
+    const content = shell.content;
+    const edit = node('button', 'Chỉnh sửa', {
+        type: 'button',
+        class: 'edit-profile-btn',
+        'aria-expanded': 'false'
     });
+    edit.prepend(node('i', null, 'fa-solid fa-pen'));
+    content.append(accountHeader('Thông tin cá nhân', edit));
 
-    field(form, 'Họ và tên', 'fullName', {
-        required: '',
-        maxlength: 120
-    }).value = user.fullName || '';
+    const info = node('div', null, { class: 'profile-info-list account-info-list' });
+    const paintInfo = () => {
+        const roles = { customer: 'Khách hàng', host: 'Chủ sân', admin: 'Quản trị viên' };
+        const rows = [
+            ['Họ và tên', user.fullName || 'Chưa cập nhật'],
+            ['Email', shell.email],
+            ['Số điện thoại', user.phone || 'Chưa cập nhật'],
+            ['Vai trò tài khoản', roles[user.role] || 'Khách hàng']
+        ];
+        info.replaceChildren(...rows.map(([label, value]) => {
+            const row = node('div', null, { class: 'profile-info-row' });
+            row.append(node('span', label, { class: 'info-label' }), node('span', value, { class: 'info-value' }));
+            return row;
+        }));
+        const name = shell.identity.querySelector('h2');
+        if (name) name.textContent = user.fullName || 'Người dùng';
+    };
+    paintInfo();
+    content.append(info);
 
-    field(form, 'Điện thoại', 'phone', {
-        type: 'tel',
-        maxlength: 30
-    }).value = user.phone || '';
-
+    const form = node('form', null, { class: 'sg-live-form account-edit-form', hidden: '' });
+    field(form, 'Họ và tên', 'fullName', { required: '', maxlength: 120, autocomplete: 'name' }).value = user.fullName || '';
+    field(form, 'Số điện thoại', 'phone', { type: 'tel', maxlength: 30, autocomplete: 'tel' }).value = user.phone || '';
     form.append(action('Lưu thông tin'));
+    const saveStatus = accountMessage();
+    content.append(form, saveStatus);
 
-    panel.append(
-        form,
-        link('Đổi mật khẩu', 'change-password.html'),
-        link('Lịch sử đặt sân', 'booking-history.html')
-    );
-
-    if (user.role === 'host') {
-        panel.append(link('Quản lý chủ sân', 'host/'));
-    }
-
-    if (user.role === 'admin') {
-        panel.append(link('Quản trị SportGo', 'admin/'));
-    }
-
-    wire(form, status, async values => {
-        await write('auth/profile', 'PUT', {
-            fullName: values.get('fullName'),
-            phone: values.get('phone') || null
-        });
-
-        status.textContent = 'Đã cập nhật thông tin.';
+    edit.addEventListener('click', () => {
+        form.hidden = !form.hidden;
+        edit.setAttribute('aria-expanded', String(!form.hidden));
+        edit.lastChild.textContent = form.hidden ? 'Chỉnh sửa' : 'Đóng chỉnh sửa';
+        if (!form.hidden) form.elements.fullName.focus();
     });
-
-    const logout = node('form');
-    logout.append(action('Đăng xuất'));
-    panel.append(logout);
-
-    wire(logout, status, async () => {
-        await write('auth/logout', 'POST');
-        api.save(null);
-        location.replace('profile.html');
+    wire(form, saveStatus, async values => {
+        const fullName = values.get('fullName').trim();
+        const phone = values.get('phone').trim();
+        await write('auth/profile', 'PUT', { fullName, phone: phone || null });
+        user.fullName = fullName;
+        user.phone = phone;
+        paintInfo();
+        form.hidden = true;
+        edit.setAttribute('aria-expanded', 'false');
+        edit.lastChild.textContent = 'Chỉnh sửa';
+        saveStatus.textContent = 'Đã cập nhật thông tin tài khoản.';
     });
 
     if (user.role === 'customer') {
-        panel.append(node('h2', 'Địa điểm yêu thích'));
-        panel.append(
-            link('Mở danh sách yêu thích', 'profile.html?view=wishlist')
-        );
-
-        await renderWishlist(panel, status);
+        const favorites = node('p', null, { class: 'account-favorites-link' });
+        favorites.append(link('Địa điểm yêu thích', 'profile.html?view=wishlist'));
+        content.append(favorites);
     }
 }
 
@@ -244,11 +250,14 @@ async function renderWishlist(panel, status) {
 // ĐỔI MẬT KHẨU
 async function password() {
     const panel = section('Đổi mật khẩu');
-
     if (!requireSession(panel)) return;
+    const user = await api.request('auth/me', secured);
+    const shell = createAccountShell(user, 'password');
+    const content = shell.content;
+    content.append(accountHeader('Đổi mật khẩu'));
 
     const form = node('form', null, {
-        class: 'sg-live-form'
+        class: 'sg-live-form account-password-form'
     });
 
     field(form, 'Mật khẩu hiện tại', 'currentPassword', {
@@ -274,10 +283,23 @@ async function password() {
         autocomplete: 'new-password'
     });
 
-    form.append(action('Cập nhật mật khẩu'));
+    const formActions = node('div', null, { class: 'account-form-actions' });
+    const cancel = node('button', 'Hủy', { type: 'reset', class: 'edit-profile-btn' });
+    const submit = action('Cập nhật mật khẩu');
+    formActions.append(cancel, submit);
+    form.append(formActions);
 
     const status = message('');
-    panel.append(form, status);
+    const guidance = node('div', null, { class: 'password-description' });
+    guidance.append(node('i', null, 'fa-solid fa-shield-halved'), node('p', 'Để bảo vệ tài khoản SportGo, vui lòng xác nhận mật khẩu hiện tại và chọn mật khẩu mới.'));
+    const tips = node('aside', null, { class: 'account-password-tips' });
+    tips.append(node('strong', 'Lưu ý khi tạo mật khẩu'));
+    const tipList = node('ul');
+    for (const tip of ['Mật khẩu nên có ít nhất 8 ký tự.', 'Nên kết hợp chữ cái và chữ số.', 'Không dùng mật khẩu dễ đoán hoặc đã dùng ở nơi khác.']) {
+        tipList.append(node('li', tip));
+    }
+    tips.append(tipList);
+    content.append(guidance, form, tips, status);
 
     wire(form, status, async values => {
         const currentPassword = values.get('currentPassword');

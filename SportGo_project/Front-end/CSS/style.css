@@ -4706,6 +4706,36 @@ a.information-value:hover {
     white-space: nowrap;
 }
 
+.home-account-trigger--icon-only {
+    width: 42px;
+    height: 42px;
+    justify-content: center;
+    padding: 0;
+    border-radius: 50%;
+}
+
+.home-account-trigger--icon-only::after {
+    display: none;
+}
+
+.home-account-identity-name,
+.home-account-identity-email {
+    display: block;
+    padding-inline: 15px;
+}
+
+.home-account-identity-name {
+    padding-top: 13px;
+    color: var(--color-white);
+}
+
+.home-account-identity-email {
+    padding-bottom: 12px;
+    color: rgba(255, 255, 255, .72);
+    font-size: .78rem;
+    overflow-wrap: anywhere;
+}
+
 .home-account-dropdown {
     position: absolute;
     top: calc(100% + 10px);

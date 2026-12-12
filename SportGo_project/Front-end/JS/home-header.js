@@ -16,12 +16,16 @@
             if (!user) return;
 
             const details = element('details', null, 'home-account-menu');
-            const summary = element('summary', null, 'home-account-trigger');
+            const summary = element('summary', null, 'home-account-trigger home-account-trigger--icon-only');
             const icon = element('i', null, 'fa-solid fa-user');
             icon.setAttribute('aria-hidden', 'true');
-            summary.append(icon, element('span', user.fullName || 'Tài khoản'));
+            summary.setAttribute('aria-label', `Tài khoản${user.fullName ? ': ' + user.fullName : ''}`);
+            summary.title = user.fullName || 'Tài khoản';
+            summary.append(icon);
 
             const menu = element('div', null, 'home-account-dropdown');
+            menu.append(element('strong', user.fullName || 'Người dùng', 'home-account-identity-name'));
+            menu.append(element('span', api.session()?.user?.email || 'Email tài khoản', 'home-account-identity-email'));
             const profileLink = element('a', 'Thông tin tài khoản', '');
             profileLink.href = 'profile.html';
             menu.append(profileLink);

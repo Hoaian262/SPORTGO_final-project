@@ -16,14 +16,15 @@ async function checkout() {
         panel.append(node('p', 'Đã chọn ' + slotIds.length + ' khung giờ. Giá và tình trạng giữ chỗ được xác nhận khi gửi đơn.', { class: 'sg-state' }));
         const form = node('form', null, { class: 'sg-live-form sg-card' });
         field(form, 'Họ và tên', 'contactName', { required: '', maxlength: 120 }).value = profile.fullName || '';
-        field(form, 'Điện thoại', 'contactPhone', { required: '', type: 'tel', maxlength: 30 }).value = profile.phone || '';
-        field(form, 'Email', 'contactEmail', { type: 'email', maxlength: 254 });
+        field(form, 'Điện thoại', 'contactPhone', { required: '', type: 'tel', maxlength: 30, autocomplete: 'tel' }).value = profile.phone || '';
+        field(form, 'Email', 'contactEmail', { required: '', type: 'email', maxlength: 254, autocomplete: 'email' }).value = api.session()?.user?.email || '';
         field(form, 'Ghi chú', 'note', { maxlength: 500 }, 'textarea');
         form.append(action('Đặt và giữ chỗ'));
         panel.append(form, status);
         wire(form, status, async values => {
             const body = Object.fromEntries([...values].filter(([, value]) => value.trim()));
             const result = await write('bookings', 'POST', { ...body, venueId, slotIds });
+            sessionStorage.removeItem('sportgoApiPendingBooking');
             location.replace('checkout.html?booking=' + encodeURIComponent(result.booking_id));
         });
         return;
