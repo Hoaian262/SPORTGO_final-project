@@ -793,3 +793,152 @@
     .sg-admin-sidebar { position: relative; height: auto; }
     .sg-settings-grid { grid-template-columns: 1fr; }
 }
+/* =====================================================
+   NÂNG CẤP TỔNG QUAN TƯƠNG TÁC & BỘ LỌC QUẢN LÝ SÂN
+===================================================== */
+
+.sg-host-kpi-card.is-clickable,
+.sg-revenue-column.is-clickable {
+    cursor: pointer;
+    transition: transform 0.18s, border-color 0.18s, box-shadow 0.18s;
+}
+
+.sg-host-kpi-card.is-clickable:hover {
+    transform: translateY(-3px);
+    border-color: var(--admin-primary);
+    box-shadow: 0 10px 24px rgba(3, 87, 51, 0.09);
+}
+
+.sg-kpi-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px dashed var(--admin-border);
+    color: var(--admin-primary);
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.sg-revenue-column.is-clickable:hover .sg-revenue-bar {
+    filter: brightness(1.1);
+}
+
+.sg-revenue-column.is-clickable:hover strong {
+    color: var(--admin-primary);
+    text-decoration: underline;
+}
+
+/* Tỷ trọng môn thể thao trên Tổng quan */
+.sg-sport-share-list {
+    display: grid;
+    gap: 12px;
+    margin-top: 12px;
+}
+
+.sg-sport-share-row {
+    display: grid;
+    gap: 5px;
+    cursor: pointer;
+    padding: 6px 8px;
+    border-radius: 8px;
+    transition: background 0.15s;
+}
+
+.sg-sport-share-row:hover {
+    background: #F3F8F5;
+}
+
+.sg-sport-share-label {
+    display: flex;
+    justify-content: space-between;
+    font-size: 13px;
+}
+
+.sg-sport-share-track {
+    height: 8px;
+    border-radius: 99px;
+    background: #E9F0EC;
+    overflow: hidden;
+}
+
+.sg-sport-share-bar {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: linear-gradient(90deg, #65B85B, #035733);
+}
+
+/* Bộ lọc thực tế cho Quản lý sân */
+.sg-venue-toolbar {
+    display: grid;
+    grid-template-columns: minmax(200px, 1.6fr) repeat(4, minmax(145px, 1fr)) auto;
+    align-items: end;
+    gap: 12px;
+    padding: 16px;
+    margin-bottom: 14px;
+    border: 1px solid var(--admin-border);
+    border-radius: 14px;
+    background: #FFFFFF;
+}
+
+.sg-venue-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 14px;
+}
+
+.sg-chip {
+    padding: 7px 13px;
+    border: 1px solid var(--admin-border);
+    border-radius: 999px;
+    background: #FFFFFF;
+    color: var(--admin-text);
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s;
+}
+
+.sg-chip:hover {
+    border-color: var(--admin-primary);
+    color: var(--admin-primary);
+}
+
+.sg-chip.active {
+    background: var(--admin-primary);
+    border-color: var(--admin-primary);
+    color: #FFFFFF;
+}
+
+.sg-rating-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px 9px;
+    border-radius: 8px;
+    background: #FFF8E6;
+    color: #B26E00;
+    font-size: 12px;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.sg-subcourts-drawer td {
+    background: #F7FAF8 !important;
+    padding: 16px 20px !important;
+}
+
+@media (max-width: 1150px) {
+    .sg-venue-toolbar {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 600px) {
+    .sg-venue-toolbar {
+        grid-template-columns: 1fr;
+    }
+}
