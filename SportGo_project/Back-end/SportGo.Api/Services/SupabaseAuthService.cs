@@ -21,7 +21,20 @@ public sealed class SupabaseAuthService(HttpClient client)
             request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
         }
 
-        using var response = await client.SendAsync(request, cancellationToken);
+        HttpResponseMessage response;
+        try
+        {
+            response = await client.SendAsync(request, cancellationToken);
+        }
+        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+        {
+            return (504, null);
+        }
+        catch (HttpRequestException)
+        {
+            return (502, null);
+        }
+        using var responseScope = response;
         if (!response.IsSuccessStatusCode)
         {
             var status = response.StatusCode switch

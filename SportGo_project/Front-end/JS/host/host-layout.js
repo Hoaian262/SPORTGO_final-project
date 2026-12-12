@@ -4,7 +4,7 @@ document.addEventListener("DOMContentLoaded", () => {
     window.hostReady = authorizeHost();
 
     async function authorizeHost() {
-        const returnTo = encodeURIComponent(location.pathname + location.search);
+        const returnTo = encodeURIComponent("host/" + location.pathname.split("/").pop() + location.search);
         if (!api?.session()) {
             location.replace(`../profile.html?return=${returnTo}`);
             return false;

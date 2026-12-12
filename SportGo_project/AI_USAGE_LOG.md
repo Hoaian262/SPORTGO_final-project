@@ -103,6 +103,44 @@
 - **Thay đổi** Rà soát luồng ghi/đọc: hồ sơ tài khoản vào `public.profiles`, tài khoản xác thực vào Supabase Auth, voucher vào `public.vouchers`; ghi nhận môi trường local chưa cấu hình `SUPABASE_SERVICE_ROLE_KEY` nên tạo tài khoản cần biến này.
 - **Xác minh** Rà soát endpoint và repository, biên dịch mã nguồn API thành công.
 
+## 11/12/2026 — Sửa đóng gói và đường dẫn đăng nhập Host
+
+- **Công cụ** Codex.
+- **Yêu cầu** Rà soát lỗi đăng nhập và truy cập giao diện Host.
+- **Thay đổi** Sao chép tài nguyên trong các thư mục con khi build frontend. Tạo đường dẫn quay về Host tương đối với thư mục frontend.
+- **Xác minh** Bản Production trả 404 cho JS/host/host-layout.js. API health trả 200, CORS preflight cho origin Production trả 204 với origin đúng. Build sửa chứa đủ bảy file JS Host. Chrome với API mô phỏng đi qua trang đăng nhập và trở về host/bookings.html?status=paid ở cả root và đường dẫn thư mục con. Kiểm tra cú pháp và git diff --check đạt.
+- **Giới hạn** Đã đăng nhập tài khoản Host thật thành công trên cloud browser. Chưa triển khai bản sửa đóng gói.
+
+### Kiểm thử tài khoản thật trên cloud browser
+
+- Đã đăng nhập thành công bằng tài khoản Host kiểm thử được nhóm cấp.
+- Trang hồ sơ hiển thị SportGo Host 01 và liên kết Quản lý chủ sân.
+- Đã chuyển đến /host/ sau đăng nhập. Dashboard hiện tại vẫn cần bản sửa đóng gói để tải các tệp logic Host.
+- Không ghi mật khẩu, khóa API hoặc token vào nhật ký.
+
+## 11/12/2026 — Khắc phục lỗi kiểm tra triển khai
+
+- **Công cụ** Codex.
+- **Yêu cầu** Kiểm tra lỗi triển khai trên PR sửa đăng nhập Host.
+- **Thay đổi** Loại bin/obj khỏi Docker context để kết quả build trên runner không ghi đè tệp restore trong image. Đóng gói CSS/JS đặt cạnh trang Host/Admin. Kiểm tra tài nguyên CSS và JavaScript đệ quy để bao phủ thư mục con.
+- **Xác minh** Tái hiện lỗi thiếu admin/admin.css trước khi sửa. Sau sửa, build frontend và kiểm tra 12 trang, liên kết tài nguyên, cú pháp JavaScript, quét thông tin bí mật và git diff --check đều đạt trên máy. Cần GitHub Actions xác minh Docker do máy chưa có Docker.
+- **Giới hạn** Nhật ký Vercel yêu cầu đăng nhập và quyền dự án; chưa xác nhận nguyên nhân lỗi riêng của Vercel. Không thay đổi quyền truy cập hoặc cấu hình Production.
+
+## 11/12/2026 — Chạy local và kiểm thử Host với Supabase của nhóm
+
+- **Công cụ** Codex.
+- **Yêu cầu** Cấu hình môi trường local, đăng nhập tài khoản thật và kiểm thử chức năng Host.
+- **Thay đổi** Tạo cấu hình riêng được Git bỏ qua; bổ sung constructor cho ManagedVenue để Dapper đọc được danh sách và kết quả tạo/sửa địa điểm. Tăng thời gian chờ xác thực lên 30 giây, xử lý lỗi mạng và timeout bằng HTTP 502/504.
+- **Xác minh** Backend build thành công; health database kết nối 23 bảng. 27/27 ca kiểm thử HTTP/API thật đạt, gồm đăng nhập, đọc dữ liệu Host, tạo/sửa và dọn địa điểm/dịch vụ QA, chặn Customer và ngăn Host sửa địa điểm Host khác. Không ghi token hoặc mật khẩu vào kết quả kiểm thử.
+- **Giới hạn** Chưa xác minh toàn bộ thao tác giao diện do điều khiển Chrome bị ngắt khi phát hiện thao tác người dùng. Bản sửa mới chỉ ở local, cần review phần Auth và repository dùng chung trước khi tích hợp.
+
+## 12/12/2026 — Tích hợp bản sửa Host với main mới nhất
+
+- **Yêu cầu** Đưa bản sửa local vào fix/host-login, kiểm thử và gộp main theo yêu cầu trực tiếp của thành viên.
+- **Thay đổi** Giữ các cập nhật Host/Admin mới của nhóm. Lỗi ánh xạ địa điểm đã được main sửa bằng thứ tự cột và VenueMutationResult, nên giữ nguyên cách sửa đó thay vì bổ sung constructor local. Bổ sung thời gian chờ xác thực 30 giây và thông báo HTTP 502/504 khi dịch vụ xác thực chậm/lỗi mạng.
+- **Xác minh** Build backend và frontend đạt; kiểm tra 12 trang, liên kết tài nguyên, cú pháp JavaScript và quét bí mật đạt. Chạy lại 27/27 ca API thật thành công, gồm CRUD dữ liệu QA và phân quyền Host/Customer; dữ liệu thử đã dọn. Ba ca mô phỏng timeout, lỗi mạng và hủy yêu cầu đều đạt. File .env không được theo dõi trong Git.
+- **Giới hạn** Cảnh báo dependency NU1903 hiện có chưa nằm trong bản sửa này. Website Production cần được kiểm tra sau khi quy trình triển khai từ main hoàn tất.
+
 ## 11/12/2026 — Cải tiến tác vụ đơn đặt sân Admin
 
 - **Công cụ** Codex.

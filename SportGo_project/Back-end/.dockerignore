@@ -18,3 +18,7 @@
 !SportGo.Api/Services/*.cs
 !certs/
 !certs/prod-ca-2021.crt
+
+# Keep restore/build artifacts from the host out of the Linux image.
+**/bin
+**/obj
