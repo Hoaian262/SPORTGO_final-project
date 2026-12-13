@@ -48,7 +48,9 @@ function section(title) {
 function wire(form, status, handler) {
     form.addEventListener('submit', async event => {
         event.preventDefault();
-        const buttons = [...form.querySelectorAll('button')];
+        if (form.getAttribute('aria-busy') === 'true') return;
+        form.setAttribute('aria-busy', 'true');
+        const buttons = [...form.querySelectorAll('button:enabled')];
         for (const button of buttons) button.disabled = true;
         status.textContent = 'Đang xử lý…';
         try {
@@ -56,6 +58,7 @@ function wire(form, status, handler) {
         } catch (error) {
             status.textContent = error.message;
         } finally {
+            form.removeAttribute('aria-busy');
             for (const button of buttons) button.disabled = false;
         }
     });

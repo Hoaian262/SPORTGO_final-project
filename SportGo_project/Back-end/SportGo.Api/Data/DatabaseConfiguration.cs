@@ -44,6 +44,12 @@ internal static class DatabaseConfiguration
             throw new InvalidOperationException("Database connection configuration is invalid.");
         }
 
+        if (environment.IsDevelopment() && configuration.GetValue<bool>("SportGo:DockerDevelopment"))
+        {
+            if (settings.Host != "db" || settings.Database != "sportgo")
+                throw new InvalidOperationException("Docker development requires the local database.");
+            return NpgsqlDataSource.Create(settings.ConnectionString);
+        }
         settings.SslMode = SslMode.VerifyFull;
         settings.GssEncryptionMode = GssEncryptionMode.Disable;
         var certificate = configuration["Database:RootCertificate"] ?? settings.RootCertificate;

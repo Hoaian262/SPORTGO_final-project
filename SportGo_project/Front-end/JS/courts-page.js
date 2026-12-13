@@ -51,14 +51,6 @@ function renderCourts(list) {
 // Cho phép file court-filter.js sử dụng hàm hiển thị sân
 window.renderCourts = renderCourts;
 }
-// ========================================
-// 2. HÀM ĐỊNH DẠNG GIÁ TIỀN
-// ========================================
-
-function formatPrice(price) {
-    return new Intl.NumberFormat("vi-VN").format(price) + "đ/giờ";
-}
-
 // Hiển thị toàn bộ sân khi mở trang
 if (courtGrid && emptyMessage) {
     renderCourts(window.courts);

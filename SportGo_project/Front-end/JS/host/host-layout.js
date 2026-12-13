@@ -108,66 +108,15 @@ document.addEventListener("DOMContentLoaded", () => {
         });
     }
 
-   // Các thao tác tài khoản
-document.querySelectorAll("[data-profile-action]").forEach(button => {
-    button.addEventListener("click", (event) => {
-        event.preventDefault();
-
-        const action = button.dataset.profileAction;
-
-            if (action === "profile") {
-                window.location.href = "profile.html";
-                return;
-            }
-
-            if (action === "password") {
-                window.location.href = "change-password.html";
-                return;
-            }
-
-        // Đóng menu avatar sau khi chọn
-        if (profileDropdown) {
-            profileDropdown.classList.remove("show");
-        }
-    });
-});
-
-    // Tạo modal tài khoản
-    function openAccountModal(title, content) {
-        let modal = document.getElementById("accountModal");
-
-        if (!modal) {
-            modal = document.createElement("div");
-            modal.id = "accountModal";
-            modal.className = "modal-overlay";
-            document.body.appendChild(modal);
-        }
-
-        modal.innerHTML = `
-            <div class="modal">
-                <div class="modal-header">
-                    <h3>${title}</h3>
-                    <button class="modal-close" type="button" id="accountModalClose">
-                        <i class="fa-solid fa-xmark"></i>
-                    </button>
-                </div>
-                ${content}
-            </div>
-        `;
-
-        modal.classList.add("show");
-
-        document.getElementById("accountModalClose").addEventListener("click", closeAccountModal);
-
-        modal.addEventListener("click", event => {
-            if (event.target === modal) closeAccountModal();
+    document.querySelectorAll("[data-profile-action]").forEach(button => {
+        button.addEventListener("click", event => {
+            event.preventDefault();
+            const action = button.dataset.profileAction;
+            if (action === "profile") window.location.href = "profile.html";
+            else if (action === "password") window.location.href = "change-password.html";
+            else profileDropdown?.classList.remove("show");
         });
-    }
-
-    function closeAccountModal() {
-        const modal = document.getElementById("accountModal");
-        if (modal) modal.classList.remove("show");
-    }
+    });
 
     // Thông báo
     const notificationBtn = document.getElementById("notificationBtn");

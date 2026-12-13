@@ -5,3 +5,8 @@
 **/.env.*
 !.env.example
 !**/.env.example
+**/appsettings.Local.json
+**/secrets.json
+*.key
+*.pfx
+*.p12

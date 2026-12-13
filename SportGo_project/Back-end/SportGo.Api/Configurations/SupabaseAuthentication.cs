@@ -21,15 +21,17 @@ internal static class SupabaseAuthentication
             : null;
 
         var url = builder.Configuration["Supabase:Url"] ?? Local("SUPABASE_URL");
+        var docker = builder.Environment.IsDevelopment() &&
+            builder.Configuration.GetValue<bool>("SportGo:DockerDevelopment") && url == "http://auth:9999";
         if (!Uri.TryCreate(url, UriKind.Absolute, out var projectUrl) ||
-            projectUrl.Scheme != Uri.UriSchemeHttps ||
+            (!docker && projectUrl.Scheme != Uri.UriSchemeHttps) ||
             projectUrl.AbsolutePath != "/" || projectUrl.UserInfo.Length != 0 ||
             projectUrl.Query.Length != 0 || projectUrl.Fragment.Length != 0)
         {
             throw new InvalidOperationException("Configure a valid HTTPS Supabase:Url.");
         }
 
-        var issuer = projectUrl.GetLeftPart(UriPartial.Authority) + "/auth/v1";
+        var issuer = projectUrl.GetLeftPart(UriPartial.Authority) + (docker ? "" : "/auth/v1");
         var key = builder.Configuration["Supabase:PublishableKey"] ?? Local("SUPABASE_PUBLISHABLE_KEY");
         var serviceRoleKey = builder.Configuration["Supabase:ServiceRoleKey"] ??
             Environment.GetEnvironmentVariable("SUPABASE_SERVICE_ROLE_KEY") ?? Local("SUPABASE_SERVICE_ROLE_KEY");
@@ -68,14 +70,17 @@ internal static class SupabaseAuthentication
             {
                 options.MapInboundClaims = false;
                 options.IncludeErrorDetails = false;
-                options.ConfigurationManager = new ConfigurationManager<OpenIdConnectConfiguration>(
+                if (!docker)
+                    options.ConfigurationManager = new ConfigurationManager<OpenIdConnectConfiguration>(
                     issuer + "/.well-known/jwks.json", new JwksRetriever(issuer),
                     new HttpDocumentRetriever { RequireHttps = true });
                 options.TokenValidationParameters = new TokenValidationParameters
                 {
-                    ValidIssuer = issuer,
+                    ValidIssuer = docker ? "http://localhost:18080" : issuer,
                     ValidAudience = "authenticated",
-                    ValidAlgorithms = [SecurityAlgorithms.EcdsaSha256],
+                    ValidAlgorithms = [docker ? SecurityAlgorithms.HmacSha256 : SecurityAlgorithms.EcdsaSha256],
+                    IssuerSigningKey = docker ? new SymmetricSecurityKey(System.Text.Encoding.UTF8.GetBytes(
+                        builder.Configuration["Supabase:LocalKey"] ?? throw new InvalidOperationException("Local key missing"))) : null,
                     ValidateIssuerSigningKey = true,
                     ValidateIssuer = true,
                     ValidateAudience = true,

@@ -9,7 +9,12 @@ const flagged = paths.filter(path => {
     if (secretPath.test(path)) return true;
     if (!existsSync(path)) return false;
     const bytes = readFileSync(path);
-    return !bytes.includes(0) && credential.test(bytes.toString());
+    if (bytes.includes(0)) return false;
+    // Only the exact Compose interpolation is a placeholder. Still inspect the rest of the file.
+    const text = path === 'dev/compose.yaml'
+        ? bytes.toString().replaceAll(':${DEV_DB_PASSWORD}@', '@')
+        : bytes.toString();
+    return credential.test(text);
 });
 if (flagged.length) {
     console.error('Review potential secret in file(s):\n' + flagged.join('\n'));
