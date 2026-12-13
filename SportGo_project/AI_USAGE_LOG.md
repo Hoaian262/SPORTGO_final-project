@@ -1,5 +1,12 @@
 # Nhật ký sử dụng AI
 
+## 13/12/2026 — Demo phân tích kinh doanh riêng từng Host
+
+- **Yêu cầu** Thêm tư vấn kinh doanh vào Dashboard, dùng số liệu thật của Host, demo trước khi commit. Người dùng chọn phân tích dữ liệu trước, cấu hình mô hình AI sau.
+- **Thay đổi** Thêm endpoint business-insights yêu cầu policy Host; tổng hợp theo kỳ 7/30/90 ngày và kỳ trước từ database, gợi ý có số liệu làm căn cứ. Giao diện hiển thị rõ bản demo phân tích dữ liệu, chưa gọi mô hình AI; có trạng thái tải/lỗi/thiếu dữ liệu, bộ chọn kỳ và liên kết nghiệp vụ.
+- **Xác minh** 12 ca API thật, 6 đối chiếu SQL độc lập và 5 ca quy tắc đạt. Build, kiểm tra frontend và quét bí mật đạt. Đã đăng nhập Host 01 trên Chrome local, kiểm tra chuyển kỳ và chụp ảnh demo. Không sửa dữ liệu kinh doanh, không gửi dữ liệu tới bên AI thứ ba.
+- **Trạng thái** Người dùng đã duyệt commit và gộp bản phân tích theo điều kiện vào main; không tích hợp mô hình AI. Đã đồng bộ với main 4876f49 và kiểm tra lại build backend/frontend, 12 trang cùng quét bí mật. Chi tiết tại docs/HOST_BUSINESS_ADVISOR_DEMO.md.
+
 ## 12/12/2026 — Tinh gọn xuất báo cáo và bổ sung Cài đặt tài khoản Admin
 
 - **Công cụ** Codex.
