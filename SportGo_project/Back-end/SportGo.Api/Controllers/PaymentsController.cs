@@ -39,21 +39,16 @@ public sealed class PaymentsController(PaymentRepository payments, VnPayService 
             return Problem(statusCode: 409, title: "SLOT_NOT_AVAILABLE");
         }
         catch (PostgresException error) when (error.SqlState == PostgresErrorCodes.RaiseException &&
-            error.MessageText is "INVALID_BOOKING_STATUS" or "BOOKING_EXPIRED" or "INVALID_PAYMENT_AMOUNT")
+            error.MessageText is "INVALID_BOOKING_STATUS" or "BOOKING_EXPIRED" or "INVALID_PAYMENT_AMOUNT" or "SLOT_NOT_AVAILABLE")
         {
             return Problem(statusCode: 409, title: error.MessageText);
         }
     }
 
-    [HttpGet("ipn")]
-    public async Task<IActionResult> Ipn(CancellationToken cancellationToken)
+    private string? ValidateCallback(out Dictionary<string, string> fields, out long amount)
     {
-        if (!gateway.IsConfigured)
-        {
-            return Ack("99", "Service unavailable");
-        }
-
-        var fields = new Dictionary<string, string>(StringComparer.Ordinal);
+        amount = 0;
+        fields = new Dictionary<string, string>(StringComparer.Ordinal);
         string? signature = null;
         foreach (var (key, value) in Request.Query)
         {
@@ -63,7 +58,7 @@ public sealed class PaymentsController(PaymentRepository payments, VnPayService 
             }
             if (value.Count != 1)
             {
-                return Ack("97", "Invalid signature");
+                return "97";
             }
             if (key == "vnp_SecureHash")
             {
@@ -76,21 +71,65 @@ public sealed class PaymentsController(PaymentRepository payments, VnPayService 
         }
         if (!gateway.Verify(fields, signature))
         {
-            return Ack("97", "Invalid signature");
+            return "97";
         }
         if (!fields.TryGetValue("vnp_Amount", out var rawAmount) ||
-            !long.TryParse(rawAmount, NumberStyles.None, CultureInfo.InvariantCulture, out var amount) ||
+            !long.TryParse(rawAmount, NumberStyles.None, CultureInfo.InvariantCulture, out amount) ||
             amount <= 0 || amount % 100 != 0)
         {
-            return Ack("04", "Invalid amount");
+            return "04";
         }
         if (!fields.TryGetValue("vnp_TxnRef", out var reference) || reference.Length is 0 or > 100 ||
-            !fields.TryGetValue("vnp_ResponseCode", out var response) || response.Length != 2 ||
-            !fields.TryGetValue("vnp_TransactionStatus", out var status) || status.Length != 2)
+            !fields.TryGetValue("vnp_ResponseCode", out var response) || response.Length != 2 || !response.All(char.IsAsciiDigit) ||
+            !fields.TryGetValue("vnp_TransactionStatus", out var status) || status.Length != 2 || !status.All(char.IsAsciiDigit))
         {
-            return Ack("99", "Invalid notification");
+            return "99";
         }
 
+        return null;
+    }
+
+    // The browser redirect is informational. Only the signed IPN can settle a payment.
+    [HttpGet("return")]
+    public async Task<IActionResult> PaymentReturn(CancellationToken cancellationToken)
+    {
+        const string page = "https://sportgo-five.vercel.app/payment-result.html";
+        Response.Headers["Referrer-Policy"] = "no-referrer";
+        if (!gateway.IsConfigured || ValidateCallback(out var fields, out var amount) != null)
+            return Redirect(page + "?result=invalid");
+
+        var booking = await payments.FindBookingAsync(fields["vnp_TxnRef"], amount / 100m, cancellationToken);
+        if (booking is null) return Redirect(page + "?result=invalid");
+
+        var result = fields["vnp_ResponseCode"] switch
+        {
+            "24" => "cancelled",
+            "00" when fields["vnp_TransactionStatus"] == "00" => "pending",
+            _ => "failed"
+        };
+        return Redirect($"{page}?booking={booking:D}&result={result}");
+    }
+
+    [HttpGet("ipn")]
+    public async Task<IActionResult> Ipn(CancellationToken cancellationToken)
+    {
+        if (!gateway.IsConfigured)
+        {
+            return Ack("99", "Service unavailable");
+        }
+
+        var errorCode = ValidateCallback(out var fields, out var amount);
+        if (errorCode != null)
+            return Ack(errorCode, errorCode switch
+            {
+                "97" => "Invalid signature",
+                "04" => "Invalid amount",
+                _ => "Invalid notification"
+            });
+
+        var reference = fields["vnp_TxnRef"];
+        var response = fields["vnp_ResponseCode"];
+        var status = fields["vnp_TransactionStatus"];
         try
         {
             var alreadyProcessed = await payments.ConfirmAsync(reference, amount / 100m, response, status,
