@@ -446,7 +446,7 @@ function sgConfirm({ title = 'Xác nhận', message, okText = 'Xác nhận', can
 
         let html = "";
 
-        groups.forEach((booking, index) => {
+        groups.forEach(booking => {
             const key = booking.originalIndexes.join("-");
             const image = getCourtImage(booking);
             const courtName = escapeHtml(
@@ -597,7 +597,7 @@ function sgConfirm({ title = 'Xác nhận', message, okText = 'Xác nhận', can
                 bookingMessage.textContent = "Đã xóa lịch đặt sân.";
                 render();
                 bookingMessage.textContent = "Đã xóa lịch đặt sân.";
-            } catch (error) {
+            } catch {
                 bookingMessage.textContent =
                     "Không thể cập nhật dữ liệu đặt sân.";
             }
@@ -737,7 +737,7 @@ function sgConfirm({ title = 'Xác nhận', message, okText = 'Xác nhận', can
                     calculateTotal(group.courtId, start, end)
                 )}.`;
 
-        } catch (error) {
+        } catch {
             bookingMessage.textContent =
                 "Không thể lưu thay đổi. Vui lòng thử lại.";
             bookingMessage.classList.add("booking-history-message--error");

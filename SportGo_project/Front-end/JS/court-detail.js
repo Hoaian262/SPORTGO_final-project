@@ -5,13 +5,12 @@
 const params = new URLSearchParams(window.location.search);
 const rawCourtId = params.get("id");
 const apiVenue = params.get("source") === "api" || !/^\d+$/.test(rawCourtId || "");
-const apiBase = document.querySelector('meta[name="sportgo-api-url"]')?.content ||
-    (['localhost', '127.0.0.1'].includes(location.hostname) ? 'http://localhost:5292' : location.origin);
-
 async function loadApiVenue() {
-    const response = await fetch(`${apiBase.replace(/\/$/, '')}/api/catalog/venues/${encodeURIComponent(rawCourtId || '')}`);
-    if (!response.ok) throw new Error(response.status === 404 ? 'Không tìm thấy sân này hoặc sân chưa được công khai.' : 'Không tải được thông tin sân.');
-    const venue = await response.json();
+    if (!rawCourtId) throw new Error('Thiếu mã sân.');
+    const api = window.sportGoApi;
+    const venue = await api.request('catalog/venues/' + encodeURIComponent(rawCourtId)).catch(error => {
+        throw new Error(error.status === 404 ? 'Không tìm thấy sân này hoặc sân chưa được công khai.' : 'Không tải được thông tin sân.');
+    });
     const page = document.querySelector('.court-detail-page');
     const mainImage = document.querySelector('.court-feature-image img');
     const localImage = value => typeof value === 'string' && /^images\/[^/\\?#]+\.(?:avif|jpe?g|png|webp)$/i.test(value) ? value : 'images/court-header.jpeg';
@@ -139,24 +138,111 @@ async function loadApiVenue() {
     const selected = new Map();
     const timeSlots = Array.from({ length: 19 }, (_, i) => `${String(i + 5).padStart(2, '0')}:00`);
     const currency = value => `${Number(value).toLocaleString('vi-VN')}đ`;
-    const paintSummary = () => {
-        const total = [...selected.values()].reduce((sum, item) => sum + item.price, 0);
-        summary.innerHTML = selected.size
-            ? `<h4>Chi phí dự kiến</h4><ul>${[...selected.values()].map(item => `<li><span>${item.name} · ${item.time}</span><strong>${currency(item.price)}</strong></li>`).join('')}</ul><p class="booking-total"><span>${selected.size} khung giờ · Tổng cộng</span><strong>${currency(total)}</strong></p>`
-            : '<h4>Chi phí dự kiến</h4><p>Chưa chọn khung giờ.</p>';
-    };
-    const renderAvailability = async () => {
-        selected.clear(); paintSummary();
-        if (!dateInput.value || !venue.courts.length) { grid.innerHTML = '<p class="booking-schedule-empty">Sân chưa có khung giờ để đặt.</p>'; return; }
-        grid.innerHTML = '<p class="booking-schedule-empty">Đang tải lịch sân…</p>';
+    const clock = new Intl.DateTimeFormat('en-GB', {
+        timeZone: 'Asia/Ho_Chi_Minh', hour: '2-digit', minute: '2-digit'
+    });
+    function element(tag, value) {
+        const node = document.createElement(tag);
+        if (value != null) node.textContent = value;
+        return node;
+    }
+    function paintSummary() {
+        summary.replaceChildren(element('h4', 'Chi phí dự kiến'));
+        if (!selected.size) {
+            summary.append(element('p', 'Chưa chọn khung giờ.'));
+            return;
+        }
+        let total = 0;
+        const list = element('ul');
+        for (const item of selected.values()) {
+            total += item.price;
+            const row = element('li');
+            row.append(element('span', item.name + ' · ' + item.time), element('strong', currency(item.price)));
+            list.append(row);
+        }
+        const amount = element('p', selected.size + ' khung giờ · Tổng cộng' + ' ');
+        amount.className = 'booking-total';
+        amount.append(element('strong', currency(total)));
+        summary.append(list, amount);
+    }
+
+    function scheduleTable(data) {
+        const table = element('table');
+        table.className = 'booking-schedule-table';
+        const header = table.createTHead().insertRow();
+        for (const label of ['Sân / Giờ', ...timeSlots]) {
+            const cell = element('th', label);
+            cell.scope = 'col';
+            header.append(cell);
+        }
+        const body = table.createTBody();
+        for (const { court, slots } of data) {
+            const byTime = new Map();
+            for (const slot of slots) {
+                const time = clock.format(new Date(slot.startAt));
+                if (!byTime.has(time)) byTime.set(time, slot);
+            }
+            const row = body.insertRow();
+            const name = element('th', court.name);
+            name.scope = 'row';
+            row.append(name);
+            for (const time of timeSlots) {
+                const slot = byTime.get(time);
+                const control = element(slot ? 'button' : 'span');
+                control.className = 'booking-slot booking-slot--' + (slot ? 'available' : 'booked');
+                control.setAttribute('aria-label', slot ? court.name + ', ' + time : 'Không có lịch');
+                if (slot) {
+                    control.type = 'button';
+                    control.setAttribute('aria-pressed', 'false');
+                    Object.assign(control.dataset, { id: slot.id, court: court.name, time, price: slot.price });
+                }
+                row.insertCell().append(control);
+            }
+        }
+        return table;
+    }
+
+    grid.addEventListener('click', event => {
+        const button = event.target.closest('button.booking-slot');
+        if (!button) return;
+        const { id, court, time, price } = button.dataset;
+        if (selected.has(id)) selected.delete(id);
+        else selected.set(id, { id, name: court, time, price: Number(price) });
+        button.classList.toggle('booking-slot--selected', selected.has(id));
+        button.setAttribute('aria-pressed', String(selected.has(id)));
+        paintSummary();
+    });
+
+    function showScheduleMessage(text) {
+        const message = element('p', text);
+        message.className = 'booking-schedule-empty';
+        grid.replaceChildren(message);
+    }
+    let generation = 0;
+    async function renderAvailability() {
+        const requestId = ++generation;
+        const date = dateInput.value;
+        selected.clear();
+        paintSummary();
+        scheduleMessage.textContent = '';
+        if (!date || !venue.courts.length) {
+            showScheduleMessage('Sân chưa có khung giờ để đặt.');
+            return;
+        }
+        showScheduleMessage('Đang tải lịch sân…');
         try {
-            const data = await Promise.all(venue.courts.map(async court => ({ court, slots: await (await fetch(`${apiBase.replace(/\/$/, '')}/api/catalog/courts/${court.id}/slots?date=${encodeURIComponent(dateInput.value)}`)).json() })));
-            grid.innerHTML = `<table class="booking-schedule-table"><thead><tr><th>Sân / Giờ</th>${timeSlots.map(time => `<th>${time}</th>`).join('')}</tr></thead><tbody>${data.map(({court,slots}) => `<tr><th>${court.name}</th>${timeSlots.map(time => { const slot=slots.find(item => new Date(item.startAt).toLocaleTimeString('en-GB',{timeZone:'Asia/Ho_Chi_Minh',hour:'2-digit',minute:'2-digit'})===time); return `<td>${slot ? `<button type="button" class="booking-slot booking-slot--available" data-id="${slot.id}" data-court="${court.name}" data-time="${time}" data-price="${slot.price}" aria-label="${court.name}, ${time}"></button>` : '<span class="booking-slot booking-slot--booked" aria-label="Không có lịch"></span>'}</td>`; }).join('')}</tr>`).join('')}</tbody></table>`;
-            grid.querySelectorAll('button.booking-slot').forEach(button => button.addEventListener('click', () => { if(selected.has(button.dataset.id)){selected.delete(button.dataset.id);button.classList.remove('booking-slot--selected')}else{selected.set(button.dataset.id,{id:button.dataset.id,name:button.dataset.court,time:button.dataset.time,price:Number(button.dataset.price)});button.classList.add('booking-slot--selected')}paintSummary();}));
-            scheduleMessage.textContent = slotsCount(data) ? '' : 'Không có khung giờ trống trong ngày đã chọn.';
-        } catch { grid.innerHTML = '<p class="booking-schedule-empty">Không tải được lịch sân. Hãy thử lại sau.</p>'; }
-    };
-    const slotsCount = rows => rows.reduce((sum,row)=>sum+row.slots.length,0);
+            const data = await Promise.all(venue.courts.map(async court => ({
+                court,
+                slots: await api.request('catalog/courts/' + encodeURIComponent(court.id) +
+                    '/slots?date=' + encodeURIComponent(date))
+            })));
+            if (requestId !== generation) return;
+            grid.replaceChildren(scheduleTable(data));
+            if (!data.some(row => row.slots.length)) scheduleMessage.textContent = 'Không có khung giờ trống trong ngày đã chọn.';
+        } catch {
+            if (requestId === generation) showScheduleMessage('Không tải được lịch sân. Hãy thử lại sau.');
+        }
+    }
     if (dateInput && params.get('date')) dateInput.value = params.get('date');
     dateInput?.addEventListener('change', renderAvailability);
     await renderAvailability();
@@ -172,7 +258,12 @@ async function loadApiVenue() {
 }
 
 if (apiVenue) {
-    loadApiVenue().catch(error => { const page=document.querySelector('.court-detail-page'); if(page) page.innerHTML=`<section class="detail-section" role="alert"><h1>Không tải được thông tin sân</h1><p>${error.message}</p><a href="courts.html">Quay lại danh sách sân</a></section>`; });
+    loadApiVenue().catch(error => {
+        const page = document.querySelector('.court-detail-page');
+        if (!page) return;
+        page.innerHTML = '<section class="detail-section" role="alert"><h1>Không tải được thông tin sân</h1><p></p><a href="courts.html">Quay lại danh sách sân</a></section>';
+        page.querySelector('p').textContent = error.message;
+    });
 } else {
 const courtId = Number(rawCourtId);
 
@@ -336,7 +427,7 @@ if (quickInfo.length >= 2) {
                 const data = JSON.parse(localStorage.getItem(holdsStorageKey));
                 if (!Array.isArray(data)) return [];
                 return data.filter((hold) => Number(hold.expiresAt) > Date.now());
-            } catch (error) {
+            } catch {
                 return [];
             }
         }
@@ -507,7 +598,7 @@ if (quickInfo.length >= 2) {
                 timeSlots.push({ start, end });
             }
 
-            const headerCells = timeSlots.map(({ start, end }) => `
+            const headerCells = timeSlots.map(({ start }) => `
                 <th scope="col">${formatTime(start)}</th>
             `).join("");
             const courtRows = subCourts.map((subCourt) => {
@@ -692,7 +783,7 @@ if (quickInfo.length >= 2) {
             try {
                 localStorage.setItem(holdsStorageKey, JSON.stringify([...otherHolds, ...newHolds]));
                 sessionStorage.setItem("sportgoPendingBooking", JSON.stringify(pendingBooking));
-            } catch (error) {
+            } catch {
                 showBookingMessage("Không thể chuyển sang trang hóa đơn. Vui lòng thử lại.", true);
                 return;
             }

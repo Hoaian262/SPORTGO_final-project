@@ -18,7 +18,6 @@
     const maxInput = document.querySelector('input[name="max-price"]');
 
     const submitBtn = document.querySelector(".filter-submit");
-    const emptyMessage = document.getElementById("empty-message");
     const pagination = document.querySelector(".courts-pagination");
 
     // Số sân tối đa trên mỗi trang

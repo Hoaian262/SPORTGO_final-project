@@ -458,7 +458,7 @@ export async function management(role, setup) {
                 const form = node('form', null, { class: 'sg-live-form' });
                 form.append(action('Gửi xét duyệt'));
                 card.append(form);
-                wire(form, status, async (values, button) => {
+                wire(form, status, async () => {
                     if (!await confirmAction('Xác nhận cập nhật địa điểm này?')) { status.textContent = ''; return; }
                     await write(role + '/venues/' + venue.id + '/submit', 'POST');
                     status.textContent = 'Đã cập nhật địa điểm.';

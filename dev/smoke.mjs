@@ -62,3 +62,25 @@ await api(url+'/cancel',{reason:'Local smoke test'});
 const cancelled=await mail(confirmation.ID);
 assert.ok(cancelled.Subject.includes('SportGo'));
 console.log('PASS cancellation and transactional Mailpit email');
+
+for (const path of ['host/dashboard','admin/dashboard']) {
+    const result=await fetch(base+path,{headers:{Authorization:'Bearer '+bearer}});
+    assert.equal(result.status,403);
+}
+const other=(await api('auth/login',{email:'customer@sportgo.test',password})).access_token;
+const reserve=token=>fetch(base+'bookings',{
+    method:'POST',
+    headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},
+    body:JSON.stringify({venueId:venue.id,slotIds:[slots[1].id],contactName:'QA Local',contactPhone:'0900000000'})
+});
+const tokens=[bearer,other];
+const results=await Promise.all(tokens.map(reserve));
+assert.deepEqual(results.map(r=>r.status).sort(),[201,409]);
+const winner=results.findIndex(r=>r.status===201);
+const held=await results[winner].json();
+bearer=tokens[winner];
+await api('bookings/'+held.booking_id+'/cancel',{reason:'Local concurrency test'});
+bearer=tokens[0];
+await api('auth/logout',undefined,'POST');
+bearer=null;
+console.log('PASS role restrictions, competing customers and logout');

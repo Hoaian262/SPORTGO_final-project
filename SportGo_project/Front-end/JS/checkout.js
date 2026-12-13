@@ -78,7 +78,7 @@
         try {
             const data = JSON.parse(localStorage.getItem(BOOKINGS_KEY));
             return Array.isArray(data) ? data : [];
-        } catch (error) {
+        } catch {
             return [];
         }
     }
@@ -110,7 +110,7 @@
                     JSON.stringify(holds.filter(h => h.owner !== owner))
                 );
             }
-        } catch (error) {
+        } catch {
             localStorage.removeItem(HOLDS_KEY);
         }
     }
@@ -220,7 +220,7 @@
 
         try {
             localStorage.setItem(BOOKINGS_KEY, JSON.stringify([...bookings, ...newBookings]));
-        } catch (error) {
+        } catch {
             return showMessage("Không thể lưu lịch đặt. Vui lòng kiểm tra bộ nhớ trình duyệt.");
         }
 
