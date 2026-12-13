@@ -164,13 +164,56 @@ public sealed class AuthController(
     }
 
     [HttpPost("recover")]
-    public Task<IActionResult> Recover(
-        RecoveryRequest request,
-        CancellationToken cancellationToken) =>
-        ForwardAsync(
-            "recover",
-            new { email = request.Email },
-            cancellationToken: cancellationToken);
+    public async Task<IActionResult> Recover(RecoveryRequest request, CancellationToken cancellationToken)
+    {
+        var (status, _) = await auth.SendAsync("recover", new { email = request.Email.Trim() },
+            null, false, cancellationToken);
+        if (status == 429 || status >= 500)
+            return Problem(statusCode: status, title: "Chưa gửi được email. Vui lòng thử lại sau.");
+        return Accepted();
+    }
+
+    public sealed record VerifyLink([Required, RegularExpression("^[a-zA-Z0-9_-]{32,256}$")] string TokenHash);
+    public sealed record ResetLink([Required, RegularExpression("^[a-zA-Z0-9_-]{32,256}$")] string TokenHash,
+        [Required, StringLength(256, MinimumLength = 8)] string NewPassword);
+
+    [HttpPost("verify-email")]
+    public Task<IActionResult> VerifyEmail(VerifyLink request, CancellationToken token) =>
+        ConsumeAsync(request.TokenHash, null, token);
+
+    [HttpPost("reset-password")]
+    public Task<IActionResult> ResetPassword(ResetLink request, CancellationToken token) =>
+        ConsumeAsync(request.TokenHash, request.NewPassword, token);
+
+    private async Task<IActionResult> ConsumeAsync(string hash, string? password, CancellationToken token)
+    {
+        // Supabase owns token issuance, expiry and atomic one-time consumption.
+        var (status, session) = await auth.SendAsync("verify",
+            new { type = password is null ? "signup" : "recovery", token_hash = hash }, null, true, token);
+        if (status >= 500 || status == 429)
+            return Problem(statusCode: status, title: "Dịch vụ xác thực đang bận. Vui lòng thử lại sau.");
+        if (status != 200 || session is null || !session.Value.TryGetProperty("access_token", out var value)
+            || string.IsNullOrWhiteSpace(value.GetString()))
+            return Problem(statusCode: 400, title: "Liên kết không hợp lệ, đã dùng hoặc đã hết hạn.");
+        var access = value.GetString();
+        try
+        {
+            if (password is not null)
+            {
+                var updated = await auth.SendAsync("user", new { password }, access, false, token);
+                if (updated.Status >= 400)
+                    return Problem(statusCode: 400, title: "Không đổi được mật khẩu. Hãy yêu cầu liên kết mới và chọn mật khẩu khác.");
+            }
+            return NoContent();
+        }
+        finally
+        {
+            // No access or refresh token is returned to the browser.
+            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+            try { await auth.SendAsync("logout?scope=local", null, access, false, timeout.Token); }
+            catch (OperationCanceledException) { }
+        }
+    }
 
     private async Task<IActionResult> ForwardAsync(
         string path,
