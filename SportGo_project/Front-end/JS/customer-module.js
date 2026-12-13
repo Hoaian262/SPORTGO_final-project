@@ -45,7 +45,8 @@ async function profile() {
     const modes = {
         login: 'Đăng nhập',
         register: 'Đăng ký',
-        recover: 'Quên mật khẩu'
+        recover: 'Quên mật khẩu',
+        resend: 'Gửi lại email xác nhận'
     };
 
     const view = query.get('view');
@@ -98,7 +99,7 @@ async function profile() {
             autocomplete: 'username'
         });
 
-        if (mode !== 'recover') {
+        if (mode === 'login' || mode === 'register') {
             field(form, 'Mật khẩu', 'password', {
                 type: 'password',
                 required: '',
@@ -127,10 +128,10 @@ async function profile() {
         wire(form, status, async values => {
             const method = mode;
             const body = {
-                email: values.get('email')
+                email: values.get('email').trim()
             };
 
-            if (method !== 'recover') {
+            if (method === 'login' || method === 'register') {
                 body.password = values.get('password');
 
                 if (!body.password) {
@@ -171,6 +172,10 @@ async function profile() {
                         : 'profile.html';
                 location.replace(destination);
             } else {
+                if (method === 'resend') {
+                    status.textContent = 'Nếu tài khoản đang chờ xác nhận, hãy kiểm tra hộp thư và thư rác.';
+                    return;
+                }
                 status.textContent = method === 'recover'
                     ? 'Nếu tài khoản tồn tại, bạn sẽ nhận được liên kết đặt lại mật khẩu. Vui lòng kiểm tra cả thư rác.'
                     : 'Hãy mở email xác nhận mới nhất để hoàn tất đăng ký.';
