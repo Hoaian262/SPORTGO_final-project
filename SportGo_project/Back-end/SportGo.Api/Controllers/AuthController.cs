@@ -23,7 +23,7 @@ public sealed class AuthController(
             "signup",
             new
             {
-                email = request.Email,
+                email = request.Email.Trim(),
                 password = request.Password,
                 data = new { full_name = request.FullName.Trim() }
             },
@@ -38,7 +38,7 @@ public sealed class AuthController(
             "token?grant_type=password",
             new
             {
-                email = request.Email,
+                email = request.Email.Trim(),
                 password = request.Password
             },
             readSession: true,
@@ -163,6 +163,16 @@ public sealed class AuthController(
         });
     }
 
+    [HttpPost("resend")]
+    public async Task<IActionResult> Resend(RecoveryRequest request, CancellationToken token)
+    {
+        var (status, _) = await auth.SendAsync("resend",
+            new { type = "signup", email = request.Email.Trim() }, null, false, token);
+        if (status == 429 || status >= 500)
+            return Problem(statusCode: status, title: "Chưa thể gửi lại email. Vui lòng thử lại sau.");
+        return Accepted();
+    }
+
     [HttpPost("recover")]
     public async Task<IActionResult> Recover(RecoveryRequest request, CancellationToken cancellationToken)
     {
@@ -210,7 +220,7 @@ public sealed class AuthController(
         {
             // No access or refresh token is returned to the browser.
             using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
-            try { await auth.SendAsync("logout?scope=local", null, access, false, timeout.Token); }
+            try { await auth.SendAsync(password is null ? "logout?scope=local" : "logout?scope=global", null, access, false, timeout.Token); }
             catch (OperationCanceledException) { }
         }
     }
