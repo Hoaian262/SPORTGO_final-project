@@ -17,7 +17,16 @@ public interface IEmailService
 
 public sealed class EmailService(HttpClient client, IConfiguration config, IWebHostEnvironment environment) : IEmailService
 {
-    public static (string Subject, string Html, string Text) Render(MailJob job)
+    private const string ProductionSite = "https://sportgo-five.vercel.app/";
+    private const string LocalSite = "http://localhost:18080/";
+
+    public static bool UsesBrevo(IConfiguration config) =>
+        string.Equals(config["Email:Provider"], "Brevo", StringComparison.OrdinalIgnoreCase);
+
+    public static bool UsesMailpit(IConfiguration config, IWebHostEnvironment environment) =>
+        environment.IsDevelopment() && config.GetValue<bool>("SportGo:DockerDevelopment");
+
+    public static (string Subject, string Html, string Text) Render(MailJob job, bool local = false)
     {
         var (title, intro) = job.Kind switch
         {
@@ -29,7 +38,8 @@ public sealed class EmailService(HttpClient client, IConfiguration config, IWebH
         };
         var subject = $"[SportGo] {title} · {job.Reference}";
         var host = job.Kind == "host";
-        var url = "https://sportgo-five.vercel.app/" + (host ? "host/bookings.html" : $"checkout.html?booking={job.BookingId:D}");
+        var url = (local ? LocalSite : ProductionSite) +
+            (host ? "host/bookings.html" : $"checkout.html?booking={job.BookingId:D}");
         var cta = host ? "Quản lý lịch sân" : "Xem chi tiết đơn";
         var price = job.Amount.ToString("N0", CultureInfo.GetCultureInfo("vi-VN")) + " đ";
         var items = new[] { ("Mã đặt sân",job.Reference),("Địa điểm",job.Venue),
@@ -56,17 +66,17 @@ public sealed class EmailService(HttpClient client, IConfiguration config, IWebH
 
     public async Task<MailResult> SendAsync(MailJob job, CancellationToken token)
     {
-        if (environment.IsDevelopment() && config.GetValue<bool>("SportGo:DockerDevelopment"))
+        if (UsesMailpit(config, environment))
         {
-            var preview = Render(job);
+            var preview = Render(job, local: true);
             using var smtp = new System.Net.Mail.SmtpClient("mailpit", 1025);
             using var message = new System.Net.Mail.MailMessage("dev@sportgo.test", job.Recipient,
-                preview.Subject, preview.Html.Replace("https://sportgo-five.vercel.app/", "http://localhost:18080/"))
+                preview.Subject, preview.Html)
                 { IsBodyHtml = true };
             await smtp.SendMailAsync(message, token);
             return new("accepted", "mailpit");
         }
-        var brevo = string.Equals(config["Email:Provider"], "Brevo", StringComparison.OrdinalIgnoreCase);
+        var brevo = UsesBrevo(config);
         if (brevo && (string.IsNullOrWhiteSpace(config["Email:BrevoApiKey"]) ||
                       string.IsNullOrWhiteSpace(config["Email:From"])))
             return new("blocked", "missing_brevo_config");
@@ -120,11 +130,9 @@ public sealed class MailWorker(NpgsqlDataSource database, IServiceScopeFactory s
 {
     protected override async Task ExecuteAsync(CancellationToken token)
     {
-        var keyName = string.Equals(config["Email:Provider"], "Brevo", StringComparison.OrdinalIgnoreCase)
+        var keyName = EmailService.UsesBrevo(config)
             ? "Email:BrevoApiKey" : "Email:ApiKey";
-        if (string.IsNullOrWhiteSpace(config[keyName]) &&
-            !(environment.IsDevelopment() &&
-              config.GetValue<bool>("SportGo:DockerDevelopment"))) return;
+        if (!EmailService.UsesMailpit(config, environment) && string.IsNullOrWhiteSpace(config[keyName])) return;
         while (!token.IsCancellationRequested)
         {
             var delay = 15;
