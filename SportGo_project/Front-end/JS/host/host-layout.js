@@ -34,7 +34,6 @@ document.addEventListener("DOMContentLoaded", () => {
     const profileTrigger = document.getElementById("profileTrigger");
     const profileDropdown = document.getElementById("profileDropdown");
     const logoutBtn = document.getElementById("logoutBtn");
-
     // Tạo vùng thông báo
     let toastContainer = document.querySelector(".toast-container");
 
