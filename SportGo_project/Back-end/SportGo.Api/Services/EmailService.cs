@@ -56,6 +56,10 @@ public sealed class EmailService(HttpClient client, IConfiguration config) : IEm
 
     public async Task<MailResult> SendAsync(MailJob job, CancellationToken token)
     {
+        var brevo = string.Equals(config["Email:Provider"], "Brevo", StringComparison.OrdinalIgnoreCase);
+        if (brevo && (string.IsNullOrWhiteSpace(config["Email:BrevoApiKey"]) ||
+                      string.IsNullOrWhiteSpace(config["Email:From"])))
+            return new("blocked", "missing_brevo_config");
         var sender = config["Email:From"] ?? "onboarding@resend.dev";
         var testAddress = config["Email:TestRecipient"];
         if (!string.IsNullOrWhiteSpace(testAddress)
@@ -64,6 +68,26 @@ public sealed class EmailService(HttpClient client, IConfiguration config) : IEm
             return new("blocked","recipient_policy");
 
         var (subject,html,text) = Render(job);
+        if (brevo)
+        {
+            using var mail = new HttpRequestMessage(HttpMethod.Post, "https://api.brevo.com/v3/smtp/email");
+            mail.Headers.Add("api-key", config["Email:BrevoApiKey"]);
+            mail.Content = JsonContent.Create(new {
+                sender = new { name = "SportGo", email = sender },
+                to = new[] { new { email = job.Recipient } }, subject,
+                htmlContent = html, textContent = text,
+                headers = new { idempotencyKey = job.Id.ToString() }
+            });
+            using var result = await client.SendAsync(mail, token);
+            var code = (int)result.StatusCode;
+            if (!result.IsSuccessStatusCode)
+                return new(code is 408 or 429 or >= 500 ? "queued" : "failed", $"http_{code}");
+            var receipt = await result.Content.ReadFromJsonAsync<JsonElement>(token);
+            if (receipt.TryGetProperty("messageId", out var mid) && mid.ValueKind == JsonValueKind.String
+                && !string.IsNullOrWhiteSpace(mid.GetString()))
+                return new("accepted", "accepted", mid.GetString());
+            return new("failed", "missing_id");
+        }
         using var request = new HttpRequestMessage(HttpMethod.Post,"https://api.resend.com/emails");
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer",config["Email:ApiKey"]);
         request.Headers.Add("Idempotency-Key",$"sportgo/{job.Id:N}");
@@ -86,7 +110,9 @@ public sealed class MailWorker(NpgsqlDataSource database, IServiceScopeFactory s
 {
     protected override async Task ExecuteAsync(CancellationToken token)
     {
-        if (string.IsNullOrWhiteSpace(config["Email:ApiKey"])) return;
+        var keyName = string.Equals(config["Email:Provider"], "Brevo", StringComparison.OrdinalIgnoreCase)
+            ? "Email:BrevoApiKey" : "Email:ApiKey";
+        if (string.IsNullOrWhiteSpace(config[keyName])) return;
         while (!token.IsCancellationRequested)
         {
             var delay = 15;
