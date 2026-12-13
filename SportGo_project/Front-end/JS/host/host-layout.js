@@ -117,7 +117,7 @@ document.querySelectorAll("[data-profile-action]").forEach(button => {
         const action = button.dataset.profileAction;
 
             if (action === "profile") {
-                window.location.href = "../profile.html";
+                window.location.href = "profile.html";
                 return;
             }
 
@@ -125,14 +125,6 @@ document.querySelectorAll("[data-profile-action]").forEach(button => {
                 window.location.href = "../change-password.html";
                 return;
             }
-
-        if (action === "profile") {
-            window.location.href = "../profile.html";
-        }
-
-        if (action === "password") {
-            window.location.href = "../change-password.html";
-        }
 
         // Đóng menu avatar sau khi chọn
         if (profileDropdown) {

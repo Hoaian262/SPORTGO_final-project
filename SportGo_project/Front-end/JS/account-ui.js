@@ -25,11 +25,17 @@ export function createAccountShell(user, active) {
 
     const menu = element('nav', null, 'profile-menu');
     menu.setAttribute('aria-label', 'Quản lý tài khoản');
-    const entries = [
-        ['info', 'Thông tin cá nhân', 'fa-solid fa-user', 'profile.html'],
-        ['bookings', 'Lịch sử đặt sân', 'fa-solid fa-calendar-days', 'booking-history.html'],
-        ['password', 'Đổi mật khẩu', 'fa-solid fa-lock', 'change-password.html'],
-    ];
+    const entries = user.role === 'host'
+        ? [
+            ['info', 'Thông tin cá nhân', 'fa-solid fa-user', 'host/profile.html'],
+            ['bookings', 'Tổng quan Host', 'fa-solid fa-gauge-high', 'host/'],
+            ['password', 'Đổi mật khẩu', 'fa-solid fa-lock', 'change-password.html'],
+        ]
+        : [
+            ['info', 'Thông tin cá nhân', 'fa-solid fa-user', 'profile.html'],
+            ['bookings', 'Lịch sử đặt sân', 'fa-solid fa-calendar-days', 'booking-history.html'],
+            ['password', 'Đổi mật khẩu', 'fa-solid fa-lock', 'change-password.html'],
+        ];
     for (const [key, label, icon, href] of entries) {
         const link = element('a', null, `profile-menu-item${active === key ? ' active' : ''}`);
         link.href = href;
