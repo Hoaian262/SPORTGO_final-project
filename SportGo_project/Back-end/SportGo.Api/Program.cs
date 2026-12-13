@@ -28,6 +28,9 @@ builder.Services.AddScoped<CustomerRepository>();
 builder.Services.AddScoped<HostOperationsRepository>();
 builder.Services.AddScoped<AdminOperationsRepository>();
 builder.Services.AddScoped<VoucherRepository>();
+builder.Services.AddHttpClient<IEmailService, EmailService>(client => client.Timeout = TimeSpan.FromSeconds(15))
+    .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
+builder.Services.AddHostedService<MailWorker>();
 builder.AddSupabaseAuthentication();
 
 // Add services to the container.
