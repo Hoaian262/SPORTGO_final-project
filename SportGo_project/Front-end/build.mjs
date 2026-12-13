@@ -1,8 +1,11 @@
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { headerFor } from './JS/layout.js';
 
 const root = realpathSync(dirname(fileURLToPath(import.meta.url)));
+const header = readFileSync(join(root, 'components/header.html'), 'utf8');
+const footer = readFileSync(join(root, 'components/footer.html'), 'utf8');
 const output = join(root, 'dist');
 const apiUrl = URL.parse(process.env.SPORTGO_API_URL?.trim() ?? '');
 if (!apiUrl || apiUrl.protocol !== 'https:' || apiUrl.username || apiUrl.password ||
@@ -52,11 +55,12 @@ for (const directory of ['', 'host', 'admin']) {
         let page = html.replace('</head>', `    ${meta}\n</head>`);
         if (page === html) throw new Error(`Missing closing head in ${join(directory, entry.name)}`);
 
-        if (!directory && /class=["'][^"']*\bheader-actions\b/.test(page)) {
-            const accountScripts = [];
-            if (!page.includes('src="JS/api.js"')) accountScripts.push('<script src="JS/api.js"></script>');
-            if (!page.includes('src="JS/home-header.js"')) accountScripts.push('<script src="JS/home-header.js"></script>');
-            if (accountScripts.length) page = page.replace('</body>', `    ${accountScripts.join('\n    ')}\n</body>`);
+        if (page.includes('data-layout="header"')) {
+            const host = directory === 'host';
+            page = page.replace('<div data-layout="header"></div>', () => headerFor(header, entry.name, host))
+                .replace('<div data-layout="footer"></div>', () => footer)
+                .replace(/<script type="module" src="(?:\.\.\/)?JS\/layout\.js"><\/script>/,
+                    host ? '' : '<script src="JS/home-header.js"></script>');
         }
 
         writeFileSync(join(destination, entry.name), page);

@@ -160,3 +160,8 @@
 - **Công cụ** Codex trên nhánh refactor/codebase-cleanup, nền ab45a40.
 - **Thay đổi** Dọn phụ thuộc Node và mã UI chết, xử lý phiên đăng nhập và lịch sân, tách lựa chọn dịch vụ email, kiểm tra cấu hình Compose và khởi động lại dịch vụ phụ thuộc.
 - **Xác minh** Build Release, kiểm tra site tĩnh, ESLint, kiểm thử phiên, Chrome local ở hai chiều rộng, Mailpit, pgAdmin, phân quyền, hai khách đặt trùng giờ và dữ liệu sau restart. Chưa giao dịch VNPay thực hoặc gửi mail ra ngoài.
+
+## 13/12/2026 — Header và footer dùng chung
+
+- Codex tách hai thành phần vào Front-end/components, giữ hero riêng và menu Host. JS/layout.js tải khi chạy local, build.mjs ghép sẵn HTML khi xuất dist.
+- Xác minh bằng Chrome local trên 18 trang và kiểm tra bản build 22 trang.

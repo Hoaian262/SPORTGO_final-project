@@ -10,7 +10,10 @@ const api = new URL(process.env.SPORTGO_API_URL).origin;
 const pages = [
     'index.html', 'about.html', 'booking-history.html', 'change-password.html',
     'checkout.html', 'contact.html', 'courts-details.html', 'courts.html',
-    'payment-result.html', 'profile.html', 'host/index.html', 'admin/index.html'
+    'payment-result.html', 'profile.html', 'host/index.html', 'admin/index.html',
+    'booking-guide.html', 'cancellation-policy.html', 'faq.html', 'preview-checkout.html',
+    'preview-court.html', 'privacy-policy.html', 'report-issue.html', 'terms-of-use.html',
+    'host/profile.html', 'host/change-password.html'
 ];
 
 function checkTarget(value, from) {
@@ -29,6 +32,14 @@ function checkTarget(value, from) {
 for (const page of pages) {
     checkTarget('/' + page, 'index.html');
     const html = readFileSync(join(dist, page), 'utf8');
+    assert.doesNotMatch(html, /data-layout=|src="(?:\.\.\/)?JS\/layout\.js"/, page);
+    const customer = !page.includes('/') && !['contact.html', 'payment-result.html'].includes(page);
+    if (customer || ['host/profile.html', 'host/change-password.html'].includes(page)) {
+        assert.equal(html.match(/class="header-container"/g)?.length, 1, page);
+        assert.equal(html.match(/class="site-footer"/g)?.length ?? 0, Number(customer), page);
+        assert.equal(html.match(/src="(?:\.\.\/)?JS\/api\.js/g)?.length, 1, page);
+        assert.equal(html.match(/src="JS\/home-header\.js/g)?.length ?? 0, Number(customer), page);
+    }
     assert.ok(html.includes(`<meta name="sportgo-api-url" content="${api}">`), `${page}: API origin missing`);
     for (const [, target] of html.matchAll(/\b(?:href|src)=["']([^"']+)["']/gi)) checkTarget(target, page);
 }
