@@ -1,6 +1,6 @@
 # SportGo trên Docker Desktop
 
-Chạy độc lập với Supabase Production trên máy x86-64 với Docker Compose v2. Các lệnh dưới đây dùng PowerShell từ thư mục gốc Git. Node.js 20 trở lên chỉ cần cho bài kiểm thử tự động.
+Chạy độc lập với Supabase Production trên máy x86-64 với Docker Compose v2.17 trở lên. Các lệnh dưới đây dùng PowerShell từ thư mục gốc Git. Node.js 22 trở lên chỉ cần cho bài kiểm thử tự động.
 
 ## Lần đầu
 
@@ -60,11 +60,14 @@ SELECT code, discount_value FROM public.vouchers WHERE code = 'SPORTGO10';
 Từ dev, khi toàn bộ dịch vụ đã sẵn sàng, chạy các lệnh sau.
 
 ```powershell
+node --test api-session.test.mjs
 node check-pgadmin.mjs
 node smoke.mjs
 ```
 
 Bài kiểm thử pgAdmin dùng server mặc định có ID 1. Smoke test tạo một tài khoản QA, đọc thư Mailpit, xác nhận email, đặt một giờ sân, áp voucher và hủy đơn. Bài kiểm thử để lại dữ liệu QA trong database local. Có thể thao tác thủ công bằng email mới thuộc miền sportgo.test, mở Mailpit và nhấn liên kết xác nhận. Nếu đăng ký liên tiếp gặp giới hạn tốc độ, chờ rồi thử lại.
+
+Kiểm thử phiên mô phỏng nhiều phản hồi 401, chuyển tài khoản và đăng xuất trong lúc làm mới token. Smoke test còn kiểm tra quyền truy cập dashboard và hai khách đặt cùng khung giờ. Một yêu cầu phải thành công, yêu cầu còn lại nhận HTTP 409.
 
 ## VNPay Sandbox
 
@@ -76,6 +79,8 @@ Mặc định không có thông tin merchant. Chỉ điền DEV_VNP_TMN và DEV_
 docker compose stop
 docker compose up -d --build --wait
 ```
+
+Khi cần khởi động lại PostgreSQL, dùng `docker compose restart db` rồi `docker compose up -d --wait`. Compose khởi động lại auth và backend để bỏ kết nối cũ. Lệnh restart trực tiếp trên riêng container db không thực hiện bước này.
 
 Không dùng down -v hay volume prune. Để thử cài mới mà vẫn giữ dữ liệu chính, dừng bộ hiện tại, chọn một project name chưa dùng rồi chạy như sau.
 

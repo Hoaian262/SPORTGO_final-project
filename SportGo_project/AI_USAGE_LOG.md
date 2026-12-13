@@ -154,3 +154,9 @@
 - **Yêu cầu** Hiển thị voucher/trạng thái giao dịch trong danh sách và chi tiết đơn; đưa tra cứu hủy/hoàn tiền về đơn đặt sân, bỏ mục Hoàn tiền bên trái.
 - **Thay đổi** Bổ sung mã voucher và trạng thái thanh toán vào danh sách; chi tiết gồm thời điểm/lý do hủy, voucher, thanh toán và yêu cầu hoàn tiền; thông báo mở đúng đơn; gỡ mục Hoàn tiền khỏi menu. Giao diện nêu rõ API hiện chưa hỗ trợ thực hiện hoàn tiền/đối soát.
 - **Xác minh** Kiểm tra cú pháp JavaScript, biên dịch API và `git diff --check`.
+
+## 13/12/2026 — Rà soát và dọn mã nguồn
+
+- **Công cụ** Codex trên nhánh refactor/codebase-cleanup, nền ab45a40.
+- **Thay đổi** Dọn phụ thuộc Node và mã UI chết, xử lý phiên đăng nhập và lịch sân, tách lựa chọn dịch vụ email, kiểm tra cấu hình Compose và khởi động lại dịch vụ phụ thuộc.
+- **Xác minh** Build Release, kiểm tra site tĩnh, ESLint, kiểm thử phiên, Chrome local ở hai chiều rộng, Mailpit, pgAdmin, phân quyền, hai khách đặt trùng giờ và dữ liệu sau restart. Chưa giao dịch VNPay thực hoặc gửi mail ra ngoài.

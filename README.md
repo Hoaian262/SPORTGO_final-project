@@ -2,7 +2,28 @@
 
 ## Chạy bản tích hợp
 
-Trạng thái hiện tại là **READY FOR LEADER REVIEW**. Nhánh tích hợp và clean-clone verification chờ Team Leader. Xem [bàn giao Foundation](SportGo_project/docs/TEAM_HANDOVER.md), [thiết lập local](SportGo_project/docs/DEVELOPMENT_GUIDE.md), [phân module](SportGo_project/docs/MODULE_OWNERSHIP.md) và [Git workflow](SportGo_project/docs/GIT_WORKFLOW.md).
+Để phát triển và kiểm thử độc lập với Production, dùng [Docker Development](docs/DOCKER_SETUP_VI.md). Từ thư mục gốc trên Windows, chạy các lệnh dưới đây. Chỉ chạy `init.ps1` khi chưa có `dev/.env`.
+
+```powershell
+Set-Location dev
+powershell -NoProfile -ExecutionPolicy Bypass -File .\init.ps1
+docker compose up -d --build --wait --wait-timeout 180
+```
+
+Mở [SportGo local](http://localhost:18080). Dùng Node 22 trở lên để chạy `node --test api-session.test.mjs`, `node check-pgadmin.mjs` và `node smoke.mjs` trong thư mục dev. Smoke test tạo và hủy đơn trong database Docker. Các script trong Back-end/tests đọc cấu hình khác, cần xác minh đích kết nối trước khi chạy.
+
+| Thư mục | Nội dung |
+|---|---|
+| SportGo_project/Front-end | HTML, CSS, JS, images và build.mjs |
+| SportGo_project/Back-end/SportGo.Api | API .NET, controller, dịch vụ, repository và Dockerfile triển khai |
+| SportGo_project/Back-end/db/migrations | Lịch sử migration |
+| dev | Compose, PostgreSQL, GoTrue, Mailpit, dữ liệu mẫu và kiểm thử local |
+| deployment | Kiểm tra CI và tài liệu triển khai |
+| docs và SportGo_project/docs | Hướng dẫn Docker, tài liệu nhóm và bằng chứng học tập |
+
+Xem [bàn giao Foundation](SportGo_project/docs/TEAM_HANDOVER.md), [thiết lập local](SportGo_project/docs/DEVELOPMENT_GUIDE.md), [phân module](SportGo_project/docs/MODULE_OWNERSHIP.md) và [Git workflow](SportGo_project/docs/GIT_WORKFLOW.md).
+
+### Chạy trực tiếp ngoài Docker
 
 Backend sử dụng ASP.NET Core 10, Dapper và Supabase PostgreSQL. Frontend chạy dưới dạng website tĩnh. Các phần bên dưới ghi lại phạm vi các buổi dự án trước khi tích hợp.
 
