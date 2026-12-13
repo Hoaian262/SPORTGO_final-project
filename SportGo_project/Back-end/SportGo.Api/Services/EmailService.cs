@@ -15,7 +15,7 @@ public interface IEmailService
     Task<MailResult> SendAsync(MailJob job, CancellationToken token);
 }
 
-public sealed class EmailService(HttpClient client, IConfiguration config) : IEmailService
+public sealed class EmailService(HttpClient client, IConfiguration config, IWebHostEnvironment environment) : IEmailService
 {
     public static (string Subject, string Html, string Text) Render(MailJob job)
     {
@@ -56,6 +56,16 @@ public sealed class EmailService(HttpClient client, IConfiguration config) : IEm
 
     public async Task<MailResult> SendAsync(MailJob job, CancellationToken token)
     {
+        if (environment.IsDevelopment() && config.GetValue<bool>("SportGo:DockerDevelopment"))
+        {
+            var preview = Render(job);
+            using var smtp = new System.Net.Mail.SmtpClient("mailpit", 1025);
+            using var message = new System.Net.Mail.MailMessage("dev@sportgo.test", job.Recipient,
+                preview.Subject, preview.Html.Replace("https://sportgo-five.vercel.app/", "http://localhost:18080/"))
+                { IsBodyHtml = true };
+            await smtp.SendMailAsync(message, token);
+            return new("accepted", "mailpit");
+        }
         var brevo = string.Equals(config["Email:Provider"], "Brevo", StringComparison.OrdinalIgnoreCase);
         if (brevo && (string.IsNullOrWhiteSpace(config["Email:BrevoApiKey"]) ||
                       string.IsNullOrWhiteSpace(config["Email:From"])))
@@ -106,13 +116,15 @@ public sealed class EmailService(HttpClient client, IConfiguration config) : IEm
 }
 
 public sealed class MailWorker(NpgsqlDataSource database, IServiceScopeFactory scopes,
-    IConfiguration config, ILogger<MailWorker> log) : BackgroundService
+    IConfiguration config, ILogger<MailWorker> log, IWebHostEnvironment environment) : BackgroundService
 {
     protected override async Task ExecuteAsync(CancellationToken token)
     {
         var keyName = string.Equals(config["Email:Provider"], "Brevo", StringComparison.OrdinalIgnoreCase)
             ? "Email:BrevoApiKey" : "Email:ApiKey";
-        if (string.IsNullOrWhiteSpace(config[keyName])) return;
+        if (string.IsNullOrWhiteSpace(config[keyName]) &&
+            !(environment.IsDevelopment() &&
+              config.GetValue<bool>("SportGo:DockerDevelopment"))) return;
         while (!token.IsCancellationRequested)
         {
             var delay = 15;

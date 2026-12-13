@@ -1,0 +1,64 @@
+// Node 20+, local demo environment only. Never print tokens or mail bodies.
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {setTimeout as wait} from 'node:timers/promises';
+const env = readFileSync(new URL('.env',import.meta.url),'utf8');
+const password = env.match(/^DEV_DEMO_PASSWORD=(.+)$/m)[1].trim();
+for (const script of ['api.js','court-detail.js']) {
+    const response=await fetch('http://127.0.0.1:18080/JS/'+script);
+    assert.ok(response.ok && !(await response.text()).includes('localhost:5292'));
+}
+console.log('PASS frontend API routing');
+const base='http://127.0.0.1:18080/api/';
+let bearer;
+async function api(path, body, method=body?'POST':'GET') {
+    const headers={'Content-Type':'application/json'};
+    if (bearer) headers.Authorization='Bearer '+bearer;
+    const response=await fetch(base+path,{method,headers,body:JSON.stringify(body),redirect:'error'});
+    if (!response.ok) throw Error(path+' HTTP '+response.status);
+    const text=await response.text();
+    return text && JSON.parse(text);
+}
+async function login(email,role){
+    bearer=null;
+    bearer=(await api('auth/login',{email,password})).access_token;
+    const me=await api('auth/me');
+    assert.equal(me.role,role);
+    console.log('PASS login',role);
+}
+for (const role of ['customer','host','admin']) await login(role+'@sportgo.test',role);
+bearer=null;
+const email='qa'+Date.now()+'@sportgo.test';
+const inbox='http://127.0.0.1:18025/api/v1/';
+async function mail(afterId){
+    for(let i=0;i<30;i++){
+        const list=await (await fetch(inbox+'messages')).json();
+        const msg=list.messages.find(m=>m.ID!==afterId && m.To.some(t=>t.Address===email));
+        if(msg) return (await fetch(inbox+'message/'+msg.ID)).json();
+        await wait(1000);
+    }
+    throw Error('Mailpit timeout');
+}
+await api('auth/register',{email,password,fullName:'QA Local'});
+const confirmation=await mail();
+const tokenHash=confirmation.HTML.match(/token_hash=([a-zA-Z0-9_-]+)/)?.[1];
+assert.ok(tokenHash,'Missing verification link');
+await api('auth/verify-email',{tokenHash});
+console.log('PASS signup, Mailpit, verification');
+await login(email,'customer');
+assert.equal((await api('customer/welcome-offer')).code,'SPORTGO10');
+const venue=(await api('catalog/venues')).items.find(v=>v.slug==='sportgo-demo');
+const court=(await api('catalog/venues/'+venue.id)).courts[0];
+const day=new Date(Date.now()+2*86400000).toISOString().slice(0,10);
+const slots=await api('catalog/courts/'+court.id+'/slots?date='+day);
+const booking=await api('bookings',{venueId:venue.id,slotIds:[slots[0].id],contactName:'QA Local',contactPhone:'0900000000',contactEmail:email});
+const url='bookings/'+booking.booking_id;
+const checkout=await api(url+'/checkout',{services:[],voucherCode:'SPORTGO10'},'PUT');
+assert.equal(checkout.discount_amount,15000);
+assert.equal(checkout.total_amount,135000);
+assert.equal(await api('customer/welcome-offer'),'');
+console.log('PASS booking, checkout, voucher reservation');
+await api(url+'/cancel',{reason:'Local smoke test'});
+const cancelled=await mail(confirmation.ID);
+assert.ok(cancelled.Subject.includes('SportGo'));
+console.log('PASS cancellation and transactional Mailpit email');
