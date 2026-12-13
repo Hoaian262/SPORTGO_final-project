@@ -40,16 +40,35 @@ public sealed class PaymentRepository(DbConnectionFactory database)
             throw new InvalidPaymentHoldException();
         }
 
-        var payment = await connection.QuerySingleAsync<PendingPayment>(new CommandDefinition("""
-            SELECT result->>'transaction_ref' AS TransactionRef,
-                   (result->>'amount')::numeric AS Amount,
-                   LEAST((result->>'expires_at')::timestamptz, (
-                       SELECT min(i.start_at) FROM public.booking_items i WHERE i.booking_id = @bookingId
-                   )) AS ExpiresAt
-            FROM (SELECT public.initiate_payment(@customerId, @bookingId) AS result) p
+        // Read the locked rows even when the RPC reuses an earlier pending attempt.
+        await connection.ExecuteAsync(new CommandDefinition("""
+            SELECT public.initiate_payment(@customerId, @bookingId)
             """, parameters, transaction, cancellationToken: cancellationToken));
+        var payment = await connection.QuerySingleOrDefaultAsync<PendingPayment>(new CommandDefinition("""
+            SELECT p.transaction_ref AS TransactionRef, p.amount AS Amount,
+                   LEAST(b.expires_at, (SELECT min(i.start_at) FROM public.booking_items i
+                                        WHERE i.booking_id = b.id)) AS ExpiresAt
+            FROM public.payments p JOIN public.bookings b ON b.id = p.booking_id
+            WHERE b.id = @bookingId AND b.status = 'pending_payment'
+              AND p.status = 'pending' AND p.provider = 'vnpay' AND p.currency = 'VND'
+              AND p.amount = b.total_amount AND p.amount > 0 AND p.amount = trunc(p.amount)
+              AND b.expires_at > clock_timestamp()
+            FOR UPDATE OF p
+            """, parameters, transaction, cancellationToken: cancellationToken));
+        if (payment is null || string.IsNullOrWhiteSpace(payment.TransactionRef))
+            throw new InvalidPaymentHoldException();
         await transaction.CommitAsync(cancellationToken);
         return payment;
+    }
+
+    public async Task<Guid?> FindBookingAsync(string reference, decimal amount, CancellationToken token)
+    {
+        await using var connection = await database.CreateConnectionAsync(token);
+        return await connection.QuerySingleOrDefaultAsync<Guid?>(new CommandDefinition("""
+            SELECT booking_id FROM public.payments
+            WHERE transaction_ref = @reference AND provider = 'vnpay'
+              AND currency = 'VND' AND amount = @amount
+            """, new { reference, amount }, cancellationToken: token));
     }
 
     public async Task<bool> ConfirmAsync(string reference, decimal amount, string responseCode,
