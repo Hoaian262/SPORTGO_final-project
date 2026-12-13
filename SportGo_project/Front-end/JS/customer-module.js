@@ -5,6 +5,42 @@ import {
 } from './live-pages.js';
 import { createAccountShell, accountHeader, accountMessage } from './account-ui.js?v=2';
 
+async function emailAction(reset) {
+    // Fragments stay out of HTTP logs. Require a user action before consuming the link.
+    const tokenHash = new URLSearchParams(location.hash.slice(1)).get('token_hash');
+    history.replaceState(null, '', location.pathname + location.search);
+    const title = reset ? 'Đặt lại mật khẩu' : 'Xác nhận email';
+    const panel = section(title);
+    const status = message('');
+    panel.append(status);
+    if (!tokenHash || !/^[a-zA-Z0-9_-]{32,256}$/.test(tokenHash)) {
+        status.textContent = 'Liên kết không hợp lệ. Vui lòng mở lại email mới nhất.';
+        panel.append(link('Về đăng nhập', 'profile.html?view=login'));
+        return;
+    }
+    const form = node('form', null, { class: 'sg-live-form' });
+    if (reset) {
+        const rules = { required: '', type: 'password', minlength: 8, maxlength: 256, autocomplete: 'new-password' };
+        field(form, 'Mật khẩu mới (từ 8 ký tự)', 'password', rules);
+        field(form, 'Nhập lại mật khẩu mới', 'repeat', rules);
+    } else {
+        status.textContent = 'Nhấn xác nhận để hoàn tất đăng ký tài khoản SportGo.';
+    }
+    form.append(action(title));
+    panel.append(form);
+    wire(form, status, async values => {
+        const body = { tokenHash };
+        if (reset) {
+            body.newPassword = values.get('password');
+            if (body.newPassword !== values.get('repeat')) throw new Error('Hai mật khẩu chưa khớp.');
+        }
+        await api.request(reset ? 'auth/reset-password' : 'auth/verify-email', { method: 'POST', body });
+        form.remove();
+        status.textContent = reset ? 'Đã đổi mật khẩu. Hãy đăng nhập bằng mật khẩu mới.' : 'Đã xác nhận email. Bạn có thể đăng nhập.';
+        panel.append(link(api.session() ? 'Về tài khoản' : 'Đăng nhập', 'profile.html?view=login'));
+    });
+}
+
 async function profile() {
     const modes = {
         login: 'Đăng nhập',
@@ -13,6 +49,7 @@ async function profile() {
     };
 
     const view = query.get('view');
+    if (view === 'reset' || view === 'verify') return emailAction(view === 'reset');
     const mode = Object.hasOwn(modes, view) ? view : 'login';
 
     const panel = section(
@@ -134,7 +171,9 @@ async function profile() {
                         : 'profile.html';
                 location.replace(destination);
             } else {
-                status.textContent = 'Kiểm tra email để tiếp tục.';
+                status.textContent = method === 'recover'
+                    ? 'Nếu tài khoản tồn tại, bạn sẽ nhận được liên kết đặt lại mật khẩu. Vui lòng kiểm tra cả thư rác.'
+                    : 'Hãy mở email xác nhận mới nhất để hoàn tất đăng ký.';
             }
         });
 
