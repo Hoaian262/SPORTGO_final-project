@@ -29,7 +29,7 @@ export function createAccountShell(user, active) {
         ? [
             ['info', 'Thông tin cá nhân', 'fa-solid fa-user', 'host/profile.html'],
             ['bookings', 'Tổng quan Host', 'fa-solid fa-gauge-high', 'host/'],
-            ['password', 'Đổi mật khẩu', 'fa-solid fa-lock', 'change-password.html'],
+            ['password', 'Đổi mật khẩu', 'fa-solid fa-lock', 'host/change-password.html'],
         ]
         : [
             ['info', 'Thông tin cá nhân', 'fa-solid fa-user', 'profile.html'],

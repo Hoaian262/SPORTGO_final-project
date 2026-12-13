@@ -122,7 +122,7 @@ document.querySelectorAll("[data-profile-action]").forEach(button => {
             }
 
             if (action === "password") {
-                window.location.href = "../change-password.html";
+                window.location.href = "change-password.html";
                 return;
             }
 
