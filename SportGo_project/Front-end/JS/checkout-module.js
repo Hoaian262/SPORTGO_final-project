@@ -202,19 +202,11 @@ async function checkout() {
         field(paymentForm, 'Mã voucher (nếu có)', 'voucherCode', { maxlength: 60, autocomplete: 'off' }).value = booking.voucherCode || '';
         const method = node('div', null, { class: 'checkout-payment-method' });
         method.append(node('strong', 'Phương thức thanh toán trực tuyến'));
-        const paymentOptions = [
-            ['bank', 'Chuyển khoản ngân hàng'],
-            ['wallet', 'Ví điện tử'],
-            ['gateway', 'Cổng thanh toán trực tuyến · VNPay'],
-        ];
-        for (const [value, label] of paymentOptions) {
-            const methodLabel = node('label', null, { class: 'checkout-payment-option' });
-            const radio = node('input', null, { type: 'radio', name: 'paymentProvider', value });
-            if (value === 'gateway') radio.checked = true;
-            methodLabel.append(radio, node('span', label));
-            method.append(methodLabel);
-        }
-        method.append(node('small', 'Thanh toán hiện được xử lý qua VNPay; ngân hàng hoặc ví khả dụng sẽ được chọn tại cổng thanh toán.'));
+        const methodLabel = node('label', null, { class: 'checkout-payment-option' });
+        const radio = node('input', null, { type: 'radio', name: 'paymentProvider', value: 'gateway' });
+        radio.checked = true;
+        methodLabel.append(radio, node('span', 'VNPay Sandbox'));
+        method.append(methodLabel, node('small', 'Chỉ dùng thẻ thử nghiệm của VNPay. Không nhập thông tin thẻ thật.'));
         paymentForm.append(method);
         paymentForm.append(action('Cập nhật dịch vụ và thanh toán'));
         contact.append(paymentForm);
@@ -238,7 +230,12 @@ async function checkout() {
                 voucherCode: values.get('voucherCode') || null
             });
             const payment = await write('payments/vnpay/' + encodeURIComponent(bookingId), 'POST');
-            location.assign(payment.paymentUrl);
+            const target = new URL(payment.paymentUrl);
+            if (target.origin !== 'https://sandbox.vnpayment.vn' || target.pathname !== '/paymentv2/vpcpay.html') {
+                throw new Error('Địa chỉ VNPay Sandbox không hợp lệ.');
+            }
+            sessionStorage.setItem('sportgo.paymentBooking', bookingId);
+            location.assign(target.href);
         });
     } else {
         holdBanner.classList.add('checkout-hold-banner--inactive');
