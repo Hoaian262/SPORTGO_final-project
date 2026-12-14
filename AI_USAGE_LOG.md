@@ -253,3 +253,8 @@
 
 - Codex cập nhật truy vấn lịch sân để đánh dấu `booked` khi slot còn bị trả về `available` nhưng có booking đang chờ thanh toán còn hạn hoặc booking đã xác nhận gắn với slot đó. Khi dữ liệu có nhiều dòng cùng sân/giờ, giao diện ưu tiên trạng thái đã giữ/đặt để không chọn nhầm dòng `available`; cập nhật cache-bust trang chi tiết.
 - Chưa chạy kiểm thử theo yêu cầu tác vụ; cần khởi động lại API và kiểm tra một booking thực tế.
+
+## 15/12/2026 — Hiển thị màu xám cho khung giờ đã đặt
+
+- Codex phát hiện `booking-flow.css` tải sau CSS chính và quy tắc `.booking-slot` ghi đè màu xám của trạng thái `booked`. Thêm selector có độ ưu tiên cao hơn để khung giờ đã đặt hiển thị màu xám trên giao diện responsive.
+- Chưa chạy kiểm thử; cần xác nhận trên Vercel sau khi deploy.
