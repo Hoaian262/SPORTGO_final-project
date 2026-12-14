@@ -169,16 +169,17 @@ function venueCard(venue, date, featured = false, favoriteIds = new Set()) {
     });
     image.append(photo, favorite, favoriteStatus);
     const content = node('div', null, { class: featured ? 'home-court-content' : 'court-card-content' });
-    const details = link('Xem chi tiết', venueLink(venue.id) + (date ? '&date=' + encodeURIComponent(date) : ''));
+    const detailHref = venueLink(venue.id) + (date ? '&date=' + encodeURIComponent(date) : '');
+    const details = link('Đặt sân', detailHref + '#court-booking');
     if (featured) details.className = 'home-court-button';
     card.addEventListener('click', event => {
         if (event.target.closest('a, button')) return;
-        location.assign(details.href);
+        location.assign(detailHref);
     });
     card.addEventListener('keydown', event => {
         if (event.key !== 'Enter' || event.target !== card) return;
         event.preventDefault();
-        location.assign(details.href);
+        location.assign(detailHref);
     });
     const bottom = node('div', null, { class: 'court-card-bottom' });
     bottom.append(node('p', currency.format(venue.minimumPrice) + '/giờ', { class: 'court-card-price' }), details);
