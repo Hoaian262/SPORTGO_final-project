@@ -5,8 +5,6 @@ import {
 } from './live-pages.js';
 import { createAccountShell, accountHeader, accountMessage } from './account-ui.js?v=2';
 
-import { showWelcomeOffer } from './welcome-offer.js';
-
 async function registrationSuccess(status, signedIn) {
     status.textContent = '';
     const title = 'Bạn đã đăng ký thành công';
@@ -16,7 +14,8 @@ async function registrationSuccess(status, signedIn) {
         : 'Đang chuyển về trang chủ. Hãy đăng nhập để nhận ưu đãi dành cho thành viên mới.'));
     document.body.append(dialog);
     dialog.showModal();
-    sessionStorage.setItem('sportgoWelcome', signedIn ? 'ready' : 'login');
+    if (signedIn) sessionStorage.removeItem('sportgoAfterVerification');
+    else sessionStorage.setItem('sportgoAfterVerification', 'login');
     await new Promise(resolve => {
         const timer = setTimeout(resolve, signedIn ? 2000 : 3500);
         dialog.addEventListener('close', () => {
@@ -179,8 +178,8 @@ async function profile() {
             if (session?.access_token) {
                 api.save(session);
                 if (method === 'register') return registrationSuccess(status, true);
-                const afterVerification = sessionStorage.getItem('sportgoWelcome') === 'login';
-                sessionStorage.removeItem('sportgoWelcome');
+                const afterVerification = sessionStorage.getItem('sportgoAfterVerification') === 'login';
+                sessionStorage.removeItem('sportgoAfterVerification');
 
                 const target = query.get('return') || '';
 
@@ -192,7 +191,6 @@ async function profile() {
 
                 const user = await api.request('auth/me', secured);
                 if (afterVerification && user.role === 'customer') {
-                    sessionStorage.setItem('sportgoWelcome', 'ready');
                     location.replace('index.html');
                     return;
                 }
@@ -254,13 +252,6 @@ async function profile() {
     };
     paintInfo();
     content.append(info);
-    if (user.role === 'customer') {
-        showWelcomeOffer(content, user).catch(() => {
-            // A temporary offer lookup failure must not block profile editing.
-            content.append(message('Chưa tải được ưu đãi. Vui lòng thử lại sau.'));
-        });
-    }
-
     const form = node('form', null, { class: 'sg-live-form account-edit-form', hidden: '' });
     field(form, 'Họ và tên', 'fullName', { required: '', maxlength: 120, autocomplete: 'name' }).value = user.fullName || '';
     field(form, 'Số điện thoại', 'phone', { type: 'tel', maxlength: 30, autocomplete: 'tel' }).value = user.phone || '';

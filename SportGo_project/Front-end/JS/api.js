@@ -75,4 +75,12 @@
     }
 
     window.sportGoApi = { request, session, save };
+
+    const path = location.pathname.toLowerCase();
+    if (!path.includes('/host/') && !path.includes('/admin/')) {
+        const moduleUrl = new URL('./welcome-offer.js', document.currentScript.src);
+        import(moduleUrl.href)
+            .then(({ scheduleVisitorOffer }) => scheduleVisitorOffer())
+            .catch(error => console.warn('SportGo welcome offer', error));
+    }
 })();

@@ -1,5 +1,12 @@
 # Nhật ký sử dụng AI
 
+## 14/12/2026 — Popup ưu đãi theo thời gian truy cập
+
+- **Công cụ** Codex.
+- **Yêu cầu** Không bật popup khi đăng ký; chờ người dùng duyệt web khoảng 3–5 giây, hiển thị trên trang đang mở và áp dụng thiết kế preview mới nhất.
+- **Thay đổi** Dùng mốc 3,5 giây liên tục qua điều hướng trang; không chạy hoặc giữ bộ đếm trong màn đăng nhập/đăng ký; áp dụng tiêu đề Barlow Condensed, chữ nảy, đếm phần trăm, vé voucher và minh họa sân luân phiên. Khách chưa đăng nhập lấy chiến dịch đang hoạt động qua endpoint công khai; khách đã đăng nhập chỉ thấy ưu đãi nếu tài khoản đủ điều kiện. Thêm endpoint chỉ đọc, ẩn ưu đãi hết hạn/hết lượt.
+- **Xác minh** Kiểm tra cú pháp các module JavaScript, `git diff --check` và build Release API thành công. Chưa kiểm tra popup trực quan trên trình duyệt.
+
 ## 13/12/2026 — Demo phân tích kinh doanh riêng từng Host
 
 - **Yêu cầu** Thêm tư vấn kinh doanh vào Dashboard, dùng số liệu thật của Host, demo trước khi commit. Người dùng chọn phân tích dữ liệu trước, cấu hình mô hình AI sau.

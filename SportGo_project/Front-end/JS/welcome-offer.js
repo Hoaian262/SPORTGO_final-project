@@ -1,5 +1,7 @@
-import { api, secured, node, action } from './live-pages.js';
+import { api, secured, node } from './live-pages.js';
 
+const DWELL_MS = 3500;
+const VISIT_START_KEY = 'sportgo-promo-visit-start';
 const OUTER = 'M10 10H290V170H10Z';
 const SPORTS = [
     {
@@ -55,35 +57,44 @@ function money(value) {
     return new Intl.NumberFormat('vi-VN').format(Number(value)) + 'đ';
 }
 
+function headline(text, letters) {
+    return text.split(' ').map(word => `<span class="sg-word">${[...word].map(char =>
+        `<span class="sg-letter" style="--i:${letters.index++}">${char}</span>`
+    ).join('')}</span>`).join(' ');
+}
+
 function buildMarkup(offer) {
-    const percent = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 1 }).format(Number(offer.percent));
+    const percent = Number(offer.percent);
     const code = String(offer.code || '');
     const expires = new Date(offer.expiresAt);
-    const expiryText = Number.isNaN(expires.getTime())
-        ? ''
-        : new Intl.DateTimeFormat('vi-VN', {
-            dateStyle: 'short', timeStyle: 'short', timeZone: 'Asia/Ho_Chi_Minh'
-        }).format(expires);
+    const expiryText = Number.isNaN(expires.getTime()) ? '' : new Intl.DateTimeFormat('vi-VN', {
+        dateStyle: 'short', timeStyle: 'short', timeZone: 'Asia/Ho_Chi_Minh'
+    }).format(expires);
     const terms = [
+        'Ưu đãi dành cho thành viên mới đủ điều kiện',
         Number(offer.minimum) > 0 ? `Áp dụng cho đơn từ ${money(offer.minimum)}` : '',
         Number(offer.maximum) > 0 ? `Mức giảm tối đa ${money(offer.maximum)}` : '',
-        expiryText ? `Dùng một lần, đến ${expiryText} (giờ Việt Nam).` : 'Dùng một lần cho tài khoản đủ điều kiện.'
+        expiryText ? `Dùng một lần, đến ${expiryText} (giờ Việt Nam).` : 'Dùng một lần cho tài khoản thành viên đủ điều kiện.'
     ].filter(Boolean).join(' · ');
 
     const dialog = node('dialog', null, {
         class: 'sg-promo',
         'aria-labelledby': 'sg-promo-title'
     });
+    const letters = { index: 0 };
     dialog.innerHTML = `
         <button type="button" class="sg-promo-close" aria-label="Đóng">&times;</button>
         <div class="sg-promo-body">
             <div class="sg-promo-copy">
-                <h2 id="sg-promo-title" lang="en">Welcome <span>to the game</span></h2>
+                <h2 id="sg-promo-title" lang="en" aria-label="Welcome to the game">
+                    <span aria-hidden="true">${headline('Welcome', letters)}</span>
+                    <span aria-hidden="true">${headline('to the game', letters)}</span>
+                </h2>
                 <p class="sg-promo-sub">Chào mừng bạn đến với SportGo</p>
                 <div class="sg-ticket">
                     <div class="sg-ticket-main">
                         <span class="sg-ticket-label">VOUCHER ĐẶT SÂN</span>
-                        <strong class="sg-ticket-value">GIẢM ${percent}%</strong>
+                        <strong class="sg-ticket-value">GIẢM <span class="sg-count" data-value="${percent}">0</span>%</strong>
                         <span class="sg-ticket-code"></span>
                     </div>
                     <div class="sg-ticket-stub">
@@ -117,6 +128,29 @@ function buildMarkup(offer) {
     return dialog;
 }
 
+function countUp(target) {
+    const finalValue = Number(target.dataset.value);
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        target.textContent = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 1 }).format(finalValue);
+        return () => {};
+    }
+    let frameId;
+    const timerId = window.setTimeout(() => {
+        const startedAt = performance.now();
+        const tick = now => {
+            const progress = Math.min((now - startedAt) / 700, 1);
+            const value = finalValue * progress;
+            target.textContent = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 1 }).format(value);
+            if (progress < 1) frameId = requestAnimationFrame(tick);
+        };
+        frameId = requestAnimationFrame(tick);
+    }, 1500);
+    return () => {
+        window.clearTimeout(timerId);
+        if (frameId) cancelAnimationFrame(frameId);
+    };
+}
+
 function play(dialog) {
     const lines = dialog.querySelectorAll('.sg-lines');
     const dots = dialog.querySelectorAll('.sg-dots i');
@@ -144,33 +178,67 @@ function play(dialog) {
     return () => clearInterval(timer);
 }
 
+function readStorage(storageName, key) {
+    try { return window[storageName].getItem(key); } catch { return null; }
+}
+
+function writeStorage(storageName, key, value) {
+    try { window[storageName].setItem(key, value); } catch { /* Storage may be unavailable. */ }
+}
+
+function resetVisitStart() {
+    try { sessionStorage.removeItem(VISIT_START_KEY); } catch { /* Storage may be unavailable. */ }
+}
+
 function hasSeen(key) {
-    try { return sessionStorage.getItem(key) === '1'; } catch { return false; }
+    return Boolean(readStorage('localStorage', key) || readStorage('sessionStorage', key));
 }
 
 function remember(key) {
-    try { sessionStorage.setItem(key, '1'); } catch { /* Session storage may be unavailable. */ }
+    writeStorage('localStorage', key, '1');
+    writeStorage('sessionStorage', key, '1');
 }
 
-export async function showWelcomeOffer(content, user, onHome = false) {
-    const offer = await api.request('customer/welcome-offer', secured);
-    if (!offer || !content.isConnected || !Number.isFinite(Number(offer.percent)) || !offer.code) return;
-    await loadStyles();
+async function visitorOffer() {
+    if (!api.session()?.access_token) return api.request('offers/welcome');
+    try {
+        const user = await api.request('auth/me', secured);
+        if (user.role !== 'customer') return null;
+        return await api.request('customer/welcome-offer', secured);
+    } catch {
+        return null;
+    }
+}
 
-    const key = ['sportgo-offer', user.id, offer.code, offer.expiresAt].join(':');
+function showDialog(offer, key) {
     const dialog = buildMarkup(offer);
     const copy = dialog.querySelector('.sg-ticket-copy');
+    const stopCount = countUp(dialog.querySelector('.sg-count'));
+    const stopSports = play(dialog);
+
     copy.addEventListener('click', async () => {
+        let copied = false;
         try {
             await navigator.clipboard.writeText(offer.code);
-            copy.textContent = 'Đã chép ✓';
+            copied = true;
         } catch {
+            const field = document.createElement('textarea');
+            field.value = offer.code;
+            field.setAttribute('readonly', '');
+            field.style.position = 'fixed';
+            field.style.opacity = '0';
+            dialog.append(field);
+            field.select();
+            try { copied = document.execCommand('copy'); } catch { copied = false; }
+            field.remove();
+        }
+        copy.textContent = copied ? 'Đã chép ✓' : 'Nhấn Ctrl+C';
+        if (!copied) {
             const range = document.createRange();
             range.selectNodeContents(dialog.querySelector('.sg-ticket-code'));
             const selection = window.getSelection();
             selection.removeAllRanges();
             selection.addRange(range);
-            copy.textContent = 'Nhấn Ctrl+C';
         }
     });
 
@@ -178,32 +246,51 @@ export async function showWelcomeOffer(content, user, onHome = false) {
     dialog.addEventListener('click', event => {
         if (event.target === dialog) dialog.close();
     });
+    dialog.addEventListener('close', () => {
+        stopCount();
+        stopSports();
+        dialog.remove();
+    }, { once: true });
 
-    let stopAnimation = () => {};
-    const openDialog = () => {
-        if (dialog.open) return;
-        dialog.showModal();
-        stopAnimation = play(dialog);
-    };
-    dialog.addEventListener('close', () => stopAnimation());
-
-    if (!onHome) {
-        const open = action(`Ưu đãi thành viên · ${offer.code}`, 'button');
-        open.addEventListener('click', openDialog);
-        content.append(open);
-    }
-    content.append(dialog);
-
-    if (!hasSeen(key)) {
-        openDialog();
-        remember(key);
-    }
+    document.body.append(dialog);
+    dialog.showModal();
+    remember(key);
 }
 
-export async function welcomeOnHome() {
-    if (sessionStorage.getItem('sportgoWelcome') !== 'ready') return;
-    sessionStorage.removeItem('sportgoWelcome');
-    if (!api.session()) return;
-    const user = await api.request('auth/me', secured);
-    if (user.role === 'customer') await showWelcomeOffer(document.body, user, true);
+export function scheduleVisitorOffer() {
+    const path = location.pathname.toLowerCase();
+    if (path.includes('/host/') || path.includes('/admin/')) {
+        resetVisitStart();
+        return;
+    }
+
+    const filename = path.split('/').pop();
+    const view = new URLSearchParams(location.search).get('view');
+    const authViews = ['login', 'register', 'recover', 'resend', 'reset', 'verify'];
+    if (filename === 'profile.html' && (!api.session() || authViews.includes(view))) {
+        resetVisitStart();
+        return;
+    }
+
+    let startedAt = Number(readStorage('sessionStorage', VISIT_START_KEY));
+    if (!Number.isFinite(startedAt) || startedAt <= 0) {
+        startedAt = Date.now();
+        writeStorage('sessionStorage', VISIT_START_KEY, String(startedAt));
+    }
+
+    const remaining = Math.max(0, DWELL_MS - (Date.now() - startedAt));
+    const offerRequest = visitorOffer().catch(() => null);
+    const maybeShow = async () => {
+        if (document.visibilityState !== 'visible') {
+            document.addEventListener('visibilitychange', maybeShow, { once: true });
+            return;
+        }
+        const offer = await offerRequest;
+        if (!offer || !Number.isFinite(Number(offer.percent)) || !offer.code) return;
+        const key = `sportgo-promo-seen:${offer.code}:${offer.expiresAt || ''}`;
+        if (hasSeen(key)) return;
+        await loadStyles();
+        if (document.visibilityState === 'visible' && !hasSeen(key)) showDialog(offer, key);
+    };
+    window.setTimeout(maybeShow, remaining);
 }
