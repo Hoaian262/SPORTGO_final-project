@@ -81,14 +81,14 @@ function makeBall(texture, radius) {
 }
 
 const clamp = (v, min, max) => Math.min(max, Math.max(min, v));
-const lerp = (a, b, t) => a + (b - a) * t;
 const easeOutBack = t => 1 + 2.70158 * Math.pow(t - 1, 3) + 1.70158 * Math.pow(t - 1, 2);
 
 // ---------- Khởi tạo cảnh ----------
 function start(hostEl) {
     const canvas = document.createElement("canvas");
     canvas.className = "hero-3d-canvas";
-    canvas.setAttribute("aria-hidden", "true");
+    canvas.setAttribute("aria-label", "Rê chuột trong khung bên phải banner để xoay mô hình 3D");
+    canvas.setAttribute("role", "img");
     const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
     renderer.setClearColor(0x000000, 0);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
@@ -163,18 +163,36 @@ function start(hostEl) {
         camera.updateProjectionMatrix();
         narrow = w < 820;
         world.scale.setScalar(narrow ? 0.62 : 1);
+        world.position.x = narrow ? 1.35 : 1.45;
         hostEl.style.setProperty("--hero3d-base", narrow ? "0.55" : "1");
     }
     new ResizeObserver(resize).observe(hostEl);
     hostEl.prepend(canvas);
     resize();
 
-    // ---------- Tương tác ----------
-    const pointer = { x: 0, y: 0 };
-    window.addEventListener("pointermove", event => {
-        pointer.x = (event.clientX / window.innerWidth) * 2 - 1;
-        pointer.y = (event.clientY / window.innerHeight) * 2 - 1;
+    // ---------- Rê chuột trong vùng bóng để xoay nhẹ cả cụm ----------
+    const controlArea = { left: 0.57, right: 0.94, top: 0.03, bottom: 0.95 };
+    const targetRotation = { x: world.rotation.x, y: world.rotation.y };
+    let previousPointer = null;
+
+    hostEl.addEventListener("pointermove", event => {
+        const rect = hostEl.getBoundingClientRect();
+        const x = (event.clientX - rect.left) / rect.width;
+        const y = (event.clientY - rect.top) / rect.height;
+        if (x < controlArea.left || x > controlArea.right || y < controlArea.top || y > controlArea.bottom) {
+            previousPointer = null;
+            return;
+        }
+
+        if (previousPointer) {
+            targetRotation.y += (event.clientX - previousPointer.x) * 0.003;
+            targetRotation.x += (event.clientY - previousPointer.y) * 0.0015;
+        }
+        previousPointer = { x: event.clientX, y: event.clientY };
     }, { passive: true });
+    hostEl.addEventListener("pointerleave", () => {
+        previousPointer = null;
+    });
 
     // ---------- Vòng lặp (dừng khi hero khuất hoặc tab ẩn) ----------
     let visible = true;
@@ -207,9 +225,9 @@ function start(hostEl) {
         particles.rotation.y += dt * 0.03;
 
         world.position.y = progress * 1.8;
-        world.rotation.y = lerp(world.rotation.y, pointer.x * 0.35 + progress * 0.9, 0.05);
-        world.rotation.x = lerp(world.rotation.x, -pointer.y * 0.15, 0.05);
-        camera.position.x = lerp(camera.position.x, pointer.x * 0.4, 0.05);
+        const rotationEase = 1 - Math.exp(-dt * 5);
+        world.rotation.y += (targetRotation.y - world.rotation.y) * rotationEase;
+        world.rotation.x += (targetRotation.x - world.rotation.x) * rotationEase;
         camera.lookAt(0, 0, 0);
 
         hostEl.style.setProperty("--hero3d-fade", String(1 - progress * 0.85));
