@@ -275,12 +275,54 @@ function buildHostLikeShell(user) {
         }
     }
 
-    const support = node('div', null, { class: 'sg-sidebar-support' });
+    const support = node('div', null, {
+        class: 'sg-sidebar-support',
+        role: 'button',
+        tabindex: '0',
+        title: 'Xem thông tin hỗ trợ SportGo',
+        style: 'cursor:pointer;'
+    });
     const supIcon = node('div', null, { class: 'sg-support-icon' });
     supIcon.append(node('i', null, { class: 'fa-solid fa-headset' }));
     const supText = node('div');
     supText.append(node('strong', 'Cần hỗ trợ?'), node('span', 'Liên hệ SportGo'));
     support.append(supIcon, supText);
+
+    const openSupportModal = () => {
+        openQuickModal('Hỗ trợ & Vận hành SportGo', body => {
+            const grid = node('dl', null, { class: 'sg-booking-detail-grid' });
+            for (const [k, v] of [
+                ['Kênh hỗ trợ kỹ thuật', 'support@sportgo.vn'],
+                ['Hotline vận hành', '1900 xxxx (08:00 – 22:00)'],
+                ['Môi trường hệ thống', 'SportGo Admin Portal (MVP)'],
+                ['Lưu ý kiểm duyệt', 'Kiểm tra kỹ địa chỉ, khung giờ và lý do từ chối trước khi gửi']
+            ]) {
+                grid.append(node('dt', k), node('dd', v));
+            }
+
+            const quickActions = node('div', null, { class: 'sg-live-form', style: 'margin-top:16px;' });
+            const toNotifBtn = action('Xem trung tâm cảnh báo', 'button');
+            toNotifBtn.addEventListener('click', () => {
+                document.querySelector('.sg-booking-dialog')?.close();
+                location.hash = '#notifications';
+            });
+
+            const toSettingsBtn = action('Cài đặt tài khoản', 'button');
+            toSettingsBtn.className = 'sg-button-secondary';
+            toSettingsBtn.addEventListener('click', () => {
+                document.querySelector('.sg-booking-dialog')?.close();
+                location.hash = '#settings';
+            });
+
+            quickActions.append(toNotifBtn, toSettingsBtn);
+            body.append(grid, quickActions);
+        });
+    };
+
+    support.addEventListener('click', openSupportModal);
+    support.addEventListener('keydown', e => {
+        if (e.key === 'Enter' || e.key === ' ') openSupportModal();
+    });
     sidebar.append(sideHeader, nav, support);
 
     // 2. Vùng làm việc bên phải (Topbar trắng + Main)
@@ -1249,7 +1291,6 @@ async function renderVenues(container) {
         showCourtsView();
     } else {
         await showVenuesView();
-        // Mở thẳng modal hồ sơ nếu chuyển từ Trung tâm thông báo
         const targetVenueId = sessionStorage.getItem('sg_admin_open_venue_id');
         if (targetVenueId) {
             sessionStorage.removeItem('sg_admin_open_venue_id');
