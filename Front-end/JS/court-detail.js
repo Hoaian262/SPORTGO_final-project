@@ -353,6 +353,7 @@ async function loadApiVenue() {
     bookingForm?.addEventListener('submit', event => {
         event.preventDefault();
         if (!selected.size) { bookingMessage.textContent = 'Vui lòng chọn ít nhất một khung giờ còn trống.'; bookingMessage.classList.add('booking-message--error'); return; }
+        if (selected.size > 12) { bookingMessage.textContent = 'Bạn chỉ có thể đặt tối đa 12 khung giờ trong một lần.'; bookingMessage.classList.add('booking-message--error'); return; }
         sessionStorage.setItem('sportgoApiPendingBooking', JSON.stringify({ venueId: venue.id, venueName: venue.name, date: dateInput.value, slots: [...selected.values()] }));
         const checkoutQuery = new URLSearchParams({ venue: venue.id, date: dateInput.value });
         for (const slotId of selected.keys()) checkoutQuery.append('slot', slotId);
@@ -815,6 +816,11 @@ if (quickInfo.length >= 2) {
 
             const bookingDate = bookingDateInput.value;
             const requestedSlots = Array.from(selectedSlots.values());
+
+            if (requestedSlots.length > 12) {
+                showBookingMessage("Bạn chỉ có thể đặt tối đa 12 khung giờ trong một lần.", true);
+                return;
+            }
 
             if (!bookingDate || requestedSlots.length === 0) {
                 showBookingMessage("Vui lòng chọn ngày và ít nhất một khung giờ còn trống.", true);
