@@ -204,7 +204,25 @@ async function checkout() {
         });
     }
 
-    if (['confirmed', 'completed'].includes(booking.status)
+    if (booking.review) {
+        const reviewDisplay = node('section', null, { class: 'account-review-display', 'aria-label': 'Đánh giá của bạn' });
+        const reviewHeading = node('div', null, { class: 'account-review-heading' });
+        reviewHeading.append(node('strong', 'Đánh giá của bạn'), node('span', booking.venueName || 'Sân thể thao'));
+
+        const rating = Math.max(1, Math.min(5, Number(booking.review.rating) || 0));
+        const ratingLine = node('div', null, { class: 'account-review-display-rating', 'aria-label': `${rating} trên 5 sao` });
+        const starList = node('span', null, { class: 'account-review-display-stars', 'aria-hidden': 'true' });
+        for (let score = 1; score <= 5; score++) {
+            starList.append(node('i', null, { class: `${score <= rating ? 'fa-solid' : 'fa-regular'} fa-star` }));
+        }
+        ratingLine.append(starList, node('strong', `${rating}/5`));
+
+        const comment = node('p', booking.review.comment?.trim() || 'Không có nhận xét.', {
+            class: 'account-review-display-comment'
+        });
+        reviewDisplay.append(reviewHeading, ratingLine, comment);
+        contact.append(reviewDisplay);
+    } else if (['confirmed', 'completed'].includes(booking.status)
         && booking.paymentStatus === 'success' && !booking.review) {
         const reviewAction = node('div', null, { class: 'checkout-review-action' });
         const reviewButton = node('button', null, {

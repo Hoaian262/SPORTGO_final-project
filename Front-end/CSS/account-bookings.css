@@ -63,6 +63,23 @@
     box-shadow: 0 12px 30px #123c2810;
 }
 
+.account-review-display {
+    max-width: 42rem;
+    margin: 1rem 0;
+    padding: 1rem 1.2rem;
+    border: 1px solid #dce9df;
+    border-left: 3px solid #0b6048;
+    border-radius: .85rem;
+    background: #f8faf8;
+}
+
+.account-review-display .account-review-heading { margin-bottom: .75rem; }
+.account-review-display-rating { display: flex; align-items: center; gap: .55rem; margin-bottom: .5rem; }
+.account-review-display-stars { display: inline-flex; gap: .18rem; color: #f4b400; }
+.account-review-display-stars i { font-size: 1rem; }
+.account-review-display-rating > strong { color: #173e31; font-size: .88rem; }
+.account-review-display-comment { margin: 0; color: #40574b; font-size: .9rem; line-height: 1.6; overflow-wrap: anywhere; }
+
 .account-review-heading,
 .account-review-form .checkout-rating-picker,
 .account-review-form > label,
