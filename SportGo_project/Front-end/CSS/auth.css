@@ -120,4 +120,9 @@ main .sg-live-panel.sg-auth {
     .sg-auth-court { top: -10px; left: 40%; width: 75%; opacity: .45; }
     .sg-auth-main { padding: 28px 20px; }
 }
+@media (max-height: 680px) {
+    .auth-page .sg-auth-main .sg-auth-intro { display: none; }
+    .auth-page .sg-auth-main { padding-block: 16px; }
+    .auth-page .sg-auth-brand { min-height: 0; }
+}
 @media (prefers-reduced-motion: reduce) { .sg-auth-court path { animation: none; } }
