@@ -13,6 +13,7 @@ const ICONS = {
     email: svg('<rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 7 8 6 8-6"/>'),
     password: svg('<rect x="4" y="10" width="16" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/>'),
     fullName: svg('<circle cx="12" cy="8" r="4"/><path d="M4 21c1-5 15-5 16 0"/>'),
+    otp: svg('<circle cx="6" cy="6" r="1"/><circle cx="12" cy="6" r="1"/><circle cx="18" cy="6" r="1"/><circle cx="6" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="18" cy="12" r="1"/><path d="M5 18h14"/>'),
     eye: svg('<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>'),
     eyeOff: svg('<path d="M3 3l18 18M10 5.2A10 10 0 0 1 12 5c6 0 10 7 10 7a17 17 0 0 1-3 3.7M6 6.5A17 17 0 0 0 2 12s4 7 10 7a10 10 0 0 0 4-.8"/>')
 };
@@ -42,8 +43,10 @@ function decorateField(input, mode, returnQuery) {
     const wrapper = node('div', null, { class: 'sg-auth-field', 'data-field': name });
     const top = node('div', null, { class: 'sg-auth-label' });
     top.append(node('label', old.firstChild.textContent, { for: input.id }));
+    let forgot = null;
     if (name === 'password' && mode === 'login') {
-        top.append(node('a', 'Quên mật khẩu?', { href: 'profile.html?view=recover' + returnQuery }));
+        forgot = node('p', null, { class: 'sg-auth-forgot' });
+        forgot.append(node('a', 'Quên mật khẩu ?', { href: 'profile.html?view=recover' + returnQuery }));
     }
     const box = node('div', null, { class: 'sg-auth-input' });
     box.innerHTML = ICONS[name];
@@ -62,8 +65,98 @@ function decorateField(input, mode, returnQuery) {
         box.append(toggle);
     }
     wrapper.append(top, box);
+    if (forgot) wrapper.append(forgot);
     old.replaceWith(wrapper);
     return wrapper;
+}
+
+function prepareRegistrationSteps(form, fields, status, intro) {
+    const emailField = fields.email;
+    const nameField = fields.fullName;
+    const passwordField = fields.password;
+    const emailInput = emailField.querySelector('input');
+    const nameInput = nameField.querySelector('input');
+    const passwordInput = passwordField.querySelector('input');
+    const submit = form.querySelector('.court-card-button');
+
+    form.prepend(emailField);
+    for (const [wrapper, input] of [[nameField, nameInput], [passwordField, passwordInput]]) {
+        wrapper.hidden = true;
+        input.disabled = true;
+    }
+
+    const otpInput = node('input', null, {
+        id: 'auth-registration-otp',
+        name: 'registrationOtp',
+        type: 'text',
+        inputmode: 'numeric',
+        autocomplete: 'one-time-code',
+        maxlength: '6',
+        pattern: '[0-9]{6}',
+        placeholder: 'Nhập mã OTP',
+        required: ''
+    });
+    const otpLabel = node('div', null, { class: 'sg-auth-label' });
+    otpLabel.append(node('label', 'Mã OTP', { for: otpInput.id }));
+    const otpBox = node('div', null, { class: 'sg-auth-input' });
+    otpBox.innerHTML = ICONS.otp;
+    otpBox.append(otpInput);
+    const otpField = node('div', null, { class: 'sg-auth-field', hidden: '' });
+    otpField.append(otpLabel, otpBox);
+    otpInput.disabled = true;
+
+    const resendRow = node('p', null, { class: 'sg-auth-resend', hidden: '' });
+    const resendLink = node('a', 'Gửi lại', { href: '#resend-otp' });
+    resendRow.append(document.createTextNode('Chưa nhận được OTP? '), resendLink);
+    resendLink.addEventListener('click', event => {
+        event.preventDefault();
+        status.textContent = 'Giao diện xem trước: chức năng gửi lại OTP chưa được kết nối.';
+    });
+
+    form.insertBefore(otpField, submit);
+    form.insertBefore(resendRow, submit);
+    submit.textContent = 'Nhận OTP';
+
+    let step = 'email';
+    form.addEventListener('submit', event => {
+        if (step === 'details') {
+            event.preventDefault();
+            event.stopImmediatePropagation();
+            status.textContent = 'Giao diện xem trước: đăng ký chưa được kết nối với dịch vụ OTP.';
+            return;
+        }
+
+        event.preventDefault();
+        event.stopImmediatePropagation();
+
+        if (step === 'email') {
+            if (!emailInput.reportValidity()) return;
+            step = 'otp';
+            otpField.hidden = false;
+            otpInput.disabled = false;
+            resendRow.hidden = false;
+            submit.textContent = 'Xác thực';
+            intro.textContent = 'Nhập mã OTP để xác minh email của bạn.';
+            status.textContent = 'Giao diện xem trước: mã OTP chưa được gửi thật.';
+            otpInput.focus();
+            return;
+        }
+
+        if (!otpInput.reportValidity()) return;
+        step = 'details';
+        otpField.hidden = true;
+        otpInput.disabled = true;
+        resendRow.hidden = true;
+        nameField.hidden = false;
+        nameInput.disabled = false;
+        passwordField.hidden = false;
+        passwordInput.disabled = false;
+        emailInput.readOnly = true;
+        submit.textContent = 'Đăng ký';
+        intro.textContent = 'Nhập họ tên và mật khẩu để hoàn tất tạo tài khoản.';
+        status.textContent = 'Giao diện xem trước: mã OTP chưa được xác thực với máy chủ.';
+        nameInput.focus();
+    });
 }
 
 // ---------- Đăng nhập Google / Apple ----------
@@ -149,10 +242,11 @@ export function decorateAuth({ panel, form, status, tabs, mode, query, finishSig
     if (mode === 'login' || mode === 'register') {
         const foot = node('p', mode === 'login' ? 'Chưa có tài khoản? ' : 'Đã có tài khoản? ', { class: 'sg-auth-foot' });
         foot.append(mode === 'login' ? switchTo('register', 'Đăng ký') : switchTo('login', 'Đăng nhập'));
-        const resend = node('p', null, { class: 'sg-auth-resend' });
-        resend.append(switchTo('resend', 'Gửi lại email xác nhận'));
-        main.append(form, foot, resend);
-        if (!query.has('code')) social(main, form, status, options);
+        main.append(form, foot);
+        if (mode === 'register') {
+            prepareRegistrationSteps(form, fields, status, main.querySelector('.sg-auth-intro'));
+        }
+        if (!query.has('code') && mode === 'login') social(main, form, status, options);
     } else {
         const foot = node('p', null, { class: 'sg-auth-foot' });
         foot.append(node('a', '← Về đăng nhập', { href: 'profile.html?view=login' + options }));

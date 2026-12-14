@@ -5,7 +5,8 @@ using SportGo.Api.DTOs;
 namespace SportGo.Api.Repositories;
 
 public sealed record ManagedVoucher(Guid Id, string Code, string Name, Guid? VenueId, string? Venue,
-    string DiscountType, decimal DiscountValue, DateTime StartsAt, DateTime ExpiresAt, bool Active);
+    string DiscountType, decimal DiscountValue, DateTime StartsAt, DateTime ExpiresAt, bool Active,
+    decimal MinOrderAmount, decimal? MaxDiscount, int? UsageLimit, int PerUserLimit, int UsedCount);
 
 public sealed class VoucherRepository(DbConnectionFactory database)
 {
@@ -16,7 +17,11 @@ public sealed class VoucherRepository(DbConnectionFactory database)
         return await connection.QueryAsync<ManagedVoucher>(new CommandDefinition("""
             SELECT x.id, x.code, x.name, x.venue_id AS VenueId, v.name AS Venue,
                    x.discount_type::text AS DiscountType, x.discount_value AS DiscountValue,
-                   x.starts_at AS StartsAt, x.expires_at AS ExpiresAt, x.is_active AS Active
+                   x.starts_at AS StartsAt, x.expires_at AS ExpiresAt, x.is_active AS Active,
+                   x.min_order_amount AS MinOrderAmount, x.max_discount AS MaxDiscount,
+                   x.usage_limit AS UsageLimit, x.per_user_limit AS PerUserLimit,
+                   (SELECT count(*)::int FROM public.voucher_usages u
+                    WHERE u.voucher_id = x.id AND u.status IN ('reserved', 'redeemed')) AS UsedCount
             FROM public.vouchers x LEFT JOIN public.venues v ON v.id = x.venue_id
             WHERE @hostId::uuid IS NULL OR v.host_id = @hostId
             ORDER BY x.created_at DESC, x.id LIMIT 30 OFFSET ((@page - 1) * 30)
