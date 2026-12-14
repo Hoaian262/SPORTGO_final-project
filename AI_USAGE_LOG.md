@@ -1,5 +1,12 @@
 # Nhật ký sử dụng AI
 
+## 15/12/2026 — Sửa đường dẫn chuyển đến Admin sau đăng nhập
+
+- **Công cụ** Codex.
+- **Yêu cầu** Sau khi đăng nhập tài khoản Admin từ frontend được phục vụ trong thư mục `Front-end`, chuyển đến `/Front-end/admin/index.html`.
+- **Thay đổi** Xác định tiền tố `/Front-end` từ URL trang hiện tại và áp dụng cho đích Admin cũng như đường dẫn Admin được truyền qua tham số `return`; khi frontend chạy ở gốc site, tiếp tục dùng đường dẫn gốc hiện tại.
+- **Xác minh** Chưa chạy kiểm tra hoặc xác minh trên trình duyệt.
+
 ## 14/12/2026 — Trạng thái nhấn nút đăng nhập và đăng ký ở header
 
 - **Công cụ** Codex.
@@ -216,3 +223,8 @@
 ## 14/12/2026 — Rà soát cấu trúc dự án
 
 - Codex dọn 19 file biên dịch trong thư mục cũ, bổ sung quy tắc bỏ qua bin và obj, lưu tài liệu buổi 2 và 3 trong docs/archive và mở rộng kiểm tra frontend. Build .NET thành công, kiểm tra 27 trang và 3 bài kiểm thử phiên đăng nhập đều đạt.
+
+## 15/12/2026 — Sửa lỗi File not found sau đăng nhập Admin
+
+- Codex đổi các đường dẫn Admin từ `/admin/` sang `/admin/index.html` để tương thích với bản triển khai static.
+- Xác minh build frontend, 27 trang, liên kết nội bộ và cú pháp JavaScript đều đạt.

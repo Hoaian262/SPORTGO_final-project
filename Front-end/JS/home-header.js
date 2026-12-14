@@ -33,7 +33,7 @@
             menu.append(profileLink);
             if (user.role === 'admin') {
                 const adminLink = element('a', 'Quản trị SportGo', 'home-account-admin');
-                adminLink.href = '/admin/';
+                adminLink.href = '/admin/index.html';
                 menu.append(adminLink);
             } else if (user.role === 'host') {
                 const hostLink = element('a', 'Quản lý chủ sân', 'home-account-admin');

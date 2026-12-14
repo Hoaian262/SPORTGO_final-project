@@ -73,7 +73,12 @@ async function finishSignIn(session) {
 
     const allowedReturn = /^(?:\/?(?:host|admin)\/|(?:checkout|booking-history|change-password|courts-details)\.html(?:\?|$))/.test(target);
     if (allowedReturn) {
-        location.replace(target.startsWith('/') ? target : '/' + target);
+        let destination = target.startsWith('/') ? target : '/' + target;
+        const frontendRoot = location.pathname.match(/^(.*\/Front-end)(?:\/|$)/i)?.[1] || '';
+        if (frontendRoot && /^\/(?:admin|host)\//i.test(destination)) {
+            destination = frontendRoot + destination;
+        }
+        location.replace(destination);
         return;
     }
 
@@ -82,8 +87,9 @@ async function finishSignIn(session) {
         location.replace('index.html');
         return;
     }
+    const frontendRoot = location.pathname.match(/^(.*\/Front-end)(?:\/|$)/i)?.[1] || '';
     const destination = user.role === 'admin'
-        ? '/admin/'
+        ? frontendRoot + '/admin/index.html'
         : user.role === 'host'
             ? '/host/'
             : 'profile.html';
