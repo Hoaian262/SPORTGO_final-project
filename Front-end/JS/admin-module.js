@@ -44,7 +44,7 @@ const STATUS_MAP = {
 const labelStatus = val => STATUS_MAP[val] || val || '—';
 
 /* =====================================================
-   HÀM HỖ TRỢ TẢI ĐỦ DỮ LIỆU PHÂN TRANG & RÚT GỌN MÃ HIỂN THỊ
+   HÀM HỖ TRỢ DỮ LIỆU, ĐỊNH DẠNG NGÀY GIỜ & RÚT GỌN MÃ
 ===================================================== */
 async function fetchAllPages(basePath, maxPages = 15) {
     const all = [];
@@ -61,7 +61,6 @@ async function fetchAllPages(basePath, maxPages = 15) {
 function formatShortCode(raw, prefix = '') {
     const str = String(raw || '').trim();
     if (!str) return '—';
-    // Nếu đã có dạng SG-... hoặc mã ngắn <= 14 ký tự thì giữ nguyên (rút gọn nếu quá dài)
     if (str.toUpperCase().startsWith('SG-')) {
         const parts = str.split('-');
         if (parts.length >= 2 && parts[parts.length - 1].length > 8) {
@@ -69,12 +68,75 @@ function formatShortCode(raw, prefix = '') {
         }
         return str.length > 14 ? str.slice(0, 14).toUpperCase() : str;
     }
-    // Nếu là chuỗi UUID dài (36 ký tự), rút gọn lấy 6 ký tự cuối cho dễ đọc
     const clean = str.replace(/[^a-zA-Z0-9]/g, '');
     if (clean.length > 12) {
         return `${prefix}${clean.slice(-6).toUpperCase()}`;
     }
     return str;
+}
+
+function formatRowDateTime(obj) {
+    if (!obj) return '—';
+    const raw = obj.createdAt || obj.created_at || obj.bookedAt || obj.booked_at || obj.startAt || obj.start_at || obj.updatedAt || obj.updated_at;
+    if (!raw) return '—';
+    const d = new Date(raw);
+    return Number.isNaN(d.getTime()) ? String(raw) : dateTime.format(d);
+}
+
+// Tạo ô mật khẩu có nút con mắt nằm gọn bên phải ô nhập
+function createPasswordField(parentForm, labelText, fieldName, placeholderText) {
+    const input = field(parentForm, labelText, fieldName, {
+        type: 'password',
+        required: '',
+        minlength: 8,
+        placeholder: placeholderText
+    });
+
+    const wrap = node('div', null, {
+        style: 'position:relative;display:flex;align-items:center;width:100%;'
+    });
+    input.style.paddingRight = '38px';
+    input.style.width = '100%';
+    input.style.boxSizing = 'border-box';
+
+    input.parentElement.replaceChild(wrap, input);
+    wrap.append(input);
+
+    const toggle = node('button', null, {
+        type: 'button',
+        'aria-label': `Hiện ${labelText.toLowerCase()}`,
+        style: [
+            'position:absolute',
+            'right:8px',
+            'top:50%',
+            'transform:translateY(-50%)',
+            'background:transparent',
+            'border:none',
+            'box-shadow:none',
+            'padding:4px 6px',
+            'width:auto',
+            'height:auto',
+            'min-width:0',
+            'color:#5f6f66',
+            'cursor:pointer',
+            'display:inline-flex',
+            'align-items:center',
+            'justify-content:center',
+            'line-height:1'
+        ].join(';')
+    });
+    const icon = node('i', null, { class: 'fa-solid fa-eye-slash', 'aria-hidden': 'true' });
+    toggle.append(icon);
+
+    toggle.addEventListener('click', () => {
+        const show = input.type === 'password';
+        input.type = show ? 'text' : 'password';
+        icon.className = `fa-solid ${show ? 'fa-eye' : 'fa-eye-slash'}`;
+        toggle.setAttribute('aria-label', `${show ? 'Ẩn' : 'Hiện'} ${labelText.toLowerCase()}`);
+    });
+
+    wrap.append(toggle);
+    return input;
 }
 
 /* =====================================================
@@ -283,7 +345,6 @@ function buildHostLikeShell(user) {
 
     const sidebar = node('aside', null, { class: 'sg-admin-sidebar' });
     const sideHeader = node('div', null, { class: 'sg-sidebar-header' });
-    // Bấm logo -> về trang Tổng quan Admin (#dashboard)
     const brand = node('a', null, { href: '#dashboard', class: 'sg-sidebar-brand', title: 'Về trang Tổng quan Admin' });
     brand.append(node('img', null, { src: '../images/logo-light.png', alt: 'SportGo' }));
     brand.addEventListener('click', () => {
@@ -448,7 +509,7 @@ function buildHostLikeShell(user) {
 }
 
 /* =====================================================
-   TAB THÔNG BÁO: TRUNG TÂM CẢNH BÁO DÀNH RIÊNG CHO ADMIN
+   TAB THÔNG BÁO
 ===================================================== */
 async function renderNotifications(container, bellDot) {
     const header = node('div', null, { class: 'sg-host-style-header' });
@@ -552,7 +613,7 @@ async function renderNotifications(container, bellDot) {
 }
 
 /* =====================================================
-   TAB 1: TỔNG QUAN TRỰC QUAN, TƯƠNG TÁC & NHẬT KÝ VẬN HÀNH
+   TAB 1: TỔNG QUAN
 ===================================================== */
 async function renderDashboard(container, user, bellDot) {
     const header = node('div', null, { class: 'sg-host-style-header' });
@@ -562,7 +623,7 @@ async function renderDashboard(container, user, bellDot) {
         node('h1', 'Tổng quan hoạt động')
     );
 
-    const btnGroup = node('div', null, { class: 'sg-live-form', style: 'margin:0;' });
+    const btnGroup = node('div', null, { style: 'display:flex;flex-wrap:wrap;gap:8px;align-items:center;' });
     const csvBtn = action('Xuất CSV doanh thu', 'button');
     csvBtn.className = 'sg-button-secondary';
     const printBtn = action('In báo cáo', 'button');
@@ -586,9 +647,7 @@ async function renderDashboard(container, user, bellDot) {
     ]);
     loading.remove();
 
-    // Loại bỏ bản nháp (draft) vì chủ sân chưa gửi duyệt / chưa hoạt động
     const submittedVenues = allVenues.filter(v => v.status !== 'draft');
-    const draftCount = allVenues.length - submittedVenues.length;
     const pendingList = submittedVenues.filter(v => v.status === 'pending');
     const approvedCount = submittedVenues.filter(v => v.status === 'approved').length;
 
@@ -615,7 +674,7 @@ async function renderDashboard(container, user, bellDot) {
             color: 'green',
             tag: 'TỔNG ĐỊA ĐIỂM',
             value: submittedVenues.length,
-            sub: `${approvedCount} đã duyệt · ${pendingList.length} chờ duyệt${draftCount ? ` (${draftCount} nháp ẩn)` : ''}`,
+            sub: `${approvedCount} đã duyệt · ${pendingList.length} chờ duyệt`,
             cta: 'Xem danh sách địa điểm →',
             onClick: () => { location.hash = '#venues'; }
         },
@@ -839,7 +898,7 @@ async function renderDashboard(container, user, bellDot) {
 }
 
 /* =====================================================
-   TAB 2: QUẢN LÝ NGƯỜI DÙNG (USER + HOST)
+   TAB 2: QUẢN LÝ NGƯỜI DÙNG
 ===================================================== */
 async function renderUsers(container) {
     const header = node('div', null, { class: 'sg-host-style-header' });
@@ -855,7 +914,9 @@ async function renderUsers(container) {
     notice.className = 'sg-portal-notice';
     container.append(notice);
 
-    const filterBox = node('div', null, { class: 'sg-compact-toolbar sg-cols-3' });
+    const filterBox = node('div', null, {
+        style: 'display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;background:#fff;border:1px solid #e2e8e4;border-radius:12px;padding:12px 14px;margin-bottom:14px;'
+    });
     const searchInput = field(filterBox, 'Tìm tên người dùng', 'q', { type: 'search', placeholder: 'Nhập tên hiển thị...' });
     const roleSelect = field(filterBox, 'Vai trò', 'role', {}, 'select');
     for (const [val, text] of [['all', 'Tất cả vai trò'], ['customer', 'Khách hàng (User)'], ['host', 'Chủ sân (Host)']]) {
@@ -864,6 +925,12 @@ async function renderUsers(container) {
     const statusSelect = field(filterBox, 'Trạng thái', 'active', {}, 'select');
     for (const [val, text] of [['all', 'Tất cả'], ['true', 'Đang hoạt động'], ['false', 'Đã bị khóa']]) {
         statusSelect.append(node('option', text, { value: val }));
+    }
+    for (const el of [searchInput, roleSelect, statusSelect]) {
+        el.parentElement.style.flex = '1 1 200px';
+        el.parentElement.style.margin = '0';
+        el.style.width = '100%';
+        el.style.height = '36px';
     }
     container.append(filterBox);
 
@@ -946,7 +1013,7 @@ async function renderUsers(container) {
 }
 
 /* =====================================================
-   TAB 3: QUẢN LÝ SÂN THỰC TẾ (ĐỦ SÂN CON, LOẠI BỎ NHÁP, BỘ LỌC GỌN)
+   TAB 3: QUẢN LÝ SÂN
 ===================================================== */
 async function renderVenues(container) {
     const header = node('div', null, { class: 'sg-host-style-header' });
@@ -962,7 +1029,7 @@ async function renderVenues(container) {
     notice.className = 'sg-portal-notice';
     container.append(notice);
 
-    const modeBar = node('div', null, { class: 'sg-live-form' });
+    const modeBar = node('div', null, { style: 'display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px;' });
     const btnVenues = action('Địa điểm & Kiểm duyệt', 'button');
     const btnCourts = action('Danh sách sân con', 'button');
     const btnReviews = action('Kiểm duyệt đánh giá', 'button');
@@ -980,7 +1047,6 @@ async function renderVenues(container) {
         fetchAllPages('admin/records/reviews')
     ]);
 
-    // Loại bỏ bản nháp (draft) vì chủ sân chưa gửi duyệt / chưa hoạt động
     const venuesRaw = venuesAll.filter(v => v.status !== 'draft');
 
     const enrichedVenues = venuesRaw.map(v => {
@@ -1104,8 +1170,9 @@ async function renderVenues(container) {
             chipsBar.append(chip);
         }
 
-        // Bộ lọc gọn 1 hàng
-        const toolbar = node('div', null, { class: 'sg-compact-toolbar sg-cols-6' });
+        const toolbar = node('div', null, {
+            style: 'display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;background:#fff;border:1px solid #e2e8e4;border-radius:12px;padding:12px 14px;margin-bottom:10px;'
+        });
         const searchInput = field(toolbar, 'Tìm kiếm', 'q', { type: 'search', placeholder: 'Tên sân, địa chỉ...' });
         const districtSelect = field(toolbar, 'Khu vực', 'district', {}, 'select');
         districtSelect.append(node('option', 'Tất cả khu vực', { value: 'all' }));
@@ -1135,9 +1202,17 @@ async function renderVenues(container) {
             sortSelect.append(node('option', txt, { value: val }));
         }
 
-        const resetWrap = node('div', null, { class: 'sg-toolbar-btn-wrap' });
+        for (const el of [searchInput, districtSelect, sportSelect, ratingSelect, sortSelect]) {
+            el.parentElement.style.flex = '1 1 155px';
+            el.parentElement.style.margin = '0';
+            el.style.width = '100%';
+            el.style.height = '36px';
+        }
+
+        const resetWrap = node('div', null, { style: 'margin:0;' });
         const resetBtn = action('Đặt lại', 'button');
         resetBtn.className = 'sg-button-secondary';
+        resetBtn.style.height = '36px';
         resetWrap.append(resetBtn);
         toolbar.append(resetWrap);
 
@@ -1275,14 +1350,22 @@ async function renderVenues(container) {
             return;
         }
 
-        const filterBar = node('div', null, { class: 'sg-compact-toolbar sg-cols-3' });
+        const filterBar = node('div', null, {
+            style: 'display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;background:#fff;border:1px solid #e2e8e4;border-radius:12px;padding:12px 14px;margin-bottom:12px;'
+        });
         const courtKw = field(filterBar, 'Tìm tên sân / địa điểm', 'q', { type: 'search', placeholder: 'Nhập tên sân con hoặc cụm sân...' });
         const courtSport = field(filterBar, 'Môn thể thao', 'sport', {}, 'select');
         courtSport.append(node('option', 'Tất cả môn', { value: 'all' }));
         for (const sp of [...new Set(courtsRaw.map(c => c.sport).filter(Boolean))]) {
             courtSport.append(node('option', sp, { value: sp }));
         }
-        const countInfo = node('p', '', { style: 'align-self:end;margin:0 0 8px;font-size:13px;font-weight:700;color:#114628;' });
+        for (const el of [courtKw, courtSport]) {
+            el.parentElement.style.flex = '1 1 220px';
+            el.parentElement.style.margin = '0';
+            el.style.width = '100%';
+            el.style.height = '36px';
+        }
+        const countInfo = node('p', '', { style: 'margin:0 0 8px;font-size:13px;font-weight:700;color:#114628;' });
         filterBar.append(countInfo);
 
         const tableHolder = node('div');
@@ -1381,7 +1464,7 @@ async function renderVenues(container) {
 }
 
 /* =====================================================
-   TAB 4: QUẢN LÝ LỊCH ĐẶT SÂN, ĐỐI SOÁT & XUẤT CSV
+   TAB 4: QUẢN LÝ LỊCH ĐẶT SÂN & THANH TOÁN
 ===================================================== */
 async function renderBookings(container) {
     const header = node('div', null, { class: 'sg-host-style-header' });
@@ -1395,7 +1478,7 @@ async function renderBookings(container) {
     header.append(titleBox, csvBtn);
     container.append(header);
 
-    const modeBar = node('div', null, { class: 'sg-live-form' });
+    const modeBar = node('div', null, { style: 'display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px;' });
     const btnBookings = action('Đơn đặt sân (Bookings)', 'button');
     const btnPayments = action('Lịch sử thanh toán & Đối soát', 'button');
     btnBookings.className = 'sg-button-secondary active';
@@ -1409,14 +1492,12 @@ async function renderBookings(container) {
     let currentCsvExporter = null;
     csvBtn.addEventListener('click', () => { if (currentCsvExporter) currentCsvExporter(); });
 
-    // Ánh xạ bookingId -> bookingCode (SG-...) để đồng bộ mã đơn giữa tab Bookings và Payments
     const bookingCodeMap = new Map();
     const preloadBookings = await fetchAllPages('admin/records/bookings');
     for (const b of preloadBookings) {
         if (b.id && b.code) bookingCodeMap.set(String(b.id), b.code);
     }
 
-    // Hiển thị chi tiết trực tiếp từ bản ghi Admin (không gọi API customer-only gây lỗi)
     function openDetail(row) {
         const shortOrder = formatShortCode(row.code || row.id, 'SG-');
         openQuickModal(`Chi tiết đơn đặt sân ${shortOrder}`, body => {
@@ -1425,10 +1506,10 @@ async function renderBookings(container) {
                 ['Mã đơn rút gọn', shortOrder],
                 ['Mã đơn hệ thống đầy đủ', row.code || row.id || '—'],
                 ['Địa điểm', row.venue || row.venueName || '—'],
-                ['Khách hàng', row.customer || row.customerName || 'Khách đặt trên hệ thống'],
+                ['Khách hàng', row.customer || row.customerName || '—'],
                 ['Trạng thái đơn', labelStatus(row.status)],
                 ['Tổng tiền thanh toán', currency.format(row.amount || row.totalAmount || 0)],
-                ['Thời điểm ghi nhận', row.createdAt ? dateTime.format(new Date(row.createdAt)) : 'Đã lưu trên hệ thống']
+                ['Thời điểm ghi nhận', formatRowDateTime(row)]
             ]) {
                 grid.append(node('dt', k), node('dd', v || '—'));
             }
@@ -1445,7 +1526,9 @@ async function renderBookings(container) {
             if (r.id && r.code) bookingCodeMap.set(String(r.id), r.code);
         }
 
-        const filterBox = node('div', null, { class: 'sg-compact-toolbar sg-cols-2' });
+        const filterBox = node('div', null, {
+            style: 'display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;background:#fff;border:1px solid #e2e8e4;border-radius:12px;padding:12px 14px;margin-bottom:12px;'
+        });
         const searchInput = field(filterBox, 'Tìm mã đơn / địa điểm', 'q', { type: 'search', placeholder: 'Nhập mã SG-... hoặc tên sân' });
         const statusSelect = field(filterBox, 'Trạng thái đơn', 'status', {}, 'select');
         for (const [val, txt] of [
@@ -1457,6 +1540,12 @@ async function renderBookings(container) {
             ['expired', 'Hết hạn']
         ]) {
             statusSelect.append(node('option', txt, { value: val }));
+        }
+        for (const el of [searchInput, statusSelect]) {
+            el.parentElement.style.flex = '1 1 220px';
+            el.parentElement.style.margin = '0';
+            el.style.width = '100%';
+            el.style.height = '36px';
         }
 
         const tableBox = node('div');
@@ -1528,7 +1617,9 @@ async function renderBookings(container) {
         workspace.replaceChildren(message('Đang tải lịch sử thanh toán...'));
         const rows = await api.request(`admin/records/payments?page=${page}`, secured);
 
-        const filterBox = node('div', null, { class: 'sg-compact-toolbar sg-cols-2' });
+        const filterBox = node('div', null, {
+            style: 'display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;background:#fff;border:1px solid #e2e8e4;border-radius:12px;padding:12px 14px;margin-bottom:12px;'
+        });
         const searchInput = field(filterBox, 'Tìm mã giao dịch / mã đơn', 'q', { type: 'search', placeholder: 'Nhập mã GD-... hoặc SG-...' });
         const statusSelect = field(filterBox, 'Trạng thái đối soát', 'status', {}, 'select');
         for (const [val, txt] of [
@@ -1539,6 +1630,12 @@ async function renderBookings(container) {
             ['failed', 'Thất bại']
         ]) {
             statusSelect.append(node('option', txt, { value: val }));
+        }
+        for (const el of [searchInput, statusSelect]) {
+            el.parentElement.style.flex = '1 1 220px';
+            el.parentElement.style.margin = '0';
+            el.style.width = '100%';
+            el.style.height = '36px';
         }
 
         const presetPayFilter = sessionStorage.getItem('sg_admin_payment_filter');
@@ -1634,7 +1731,7 @@ async function renderBookings(container) {
 }
 
 /* =====================================================
-   TAB 5: QUẢN LÝ VOUCHER (FORM GỌN GÀNG 2 HÀNG)
+   TAB 5: QUẢN LÝ VOUCHER (FORM ẨN MẶC ĐỊNH, BẤM NÚT MỚI XỔ RA)
 ===================================================== */
 function computeVoucherRuntimeState(v) {
     if (!v.active) return { label: 'Đã tạm tắt', cls: 'rejected' };
@@ -1656,32 +1753,68 @@ async function renderVouchers(container) {
         node('p', 'KHUYẾN MÃI & ĐIỀU PHỐI MÃ', { class: 'sg-eyebrow' }),
         node('h1', 'Quản lý Voucher')
     );
-    header.append(titleBox);
+
+    const toggleCreateBtn = action('+ Tạo Voucher', 'button');
+    header.append(titleBox, toggleCreateBtn);
     container.append(header);
 
     const notice = message('');
     notice.className = 'sg-portal-notice';
     container.append(notice);
 
-    const formCard = node('section', null, { class: 'sg-card' });
-    formCard.append(node('h2', 'Tạo Voucher toàn hệ thống (Admin)'));
-    const form = node('form', null, { class: 'sg-compact-voucher-form' });
-    field(form, 'Mã voucher', 'code', { required: '', maxlength: 40, placeholder: 'VD: SPORTGO50' });
-    field(form, 'Tên chương trình', 'name', { required: '', maxlength: 120, placeholder: 'Ưu đãi đặt sân toàn quốc' });
+    // Khối form ẩn mặc định, bấm nút "+ Tạo Voucher" mới mở ra
+    const formCard = node('section', null, {
+        class: 'sg-card',
+        style: 'display:none;margin-bottom:16px;'
+    });
+    const formTop = node('div', null, {
+        style: 'display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;'
+    });
+    formTop.append(node('h2', 'Tạo Voucher toàn hệ thống (Admin)', { style: 'margin:0;' }));
+    const closeFormBtn = action('Thu gọn', 'button');
+    closeFormBtn.className = 'sg-button-secondary';
+    formTop.append(closeFormBtn);
+    formCard.append(formTop);
+
+    const form = node('form', null, {
+        style: 'display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;'
+    });
+    const fCode = field(form, 'Mã voucher', 'code', { required: '', maxlength: 40, placeholder: 'VD: SPORTGO50' });
+    const fName = field(form, 'Tên chương trình', 'name', { required: '', maxlength: 120, placeholder: 'Ưu đãi đặt sân toàn quốc' });
     const type = field(form, 'Loại giảm', 'discountType', {}, 'select');
     type.append(node('option', 'Số tiền cố định (VNĐ)', { value: 'fixed_amount' }), node('option', 'Phần trăm (%)', { value: 'percentage' }));
-    field(form, 'Mức giảm', 'discountValue', { type: 'number', min: 1, required: '', placeholder: 'VD: 30000' });
-    field(form, 'Đơn tối thiểu', 'minOrderAmount', { type: 'number', min: 0 }).value = '0';
-    field(form, 'Giảm tối đa (nếu %)', 'maxDiscount', { type: 'number', min: 1, placeholder: 'Tùy chọn' });
-    field(form, 'Tổng lượt dùng', 'usageLimit', { type: 'number', min: 1, placeholder: 'Không giới hạn' });
-    field(form, 'Lượt / khách', 'perUserLimit', { type: 'number', min: 1 }).value = '1';
-    field(form, 'Bắt đầu (Giờ VN)', 'startsAt', { type: 'datetime-local', required: '' });
-    field(form, 'Hết hạn (Giờ VN)', 'expiresAt', { type: 'datetime-local', required: '' });
-    const submitWrap = node('div', null, { class: 'sg-voucher-submit-wrap' });
-    submitWrap.append(action('+ Tạo Voucher toàn sàn'));
+    const fVal = field(form, 'Mức giảm', 'discountValue', { type: 'number', min: 1, required: '', placeholder: 'VD: 30000' });
+    const fMin = field(form, 'Đơn tối thiểu', 'minOrderAmount', { type: 'number', min: 0 });
+    fMin.value = '0';
+    const fMax = field(form, 'Giảm tối đa (nếu %)', 'maxDiscount', { type: 'number', min: 1, placeholder: 'Tùy chọn' });
+    const fLimit = field(form, 'Tổng lượt dùng', 'usageLimit', { type: 'number', min: 1, placeholder: 'Không giới hạn' });
+    const fPer = field(form, 'Lượt / khách', 'perUserLimit', { type: 'number', min: 1 });
+    fPer.value = '1';
+    const fStart = field(form, 'Bắt đầu (Giờ VN)', 'startsAt', { type: 'datetime-local', required: '' });
+    const fEnd = field(form, 'Hết hạn (Giờ VN)', 'expiresAt', { type: 'datetime-local', required: '' });
+
+    for (const el of [fCode, fName, type, fVal, fMin, fMax, fLimit, fPer, fStart, fEnd]) {
+        el.parentElement.style.flex = '1 1 210px';
+        el.parentElement.style.margin = '0';
+        el.style.width = '100%';
+        el.style.height = '36px';
+    }
+
+    const submitWrap = node('div', null, { style: 'flex:1 1 100%;display:flex;justify-content:flex-end;margin-top:4px;' });
+    submitWrap.append(action('+ Lưu Voucher toàn sàn'));
     form.append(submitWrap);
     formCard.append(form);
     container.append(formCard);
+
+    let isFormOpen = false;
+    const setFormOpen = open => {
+        isFormOpen = open;
+        formCard.style.display = open ? 'block' : 'none';
+        toggleCreateBtn.textContent = open ? '− Đóng form tạo' : '+ Tạo Voucher';
+        if (open) fCode.focus();
+    };
+    toggleCreateBtn.addEventListener('click', () => setFormOpen(!isFormOpen));
+    closeFormBtn.addEventListener('click', () => setFormOpen(false));
 
     const listCard = node('section', null, { class: 'sg-portal-section' });
     container.append(listCard);
@@ -1782,6 +1915,7 @@ async function renderVouchers(container) {
         logAdminAction('Tạo voucher toàn hệ thống', code);
         notice.textContent = 'Đã tạo voucher toàn hệ thống.';
         form.reset();
+        setFormOpen(false);
         await loadVouchers(1);
     });
 
@@ -1789,7 +1923,7 @@ async function renderVouchers(container) {
 }
 
 /* =====================================================
-   TAB 6: THÔNG TIN CÁ NHÂN & ĐỔI MẬT KHẨU (CÓ NHẬP MK HIỆN TẠI)
+   TAB 6: THÔNG TIN CÁ NHÂN & ĐỔI MẬT KHẨU
 ===================================================== */
 async function renderSettings(container, user) {
     const header = node('div', null, { class: 'sg-host-style-header' });
@@ -1838,37 +1972,9 @@ async function renderSettings(container, user) {
     cardPass.append(node('h3', 'Đổi mật khẩu'));
     const formPass = node('form', null, { class: 'sg-settings-form' });
 
-    const addPassInput = (labelText, fieldName, placeholderText) => {
-        const input = field(formPass, labelText, fieldName, {
-            type: 'password',
-            required: '',
-            minlength: 8,
-            placeholder: placeholderText
-        });
-        const wrap = node('span', null, { class: 'password-input-wrap' });
-        input.parentElement.replaceChild(wrap, input);
-        wrap.append(input);
-
-        const toggle = node('button', null, {
-            type: 'button',
-            class: 'password-visibility-toggle',
-            'aria-label': `Hiện ${labelText.toLowerCase()}`
-        });
-        const icon = node('i', null, { class: 'fa-solid fa-eye-slash', 'aria-hidden': 'true' });
-        toggle.append(icon);
-        toggle.addEventListener('click', () => {
-            const show = input.type === 'password';
-            input.type = show ? 'text' : 'password';
-            icon.className = `fa-solid ${show ? 'fa-eye' : 'fa-eye-slash'}`;
-            toggle.setAttribute('aria-label', `${show ? 'Ẩn' : 'Hiện'} ${labelText.toLowerCase()}`);
-        });
-        wrap.append(toggle);
-        return input;
-    };
-
-    const currentPassInput = addPassInput('Mật khẩu hiện tại', 'currentPassword', 'Nhập mật khẩu đang dùng...');
-    const newPassInput = addPassInput('Mật khẩu mới (tối thiểu 8 ký tự)', 'password', 'Nhập mật khẩu mới...');
-    addPassInput('Nhập lại mật khẩu mới', 'confirm', 'Xác nhận mật khẩu mới...');
+    const currentPassInput = createPasswordField(formPass, 'Mật khẩu hiện tại', 'currentPassword', 'Nhập mật khẩu đang dùng...');
+    createPasswordField(formPass, 'Mật khẩu mới (tối thiểu 8 ký tự)', 'password', 'Nhập mật khẩu mới...');
+    createPasswordField(formPass, 'Nhập lại mật khẩu mới', 'confirm', 'Xác nhận mật khẩu mới...');
     formPass.append(action('Cập nhật mật khẩu'));
     cardPass.append(formPass);
 
