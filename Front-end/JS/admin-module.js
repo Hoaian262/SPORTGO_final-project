@@ -343,6 +343,9 @@ function openQuickModal(title, renderBodyFn) {
 function buildHostLikeShell(user) {
     const shell = node('div', null, { class: 'sg-admin-shell' });
 
+    const backdrop = node('div', null, { class: 'sg-mobile-backdrop' });
+    backdrop.addEventListener('click', () => shell.classList.remove('is-mobile-open'));
+
     const sidebar = node('aside', null, { class: 'sg-admin-sidebar' });
     const sideHeader = node('div', null, { class: 'sg-sidebar-header' });
     const brand = node('a', null, { href: '#dashboard', class: 'sg-sidebar-brand', title: 'Về trang Tổng quan Admin' });
@@ -498,11 +501,12 @@ function buildHostLikeShell(user) {
 
     userMenu.append(trigger, dropdown);
     topRight.append(bell, userMenu);
-    topbar.append(crumb, topRight);
+    topbar.append(leftTop, topRight);
+
     const main = document.querySelector('main') || node('main');
     main.className = 'sg-admin-main';
     workspace.append(topbar, main);
-    shell.append(sidebar, workspace);
+    shell.append(backdrop, sidebar, workspace);
 
     document.querySelector('body > header')?.remove();
     document.body.prepend(shell);
@@ -1565,7 +1569,6 @@ async function renderBookings(container) {
             body.replaceChildren(grid, linkBar);
         });
     }
-
 
     async function showBookings(page = 1) {
         btnBookings.classList.add('active');

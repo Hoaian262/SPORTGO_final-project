@@ -1277,8 +1277,8 @@ textarea:focus {
         display: inline-flex !important;
         align-items: center;
         justify-content: center;
-        width: 34px !important;
-        height: 34px !important;
+        width: 36px !important;
+        height: 36px !important;
         padding: 0 !important;
         border-radius: 8px;
         border: 1px solid #dce5df;
@@ -1289,10 +1289,19 @@ textarea:focus {
         cursor: pointer;
     }
 
+    /* Mặc định trên mobile: ẩn sidebar sang trái, chỉ hiện nút mở menu */
     .sg-admin-shell:not(.is-mobile-open) .sg-admin-sidebar {
+        position: fixed !important;
+        top: 0 !important;
+        left: 0 !important;
+        bottom: 0 !important;
+        width: 248px !important;
         transform: translateX(-100%) !important;
+        transition: transform 0.25s ease;
+        z-index: 1400 !important;
     }
 
+    /* Khi bấm nút mở menu: trượt ra đầy đủ chữ và các mục như bản Host */
     .sg-admin-shell.is-mobile-open .sg-admin-sidebar {
         position: fixed !important;
         top: 0 !important;
@@ -1300,15 +1309,32 @@ textarea:focus {
         bottom: 0 !important;
         width: 248px !important;
         transform: translateX(0) !important;
+        transition: transform 0.25s ease;
         z-index: 1400 !important;
         box-shadow: 0 12px 32px rgba(0, 0, 0, 0.28);
     }
 
-    .sg-admin-shell.is-mobile-open .sg-nav-item span,
-    .sg-admin-shell.is-mobile-open .sg-nav-group-title,
-    .sg-admin-shell.is-mobile-open .sg-sidebar-support div {
-        display: block !important;
+    .sg-admin-shell.is-mobile-open .sg-admin-sidebar .sg-sidebar-brand,
+    .sg-admin-shell.is-mobile-open .sg-admin-sidebar .sg-sidebar-brand img,
+    .sg-admin-shell.is-mobile-open .sg-admin-sidebar .sg-nav-group-title,
+    .sg-admin-shell.is-mobile-open .sg-admin-sidebar .sg-nav-item,
+    .sg-admin-shell.is-mobile-open .sg-admin-sidebar .sg-nav-item span,
+    .sg-admin-shell.is-mobile-open .sg-admin-sidebar .sg-sidebar-support,
+    .sg-admin-shell.is-mobile-open .sg-admin-sidebar .sg-sidebar-support div {
+        display: flex !important;
         opacity: 1 !important;
+        visibility: visible !important;
         width: auto !important;
+    }
+
+    .sg-admin-shell.is-mobile-open .sg-admin-sidebar .sg-nav-group-title,
+    .sg-admin-shell.is-mobile-open .sg-admin-sidebar .sg-nav-item span,
+    .sg-admin-shell.is-mobile-open .sg-admin-sidebar .sg-sidebar-support div {
+        display: block !important;
+    }
+
+    .sg-admin-shell.is-mobile-open .sg-admin-sidebar .sg-nav-item {
+        align-items: center !important;
+        gap: 10px !important;
     }
 }
