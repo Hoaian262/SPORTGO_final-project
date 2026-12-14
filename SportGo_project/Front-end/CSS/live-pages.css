@@ -201,6 +201,24 @@
 .profile-main .password-description i { color: #0b6048; }
 .profile-main .account-edit-form[hidden] { display: none; }
 .profile-main .account-password-form { width: min(100%, 28rem); grid-template-columns: 1fr; margin: 1rem auto; }
+.profile-main .account-password-form .password-input-wrap { position: relative; display: flex; width: 100%; align-items: center; }
+.profile-main .account-password-form .password-input-wrap input { width: 100%; padding-right: 3rem; }
+.profile-main .account-password-form .password-visibility-toggle {
+    position: absolute;
+    right: .35rem;
+    display: grid;
+    width: 2.25rem;
+    height: 2.25rem;
+    place-items: center;
+    padding: 0;
+    border: 0;
+    border-radius: .4rem;
+    background: transparent;
+    color: #426457;
+    cursor: pointer;
+}
+.profile-main .account-password-form .password-visibility-toggle:hover { background: #eef5ed; color: #0b6048; }
+.profile-main .account-password-form .password-visibility-toggle:focus-visible { outline: 2px solid #0b6048; outline-offset: 2px; }
 .profile-main .account-form-actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: .6rem; }
 .profile-main .account-password-tips { width: min(100%, 28rem); box-sizing: border-box; margin: 0 auto; padding: .8rem 1rem; border: 1px solid #e3ebe4; border-radius: .65rem; background: #fbfcfa; color: #355347; font-size: .8rem; }
 .profile-main .account-password-tips ul { margin: .5rem 0 0; padding-left: 1.2rem; }
