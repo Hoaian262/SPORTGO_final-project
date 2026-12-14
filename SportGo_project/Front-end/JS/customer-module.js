@@ -297,10 +297,12 @@ async function renderWishlist(panel, status) {
         'customer/wishlist',
         secured
     );
-    const intro = node('p', 'Các sân bạn đã lưu sẽ được gom tại đây để tiện xem lại và đặt lịch.', { class: 'account-favorites-intro' });
-    const count = node('span', String(favorites.length), { class: 'account-favorites-count', 'aria-label': `${favorites.length} địa điểm đã lưu` });
+    const count = node('p', `Hiện có ${favorites.length} sân`, {
+        class: 'account-favorites-intro',
+        'aria-label': `Hiện có ${favorites.length} sân được yêu thích`
+    });
     const grid = node('div', null, { class: 'account-favorites-grid' });
-    panel.append(intro, count, grid);
+    panel.append(count, grid);
 
     const showEmpty = () => {
         grid.replaceChildren();
@@ -313,8 +315,8 @@ async function renderWishlist(panel, status) {
     };
     const updateCount = () => {
         const total = grid.querySelectorAll('.account-favorite-card').length;
-        count.textContent = String(total);
-        count.setAttribute('aria-label', `${total} địa điểm đã lưu`);
+        count.textContent = `Hiện có ${total} sân`;
+        count.setAttribute('aria-label', `Hiện có ${total} sân được yêu thích`);
         if (!total) showEmpty();
     };
 

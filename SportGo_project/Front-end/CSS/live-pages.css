@@ -138,7 +138,6 @@
 .profile-main .account-edit-form { margin-block: 1rem; padding: 1rem; border: 1px solid #e3ebe4; border-radius: .75rem; background: #fbfcfa; }
 .account-status { min-height: 1.35rem; color: #176448; font-size: .85rem; }
 .account-favorites-intro { margin: 0 0 .65rem; color: #66776e; font-size: .9rem; }
-.account-favorites-count { display: inline-flex; min-height: 1.8rem; align-items: center; margin-bottom: 1rem; padding: .25rem .7rem; border-radius: 99px; background: #eaf4e9; color: #15543e; font-size: .76rem; font-weight: 700; }
 .account-favorites-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr)); gap: 1rem; }
 .account-favorite-card { min-width: 0; overflow: hidden; border: 1px solid #e0e9e2; border-radius: .9rem; background: #fff; box-shadow: 0 5px 18px #082d250b; }
 .account-favorite-image { position: relative; aspect-ratio: 16 / 9; overflow: hidden; background: #eef3ef; }
