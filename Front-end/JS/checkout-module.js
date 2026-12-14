@@ -267,7 +267,13 @@ async function checkout() {
             await write('customer/reviews/' + bookingId, 'POST', {
                 rating, comment: values.get('comment')
             });
-            reviewAction.remove();
+            reviewForm.remove();
+            reviewButton.disabled = true;
+            reviewButton.classList.add('is-complete');
+            reviewButton.replaceChildren(
+                node('i', null, { class: 'fa-solid fa-circle-check', 'aria-hidden': 'true' }),
+                document.createTextNode(' Đã đánh giá sân')
+            );
             status.textContent = 'Đã gửi đánh giá.';
         });
     }

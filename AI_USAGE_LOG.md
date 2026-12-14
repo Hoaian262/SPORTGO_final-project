@@ -1,13 +1,26 @@
 # Nhật ký sử dụng AI
 
-<<<<<<< HEAD
-## 15/12/2026 — Sửa đường dẫn chuyển đến Admin sau đăng nhập
+## 15/12/2026 — Luồng duyệt sân và thông báo Host/Admin
 
 - **Công cụ** Codex.
-- **Yêu cầu** Sau khi đăng nhập tài khoản Admin từ frontend được phục vụ trong thư mục `Front-end`, chuyển đến `/Front-end/admin/index.html`.
-- **Thay đổi** Xác định tiền tố `/Front-end` từ URL trang hiện tại và áp dụng cho đích Admin cũng như đường dẫn Admin được truyền qua tham số `return`; khi frontend chạy ở gốc site, tiếp tục dùng đường dẫn gốc hiện tại.
-- **Xác minh** Chưa chạy kiểm tra hoặc xác minh trên trình duyệt.
-=======
+- **Yêu cầu** Khi Host thêm sân mới, sân phải báo về Admin ở trạng thái chờ duyệt và cập nhật số lượng chờ duyệt; sau khi duyệt hoặc từ chối, Host nhận được thông báo kết quả.
+- **Thay đổi** Tự động gửi sân mới sang trạng thái chờ duyệt; thêm migration bảng thông báo và trigger lưu thông báo duyệt/từ chối; nối API thông báo của Host với dữ liệu đã lưu; cập nhật cấu hình khởi tạo Docker.
+- **Xác minh** `dotnet build` API thành công với 0 cảnh báo/0 lỗi; kiểm tra cú pháp JavaScript các module liên quan; `git diff --check` đạt.
+
+## 15/12/2026 — Thêm lựa chọn định dạng khi xuất dữ liệu Admin
+
+- **Công cụ** Codex.
+- **Yêu cầu** Đổi các nút xuất thành `Xuất`, cho phép chọn CSV hoặc Excel và tải dữ liệu đúng định dạng đã chọn.
+- **Thay đổi** Thêm menu định dạng dùng chung, triển khai xuất CSV và Excel, áp dụng cho báo cáo doanh thu, đơn đặt sân và thanh toán.
+- **Xác minh** `node --check` module Admin, build frontend thành công và `git diff --check` đạt.
+
+## 15/12/2026 — Cập nhật ví dụ mức giảm Voucher
+
+- **Công cụ** Codex.
+- **Yêu cầu** Ví dụ tại trường `Mức giảm` phải thay đổi theo loại giảm: số tiền dùng giá trị tiền, phần trăm dùng giá trị phần trăm.
+- **Thay đổi** Cập nhật placeholder động: `VD: 30000` cho số tiền cố định và `VD: 10` cho phần trăm.
+- **Xác minh** `node --check` module Voucher, build frontend và `git diff --check` đạt.
+
 ## 14/12/2026 — Xác nhận email rồi hoàn tất đăng ký
 
 - **Công cụ** Codex.
@@ -18,10 +31,10 @@
 
 ## 15/12/2026 — Thiết kế email xác nhận đăng ký SportGo
 
+- **Công cụ** Codex.
 - **Yêu cầu** Email xác nhận có bố cục như ảnh: tiêu đề Xác nhận email, lời cảm ơn, nút Mở SportGo để xác nhận và ghi chú về liên kết.
 - **Thay đổi** Thiết kế template HTML tương thích email, đặt subject local là `Xác nhận email · SportGo`; sau khi mở liên kết, trang hiển thị nút Xác nhận email riêng trước khi tới form thông tin.
 - **Xác minh** Chưa xem email render trong Gmail. Production cần nhập cùng subject và nội dung template trong Supabase Auth Email Templates → Magic Link.
->>>>>>> 985d53046077ccc89d13188fd08bc4058b01776a
 
 ## 14/12/2026 — Trạng thái nhấn nút đăng nhập và đăng ký ở header
 
@@ -285,6 +298,12 @@
 
 - Codex hoàn thiện bộ sao viền xanh đậm, rê chuột/focus tô vàng đến sao tương ứng và bấm chọn giữ mức sao; bỏ hướng dẫn dài và tải ảnh; thay tiêu chí chung bằng gợi ý ngắn như không gian mát mẻ, mặt sân sạch đẹp, phục vụ thân thiện, giá hợp lý, tiện ích đầy đủ và đặt sân thuận tiện. Ô nhận xét bắt buộc.
 - Tăng cache-busting cho module và stylesheet để tránh trình duyệt giữ bản form cũ.
-- Thay ký tự sao đặc bằng cùng bộ icon Font Awesome regular/solid để giữ cùng hình dáng và cỡ giữa trạng thái rỗng/đã chọn; bỏ nền vàng dạng ô.
+- Đồng bộ bộ sao ở My Account với form đánh giá trong chi tiết hóa đơn: cùng ký tự sao rỗng/đầy, CSS và cách rê/chọn; bỏ nền vàng dạng ô.
+- Sau khi làm rõ khác biệt giữa form trong My Account và chi tiết hóa đơn, đồng bộ bộ sao ở lịch sử đặt sân dùng đúng glyph, CSS và cách rê/chọn như form đánh giá trong chi tiết hóa đơn.
 - Không commit theo yêu cầu của người dùng.
 - Chưa chạy kiểm thử.
+## 15/12/2026 — Sửa ánh xạ ngày khung giờ Host
+
+- Codex giữ quy ước API/database hiện tại Chủ nhật = 0 đến Thứ 7 = 6, ánh xạ tường minh hai chiều khi đọc, tạo và cập nhật khung giờ. Bản ghi thiếu/sai dayOfWeek giờ hiện “Không xác định”, không bị gán thành Chủ nhật; chặn đổi trạng thái với ngày không hợp lệ.
+- Đã rà controller, repository và schema: API nhận short? dayOfWeek, lưu/đọc nguyên giá trị `pricing_rules.day_of_week`; schema giới hạn 0–6 nhưng cho phép NULL. Không thấy chuyển đổi ngày ở backend.
+- Chưa kiểm tra/chỉnh dữ liệu database hoặc chạy tạo 7 ngày: API/backend và Docker không chạy, Docker CLI và cấu hình `.env` không có trên máy này.

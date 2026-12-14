@@ -202,10 +202,10 @@ public sealed class HostOperationsRepository(DbConnectionFactory database)
                 FROM public.reviews r JOIN public.venues v ON v.id = r.venue_id
                 WHERE v.host_id = @hostId AND r.is_visible
                 UNION ALL
-                SELECT v.id, 'venue' AS type, 'Cập nhật trạng thái địa điểm' AS title,
-                       'Địa điểm ' || v.name || ' đang ở trạng thái ' || v.status::text || '.' AS message,
-                       v.created_at AS "createdAt", false AS "isRead"
-                FROM public.venues v WHERE v.host_id = @hostId
+                SELECT n.id, n.kind AS type, n.title, n.message,
+                       n.created_at AS "createdAt", n.is_read AS "isRead"
+                FROM public.user_notifications n
+                WHERE n.recipient_id = @hostId
             ) notifications ORDER BY "createdAt" DESC, id DESC LIMIT 50
             """, new { hostId }, cancellationToken);
 

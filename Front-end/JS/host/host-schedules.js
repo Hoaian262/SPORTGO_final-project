@@ -6,7 +6,12 @@ document.addEventListener("DOMContentLoaded", async () => {
 
     const api = window.sportGoApi;
     let slots = [];
+    // Keep the Host API/database contract: Sunday = 0, Monday = 1, ..., Saturday = 6.
     const days = ["Chủ nhật", "Thứ 2", "Thứ 3", "Thứ 4", "Thứ 5", "Thứ 6", "Thứ 7"];
+    const dayNumbers = new Map(days.map((day, dayOfWeek) => [day, dayOfWeek]));
+    const getDayLabel = dayOfWeek => Number.isInteger(dayOfWeek) && dayOfWeek >= 0 && dayOfWeek < days.length
+        ? days[dayOfWeek]
+        : `Không xác định (${dayOfWeek ?? "thiếu dayOfWeek"})`;
 
     async function load() {
         const [pricing, venues] = await Promise.all([
@@ -23,7 +28,7 @@ document.addEventListener("DOMContentLoaded", async () => {
             : [new Option("Chưa có dữ liệu", "")]));
         slots = pricing.map(item => ({
             ...item,
-            day: days[item.dayOfWeek ?? 0],
+            day: getDayLabel(item.dayOfWeek),
             start: String(item.startTime).slice(0, 5),
             end: String(item.endTime).slice(0, 5),
             price: Number(item.pricePerHour),
@@ -170,7 +175,7 @@ document.addEventListener("DOMContentLoaded", async () => {
             const path = "host/courts/" + encodeURIComponent(data.courtId) + "/pricing" + (id ? "/" + encodeURIComponent(id) : "");
             await api.request(path, {
                 method: id ? "PUT" : "POST", auth: true,
-                body: { name: `${data.day} ${data.start}-${data.end}`, dayOfWeek: days.indexOf(data.day),
+                body: { name: `${data.day} ${data.start}-${data.end}`, dayOfWeek: dayNumbers.get(data.day),
                     starts: data.start, ends: data.end, price: data.price, priority: 0,
                     effectiveFrom: null, effectiveTo: null, active: data.status === "Mở" }
             });
@@ -192,9 +197,13 @@ document.addEventListener("DOMContentLoaded", async () => {
         if (button.dataset.action === "edit") openModal(slot);
 
         if (button.dataset.action === "toggle") {
+            if (!dayNumbers.has(slot.day)) {
+                showToast("Không thể cập nhật khung giờ vì ngày áp dụng không hợp lệ.", "error");
+                return;
+            }
             api.request("host/courts/" + encodeURIComponent(slot.courtId) + "/pricing/" + encodeURIComponent(id), {
                 method: "PUT", auth: true,
-                body: { name: slot.name, dayOfWeek: days.indexOf(slot.day), starts: slot.start,
+                body: { name: slot.name, dayOfWeek: dayNumbers.get(slot.day), starts: slot.start,
                     ends: slot.end, price: slot.price, priority: slot.priority || 0,
                     effectiveFrom: slot.effectiveFrom || null, effectiveTo: slot.effectiveTo || null,
                     active: !slot.active }

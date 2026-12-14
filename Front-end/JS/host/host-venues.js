@@ -20,6 +20,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     async function load() {
         venues = (await api.request("host/venues?page=1", { auth: true })).map(venue => ({
             ...venue,
+            rawStatus: venue.status,
             sport: "Địa điểm",
             quantity: venue.courtCount ?? 0,
             status: statusLabel(venue.status)
@@ -100,6 +101,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         event.preventDefault();
 
         const id = document.getElementById("venueId").value;
+        const currentVenue = venues.find(item => String(item.id) === String(id));
         const data = {
             id: id || null,
             name: document.getElementById("venueName").value.trim(),
@@ -118,13 +120,23 @@ document.addEventListener("DOMContentLoaded", async () => {
                     body: { name: data.name, address: data.address, district: null,
                         description: data.description || null, coverImage: data.image || null }
                 });
-                showToast("Đã cập nhật thông tin địa điểm.");
+                if (["draft", "rejected"].includes(currentVenue?.rawStatus)) {
+                    await api.request("host/venues/" + encodeURIComponent(id) + "/submit", {
+                        method: "POST", auth: true
+                    });
+                    showToast("Đã cập nhật và gửi lại địa điểm chờ Admin duyệt.");
+                } else {
+                    showToast("Đã cập nhật thông tin địa điểm.");
+                }
             } else {
-                await api.request("host/venues", {
+                const created = await api.request("host/venues", {
                     method: "POST", auth: true,
                     body: { name: data.name, slug: slugify(data.name) + "-" + Date.now(), address: data.address, district: null }
                 });
-                showToast("Đã thêm địa điểm và lưu vào database.");
+                await api.request("host/venues/" + encodeURIComponent(created.id) + "/submit", {
+                    method: "POST", auth: true
+                });
+                showToast("Đã thêm địa điểm và gửi Admin chờ duyệt.");
             }
             modal.classList.remove("show");
             await load();
