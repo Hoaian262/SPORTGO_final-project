@@ -15,6 +15,7 @@ table { max-width: 100%; }
 }
 
 @media (max-width: 768px) {
+    html { font-size: 15.5px; }
     /* Brand and account controls share row one; the full-width nav sits below. */
     .site-header { min-height: 0; }
     .site-header[data-hero-3d] { min-height: 450px; }
@@ -24,9 +25,9 @@ table { max-width: 100%; }
         grid-template-columns: minmax(0, 1fr) auto;
         grid-template-areas: "brand actions" "nav nav";
         align-items: center;
-        gap: 5px 10px;
+        gap: 19px 10px;
         min-height: 0;
-        padding: 8px 14px 9px;
+        padding: 10px 14px 15px;
     }
     .header-logo { grid-area: brand; width: clamp(104px, 27vw, 138px); max-width: 100%; }
     .header-logo img { width: 100%; height: 42px; }
@@ -43,7 +44,7 @@ table { max-width: 100%; }
     .header-actions--guest .account-icon { display: none; }
     .header-actions--authenticated { min-height: 0; }
     .home-account-trigger--icon-only { width: 36px; height: 36px; }
-    .main-nav { grid-area: nav; display: block; width: 100%; min-width: 0; overflow: hidden; }
+    .main-nav { grid-area: nav; display: block; width: 100%; min-width: 0; overflow: hidden; padding-top: 1px; }
     .main-nav ul {
         display: flex;
         justify-content: flex-start;
@@ -122,9 +123,10 @@ table { max-width: 100%; }
 }
 
 @media (max-width: 540px) {
+    html { font-size: 15px; }
     .site-header[data-hero-3d] { min-height: 390px; }
     .site-header:not([data-hero-3d]) { min-height: 300px; }
-    .header-container { gap: 5px 8px; padding-inline: 10px; }
+    .header-container { gap: 17px 8px; padding: 9px 10px 14px; }
     .header-logo { width: clamp(100px, 30vw, 130px); }
     .header-logo img { height: 40px; }
     .header-actions { gap: 5px; }
@@ -178,6 +180,7 @@ table { max-width: 100%; }
 }
 
 @media (max-width: 360px) {
+    html { font-size: 14.5px; }
     .header-logo { width: clamp(92px, 29vw, 108px); }
     .header-actions { gap: 4px; }
     .header-actions--guest .auth-link { padding-inline: 6px; font-size: 9px; }

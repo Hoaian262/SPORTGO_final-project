@@ -108,6 +108,83 @@ async function catalog() {
         'changing-room': ['phong thay do', 'changing room'],
         toilet: ['nha ve sinh', 'toilet'],
     };
+    let syncDistrictPicker = () => {};
+    if (district) {
+        const picker = node('div', null, { class: 'district-picker' });
+        const trigger = node('button', null, {
+            type: 'button', class: 'district-picker-trigger',
+            id: 'district-picker-trigger', 'aria-haspopup': 'listbox', 'aria-expanded': 'false'
+        });
+        const districtLabel = district.previousElementSibling;
+        if (districtLabel?.tagName === 'LABEL') {
+            districtLabel.htmlFor = trigger.id;
+            districtLabel.id = 'district-picker-label';
+            trigger.setAttribute('aria-labelledby', districtLabel.id);
+        }
+        const triggerText = node('span');
+        trigger.append(triggerText, node('i', null, { class: 'fa-solid fa-chevron-down', 'aria-hidden': 'true' }));
+
+        const panel = node('div', null, { class: 'district-picker-panel', hidden: '' });
+        const search = node('input', null, {
+            type: 'search', class: 'district-picker-search',
+            placeholder: 'Tìm quận, huyện…', 'aria-label': 'Tìm quận hoặc huyện'
+        });
+        const options = node('div', null, { class: 'district-picker-options', role: 'listbox', 'aria-label': 'Quận, huyện' });
+        const optionButtons = [...district.options].map(option => {
+            const button = node('button', option.textContent.trim(), {
+                type: 'button', class: 'district-picker-option', role: 'option',
+                'data-value': option.value, 'aria-selected': 'false'
+            });
+            button.addEventListener('click', () => {
+                district.value = option.value;
+                district.dispatchEvent(new Event('change', { bubbles: true }));
+                panel.hidden = true;
+                trigger.setAttribute('aria-expanded', 'false');
+                trigger.focus();
+            });
+            options.append(button);
+            return button;
+        });
+        search.addEventListener('input', () => {
+            const term = normalize(search.value);
+            for (const option of optionButtons) option.hidden = !normalize(option.textContent).includes(term);
+        });
+        trigger.addEventListener('click', () => {
+            panel.hidden = !panel.hidden;
+            trigger.setAttribute('aria-expanded', String(!panel.hidden));
+            if (!panel.hidden) {
+                search.value = '';
+                search.dispatchEvent(new Event('input'));
+                search.focus();
+            }
+        });
+        picker.addEventListener('keydown', event => {
+            if (event.key === 'Escape' && !panel.hidden) {
+                panel.hidden = true;
+                trigger.setAttribute('aria-expanded', 'false');
+                trigger.focus();
+            }
+        });
+        document.addEventListener('click', event => {
+            if (!picker.contains(event.target) && !panel.hidden) {
+                panel.hidden = true;
+                trigger.setAttribute('aria-expanded', 'false');
+            }
+        });
+        syncDistrictPicker = () => {
+            triggerText.textContent = district.selectedOptions[0]?.textContent.trim() || 'Tất cả quận / huyện';
+            for (const option of optionButtons) {
+                const selected = option.dataset.value === district.value;
+                option.setAttribute('aria-selected', String(selected));
+            }
+        };
+        district.after(picker);
+        picker.append(trigger, panel);
+        panel.append(search, options);
+        district.classList.add('district-picker-native');
+        district.addEventListener('change', syncDistrictPicker);
+        syncDistrictPicker();
+    }
     const activeCategory = query.get('sport') || query.get('category') || 'all';
     const allLink = categories.find(item => item.dataset.category === 'all');
     for (const sport of sports) {
@@ -150,7 +227,10 @@ async function catalog() {
         if (searchInput?.value.trim()) addFilterChip('Từ khóa: ' + searchInput.value.trim(), () => { searchInput.value = ''; });
         if (dateInput?.value) addFilterChip('Ngày: ' + dateInput.value, () => { dateInput.value = ''; });
         if (city?.value) addFilterChip(city.selectedOptions[0]?.textContent.trim() || 'Thành phố', () => { city.value = ''; });
-        if (district?.value) addFilterChip(district.selectedOptions[0]?.textContent.trim() || district.value, () => { district.value = ''; });
+        if (district?.value) addFilterChip(district.selectedOptions[0]?.textContent.trim() || district.value, () => {
+            district.value = '';
+            district.dispatchEvent(new Event('change', { bubbles: true }));
+        });
         if (minPrice?.value || maxPrice?.value) {
             const minLabel = minPrice?.value ? currency.format(Number(minPrice.value)) : '0đ';
             const maxLabel = maxPrice?.value ? currency.format(Number(maxPrice.value)) : 'không giới hạn';
@@ -203,7 +283,10 @@ async function catalog() {
         if (searchInput) searchInput.value = '';
         if (dateInput) dateInput.value = '';
         if (city) city.value = '';
-        if (district) district.value = '';
+        if (district) {
+            district.value = '';
+            district.dispatchEvent(new Event('change', { bubbles: true }));
+        }
         if (minPrice) minPrice.value = '';
         if (maxPrice) maxPrice.value = '';
         if (sort) sort.value = 'name';

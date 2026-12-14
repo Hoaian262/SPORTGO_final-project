@@ -125,6 +125,7 @@
 .active-filter-chip { display: inline-flex; align-items: center; gap: .45rem; min-height: 2rem; padding: .35rem .65rem; border: 1px solid #cfe1d5; border-radius: 99px; background: #f0f7f1; color: #245840; font: inherit; font-size: .76rem; cursor: pointer; }
 .active-filter-chip:hover { border-color: #0b7652; background: #e3f2e7; }
 .filter-active-count { display: inline-grid; min-width: 1.3rem; height: 1.3rem; place-items: center; border-radius: 50%; background: #b7ed62; color: #082d25; font-size: .72rem; font-weight: 800; }
+.district-picker { display: none; }
 
 @media (max-width: 900px) {
     .courts-section .courts-layout { grid-template-columns: minmax(13rem, 15rem) minmax(0, 1fr); gap: .85rem; }
@@ -134,19 +135,58 @@
 @media (max-width: 768px) {
     .courts-section { padding-top: .25rem; }
     .courts-section .courts-layout { grid-template-columns: minmax(0, 1fr); }
-    .filters-toggle { display: inline-flex; align-items: center; justify-content: center; gap: .55rem; min-height: 2.8rem; margin: 0 0 .8rem; padding: .65rem 1rem; border: 1px solid #d4e2d8; border-radius: .7rem; background: #fff; color: #164a38; font: inherit; font-size: .88rem; font-weight: 700; cursor: pointer; box-shadow: 0 3px 10px #102f240c; }
+    .filters-toggle { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; min-height: 2.6rem; margin: 0 0 .65rem; padding: .55rem .85rem; border: 1px solid #d4e2d8; border-radius: .65rem; background: #fff; color: #164a38; font: inherit; font-size: .84rem; font-weight: 700; cursor: pointer; box-shadow: 0 3px 10px #102f240c; }
     .filters-toggle:hover, .filters-toggle[aria-expanded="true"] { border-color: #0b7652; background: #eff7f0; }
     .courts-section #court-filters:not(.is-open) { display: none; }
-    .courts-section #court-filters.is-open { position: static; max-height: none; margin-bottom: .9rem; }
-    .courts-content .sport-categories { margin-bottom: .55rem; overflow-x: auto; flex-wrap: nowrap; scrollbar-width: thin; }
+    .courts-section #court-filters.is-open { position: static; max-height: none; margin-bottom: .75rem; overflow: visible; }
+    .courts-section .court-filters { padding: .8rem; border-radius: .8rem; }
+    .court-filters-heading { margin-bottom: .75rem; }
+    .court-filters-heading p { margin-top: -.55rem; font-size: .74rem; }
+    .court-filters .court-filters-title { margin-bottom: .8rem; font-size: 1.02rem; }
+    .court-filters .filter-group { padding: .65rem 0; }
+    .court-filters .filter-group-title { margin-bottom: .45rem; font-size: .86rem; }
+    .court-filters .filter-group label:not(.filter-option) { margin: .35rem 0 .2rem; font-size: .74rem; }
+    .court-filters .filter-group select, .court-filters .filter-price input { min-height: 2.45rem; padding: .5rem .65rem; font-size: .78rem; }
+    .court-filters .filter-option { min-height: 2rem; padding: .22rem 0; font-size: .78rem; }
+    .court-filters .filter-option input { width: 1rem; height: 1rem; }
+    .court-filters .filter-group select.district-picker-native { display: none; }
+    .district-picker { position: relative; display: block; width: 100%; }
+    .district-picker-trigger { display: flex; align-items: center; justify-content: space-between; gap: .5rem; width: 100%; min-height: 2.45rem; padding: .5rem .65rem; border: 1px solid #dce5de; border-radius: .65rem; background: #fff; color: #52645a; font: inherit; font-size: .78rem; text-align: left; }
+    .district-picker-trigger i { color: #587066; font-size: .7rem; }
+    .district-picker-panel { position: absolute; inset: calc(100% + .3rem) 0 auto; z-index: 30; display: grid; gap: .4rem; padding: .55rem; border: 1px solid #dce7df; border-radius: .7rem; background: #fff; box-shadow: 0 12px 28px #102f2426; }
+    .district-picker-panel[hidden] { display: none; }
+    .district-picker-search { width: 100%; min-height: 2.3rem; padding: .45rem .6rem; border: 1px solid #dce5de; border-radius: .55rem; font: inherit; font-size: .78rem; }
+    .district-picker-options { display: grid; max-height: 10.5rem; overflow-y: auto; overscroll-behavior: contain; }
+    .district-picker-option { min-height: 2rem; padding: .4rem .55rem; border: 0; border-radius: .4rem; background: transparent; color: #40564b; font: inherit; font-size: .78rem; text-align: left; cursor: pointer; }
+    .district-picker-option:hover, .district-picker-option[aria-selected="true"] { background: #edf5ee; color: #0b6048; }
+    .court-filters .filter-actions { padding-top: .75rem; }
+    .court-filters .filter-submit, .court-filters .filter-reset { min-height: 2.55rem; padding: .55rem .65rem; font-size: .76rem; }
+    .courts-content .sport-categories { margin-bottom: .5rem; padding: .3rem; overflow-x: auto; flex-wrap: nowrap; scrollbar-width: thin; }
     .courts-content .sport-category { flex: 0 0 auto; }
-    .courts-content .courts-toolbar { align-items: flex-start; }
+    .courts-content .sport-category { padding: .48rem .72rem; font-size: .8rem; }
+    .courts-content .courts-toolbar { align-items: flex-start; gap: .5rem; padding: .55rem .7rem; }
+    .courts-content .courts-toolbar p { font-size: .76rem; }
     .courts-content .courts-sort { width: 100%; justify-content: space-between; }
-    .courts-content .courts-sort select { flex: 1; max-width: 65%; }
+    .courts-content .courts-sort { font-size: .74rem; }
+    .courts-content .courts-sort select { flex: 1; max-width: 65%; min-height: 2.3rem; padding: .35rem .55rem; font-size: .76rem; }
+    .active-filters { gap: .35rem; margin: .55rem 0; }
+    .active-filter-chip { min-height: 1.8rem; padding: .28rem .55rem; font-size: .7rem; }
+}
+@media (max-width: 540px) {
+    .home-court-image { height: 170px; }
+    .home-court-content { gap: 8px; padding: 13px; }
+    .home-court-content .court-card-title { font-size: 15px; }
+    .home-court-content .court-card-address, .home-court-content .court-card-rating { font-size: .8rem; }
+    .home-court-content .court-card-price { font-size: .9rem; }
+    .home-court-content .home-court-button { min-height: 40px; padding-inline: 13px; font-size: .78rem; }
+    .courts-content .court-card-content { gap: .4rem; padding: .68rem; }
+    .courts-content .court-card-title { min-height: 2.35em; font-size: .92rem; }
+    .courts-content .court-card-address { min-height: 2.45em; font-size: .76rem; }
+    .courts-content .court-card-rating { font-size: .74rem; }
+    .courts-content .court-card-price { font-size: .86rem; }
+    .courts-content .court-card-bottom .court-card-button { padding: .45rem .65rem; font-size: .72rem; }
 }
 @media (max-width: 420px) {
-    .court-filters .filter-actions { grid-template-columns: 1fr; }
-    .court-filters .filter-reset { order: 2; }
-    .court-filters .filter-submit { order: 1; }
+    .court-filters .filter-actions { grid-template-columns: minmax(5rem, .35fr) minmax(0, 1fr); gap: .45rem; }
     .courts-content .court-grid { grid-template-columns: minmax(0, 1fr); }
 }
