@@ -74,6 +74,8 @@ main .sg-live-panel.sg-auth {
 .sg-auth-label { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 7px; }
 .sg-auth-label label { display: block; margin: 0; font-weight: 600; font-size: .9rem; color: #082d25; }
 .sg-auth-label a, .sg-auth-foot a, .sg-auth-forgot a { color: #096047; font-weight: 600; font-size: .85rem; }
+.sg-auth-error { margin: 6px 0 0; color: #b4233a; font-size: .78rem; line-height: 1.45; }
+.sg-auth-error[hidden] { display: none !important; }
 .sg-auth-forgot { margin: .45rem 0 0; color: #5b6b64; font-size: .85rem; line-height: 1.4; text-align: right; }
 .sg-auth-field[hidden], .sg-auth-resend[hidden] { display: none !important; }
 .sg-auth-resend { margin: -.55rem 0 0; color: #5b6b64; font-size: .85rem; line-height: 1.4; text-align: right; }
@@ -84,6 +86,7 @@ main .sg-live-panel.sg-auth {
     border: 1.5px solid #d5e0d9; border-radius: 12px; background: #fbfdfb; transition: border-color .2s, box-shadow .2s;
 }
 .sg-auth-input:focus-within { border-color: #096047; box-shadow: 0 0 0 4px #b7ed6266; background: #fff; }
+.sg-auth-input.is-invalid, .sg-auth-input.is-invalid:focus-within { border-color: #b4233a; box-shadow: 0 0 0 3px #b4233a24; background: #fff; }
 .sg-auth-input:has(input:user-invalid) { border-color: #b4233a; }
 .sg-auth-input > svg { width: 20px; height: 20px; flex: none; color: #6d8278; }
 .sg-auth .sg-auth-input input {
@@ -109,6 +112,7 @@ main .sg-live-panel.sg-auth {
 }
 .sg-auth form .court-card-button:disabled { opacity: .65; cursor: wait; }
 .sg-auth .sg-auth-status { margin: 0; padding: 10px 14px; border-radius: 10px; background: #eef4f0; color: #082d25; font-size: .9rem; line-height: 1.5; }
+.sg-auth .sg-auth-status[data-state="error"] { border: 1px solid #f2b8bf; background: #fff1f2; color: #a61b2b; }
 .sg-auth .sg-auth-status[data-loading="true"] { display: flex; align-items: center; gap: 12px; min-height: 62px; white-space: pre-line; }
 .sg-auth .sg-auth-status[data-loading="true"]::before {
     content: ''; width: 22px; height: 22px; flex: none; border: 3px solid #c7d9cf; border-top-color: #096047;
