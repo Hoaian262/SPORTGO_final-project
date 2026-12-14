@@ -54,11 +54,11 @@ function decorateField(input, mode, returnQuery) {
 
     if (name === 'password') {
         const toggle = node('button', null, { type: 'button', 'aria-label': 'Hiện mật khẩu', 'aria-pressed': 'false' });
-        toggle.innerHTML = ICONS.eye;
+        toggle.innerHTML = ICONS.eyeOff;
         toggle.addEventListener('click', () => {
             const show = input.type === 'password';
             input.type = show ? 'text' : 'password';
-            toggle.innerHTML = show ? ICONS.eyeOff : ICONS.eye;
+            toggle.innerHTML = show ? ICONS.eye : ICONS.eyeOff;
             toggle.setAttribute('aria-pressed', String(show));
             toggle.setAttribute('aria-label', show ? 'Ẩn mật khẩu' : 'Hiện mật khẩu');
         });
