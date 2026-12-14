@@ -5,7 +5,7 @@ Project hiện có gắn domain https://sportgo-five.vercel.app. Production đan
 | --- | --- | --- |
 | Project Name | Giữ project đang gắn sportgo-five.vercel.app | Chỉ tạo project mới khi đã quyết định chuyển domain |
 | Framework Preset | Other | HTML đa trang, CSS và ES modules |
-| Root Directory | SportGo_project/Front-end | Chứa vercel.json |
+| Root Directory | Front-end | Chứa vercel.json |
 | Install Command | Bỏ trống | vercel.json đặt chuỗi rỗng để bỏ bước cài |
 | Build Command | node build.mjs | Tạo bản tĩnh và nhúng origin công khai |
 | Output Directory | dist | Chỉ chứa trang và asset public |

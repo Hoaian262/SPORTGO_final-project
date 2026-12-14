@@ -7,7 +7,7 @@ Service đang chạy tại https://sportgo-final-project.onrender.com. Giữ ser
 | Language / Runtime | Docker | ASP.NET Core 10 |
 | Branch | main | Nhánh hiện tại, cần chứa snapshot đã duyệt |
 | Region | Singapore | Khớp render.yaml |
-| Root Directory | SportGo_project/Back-end | Chứa SportGo.Api và certs |
+| Root Directory | Back-end | Chứa SportGo.Api và certs |
 | Dockerfile Path | ./SportGo.Api/Dockerfile | Tương đối với Root Directory |
 | Docker Build Context | . | Bao gồm CA và project |
 | Docker Command | Để trống | ENTRYPOINT dotnet SportGo.Api.dll |

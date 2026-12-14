@@ -4,7 +4,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const dist = fileURLToPath(new URL('../SportGo_project/Front-end/dist/', import.meta.url));
+const dist = fileURLToPath(new URL('../Front-end/dist/', import.meta.url));
 const site = 'https://frontend-check.invalid';
 const api = new URL(process.env.SPORTGO_API_URL).origin;
 const pages = [

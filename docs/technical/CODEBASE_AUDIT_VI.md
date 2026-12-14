@@ -16,6 +16,6 @@ Mốc so sánh là ab45a40, gồm main b22a24f và Docker Development. Phạm vi
 - customer/welcome-offer chỉ đọc. Checkout mới giữ lượt qua voucher_usages. Có chỉ mục đơn theo voucher và khách. Chỉ xem xét chỉ mục kết hợp sau khi có EXPLAIN ANALYZE trên dữ liệu tổng hợp đủ lớn.
 - Trang chi tiết vẫn gọi một API lịch mỗi sân. Cân nhắc API theo địa điểm và ngày nếu số sân lớn. Phần giao diện đã bỏ việc định dạng lại giờ cho từng ô tìm kiếm.
 - Xác nhận thanh toán có khóa dòng và kiểm tra trạng thái. Cần thử IPN có chữ ký hợp lệ, phát lại và sai số tiền trên Sandbox trước khi kết luận về idempotency. Không dùng redirect trình duyệt để xác nhận đã trả tiền.
-- Script Back-end/tests đọc .env riêng. Không chạy chúng trên nguồn dữ liệu chưa xác minh. Dùng dev/smoke.mjs cho Docker. Không thay đổi migration hay cấu hình Render, Vercel.
+- Script Back-end/tests đọc .env riêng. Không chạy chúng trên nguồn dữ liệu chưa xác minh. Dùng docker/smoke.mjs cho Docker. Không thay đổi migration hay cấu hình Render, Vercel.
 - style.css và admin-module.js còn lớn. Nên tách theo màn hình sau khi có kiểm thử hình ảnh. Các liên kết production trong luồng email và VNPay cần thay đổi có phối hợp với cấu hình triển khai.
 - Frontend chạy Chrome headless local ở chiều rộng 390 và 1366 px. Kiểm tra tràn ngang và tải trang không thay thế đối chiếu hình ảnh, animation hay kiểm thử toàn bộ chức năng từng vai trò.

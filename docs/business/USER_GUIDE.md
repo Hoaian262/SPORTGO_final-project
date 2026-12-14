@@ -14,4 +14,4 @@
 - Chủ sân mở **Quản lý chủ sân** trong hồ sơ để xem dashboard, tạo bản nháp và gửi địa điểm để xét duyệt. **Quản lý sân** mở biểu mẫu sân, lịch, slot và quy tắc giá. **Quản lý dịch vụ** mở danh sách dịch vụ theo địa điểm.
 - Quản trị viên mở **Quản trị SportGo**, xem hàng chờ và xác nhận duyệt hoặc nhập lý do từ chối. Mục **Hồ sơ hệ thống** liệt kê dữ liệu để kiểm tra. Tài khoản Customer/Host và đánh giá có thao tác cập nhật trạng thái.
 
-Trạng thái các màn quản lý khác nằm trong [Implementation Status](IMPLEMENTATION_STATUS.md).
+Trạng thái các màn quản lý khác nằm trong [Implementation Status](../technical/IMPLEMENTATION_STATUS.md).

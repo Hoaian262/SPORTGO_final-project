@@ -5,13 +5,13 @@ Chạy độc lập với Supabase Production trên máy x86-64 với Docker Com
 ## Lần đầu
 
 ```powershell
-Set-Location dev
+Set-Location docker
 powershell -NoProfile -ExecutionPolicy Bypass -File .\init.ps1
 docker compose up -d --build --wait --wait-timeout 180
 docker compose ps -a
 ```
 
-Chạy init.ps1 một lần. Script sinh mật khẩu và khóa JWT ngẫu nhiên từ .env.example vào dev/.env. Giữ tệp này trên máy, không đưa lên Git hay gửi ảnh chụp. Trên Linux/macOS có thể dùng pwsh ./init.ps1 hoặc tự điền bốn trường đầu bằng chuỗi hex ngẫu nhiên riêng biệt, mỗi chuỗi 64 ký tự. Không sao chép .env của backend hoặc khóa Production.
+Chạy init.ps1 một lần. Script sinh mật khẩu và khóa JWT ngẫu nhiên từ .env.example vào docker/.env. Giữ tệp này trên máy, không đưa lên Git hay gửi ảnh chụp. Trên Linux/macOS có thể dùng pwsh ./init.ps1 hoặc tự điền bốn trường đầu bằng chuỗi hex ngẫu nhiên riêng biệt, mỗi chuỗi 64 ký tự. Không sao chép .env của backend hoặc khóa Production.
 
 Sáu dịch vụ phải healthy. Tác vụ init chạy một lần và kết thúc với mã 0. Nếu lỗi, xem `docker compose logs --tail=30 init` rồi kiểm tra trạng thái db và auth. Che thông tin nhạy cảm trước khi chia sẻ log. Không chạy đồng thời nhiều bộ Compose trên cùng cổng.
 
@@ -30,7 +30,7 @@ Nginx chỉ mở cổng trên loopback. Frontend gọi /api cùng origin. Các d
 
 ## Tài khoản
 
-Đăng nhập SportGo bằng mật khẩu DEV_DEMO_PASSWORD trong dev/.env.
+Đăng nhập SportGo bằng mật khẩu DEV_DEMO_PASSWORD trong docker/.env.
 
 | Vai trò | Email |
 |---|---|
@@ -57,7 +57,7 @@ SELECT code, discount_value FROM public.vouchers WHERE code = 'SPORTGO10';
 
 ## Kiểm thử
 
-Từ dev, khi toàn bộ dịch vụ đã sẵn sàng, chạy các lệnh sau.
+Từ docker, khi toàn bộ dịch vụ đã sẵn sàng, chạy các lệnh sau.
 
 ```powershell
 node --test api-session.test.mjs

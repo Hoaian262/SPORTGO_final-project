@@ -6,7 +6,7 @@
 
 ## Audit ngày 08/12/2026
 
-- ASP.NET Core nhắm `net10.0`, đã có Dapper, Npgsql, Swagger và hai endpoint health. `dotnet restore` thành công. Backend đang là thay đổi chưa được Git theo dõi và `SportGo_project/.gitignore` có thay đổi sẵn.
+- ASP.NET Core nhắm `net10.0`, đã có Dapper, Npgsql, Swagger và hai endpoint health. `dotnet restore` thành công. Backend đang là thay đổi chưa được Git theo dõi và `.gitignore` có thay đổi sẵn.
 - Frontend đã có tám trang HTML gồm trang checkout. Danh mục dùng dữ liệu mẫu, luồng đặt sân dùng bộ nhớ trình duyệt. Tích hợp API, Auth, Host Portal và Admin Portal còn thiếu.
 - Node.js có script kiểm tra PostgreSQL. Bản kiểm tra chỉ đọc với CA đi kèm xác minh Session Pooler và đếm được 23 bảng public. Chứng chỉ có hiệu lực đến 26/04/2031. Kho tin cậy mặc định trả `SELF_SIGNED_CERT_IN_CHAIN`.
 - Tài liệu MVP cũ tập trung vào người đặt sân và thanh toán mô phỏng. Yêu cầu triển khai mới bao gồm Host, Admin và VNPay Sandbox. Chưa tìm thấy rubric riêng trong workspace.

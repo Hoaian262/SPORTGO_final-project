@@ -5,7 +5,7 @@ services:
     plan: free
     region: singapore
     branch: main
-    rootDir: SportGo_project/Back-end
+    rootDir: Back-end
     dockerfilePath: ./SportGo.Api/Dockerfile
     dockerContext: .
     healthCheckPath: /api/health

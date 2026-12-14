@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {runInNewContext} from 'node:vm';
 
-const source = readFileSync(new URL('../SportGo_project/Front-end/JS/api.js', import.meta.url), 'utf8');
+const source = readFileSync(new URL('../Front-end/JS/api.js', import.meta.url), 'utf8');
 const expired = { access_token: 'old', refresh_token: 'initial' };
 const renewed = { access_token: 'new', refresh_token: 'rotated' };
 
@@ -11,7 +11,7 @@ function client(fetch) {
     const window = {};
     const storage = new Map();
     runInNewContext(source, {
-        window, fetch, document: { querySelector: () => null }, location: {hostname:'localhost'},
+        window, fetch, document: { querySelector: () => null }, location: {hostname:'localhost', pathname:'/admin/index.html'},
         sessionStorage: {
             getItem: k => storage.get(k) ?? null,
             setItem: (k,v) => storage.set(k,v),

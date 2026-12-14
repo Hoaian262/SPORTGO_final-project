@@ -1,7 +1,7 @@
 # Deployment change log
 - Audit cuối 09/12/2026: HealthController.cs thêm phân loại giai đoạn/loại lỗi/socket/SQLSTATE, không log thông báo exception hay trả chi tiết cho client.
 - render.yaml khai báo origin Vercel chính thức. vercel.json khai báo Install Command rỗng cho frontend tĩnh.
-- Thêm .github/workflows/deployment-check.yml, deployment/check-frontend.mjs và deployment/check-secrets.mjs cho Release/Docker Linux, build frontend và kiểm tra asset/secret trên CI. Workflow không thực hiện deploy.
+- Thêm .github/workflows/deployment-check.yml, scripts/check-frontend.mjs và scripts/check-secrets.mjs cho Release/Docker Linux, build frontend và kiểm tra asset/secret trên CI. Workflow không thực hiện deploy.
 - Cập nhật bộ tài liệu deployment với kết quả cloud thực tế, URL chính thức và CORS đang chờ cập nhật.
 - Program.cs: kiểm tra PORT, khởi tạo data source sớm trong Production để chặn lỗi cấu hình trước khi nhận traffic. Không mở kết nối DB tại startup từ bước dựng data source.
 - Configurations/SupabaseAuthentication.cs: chặn cấu hình Production thiếu publishable key.

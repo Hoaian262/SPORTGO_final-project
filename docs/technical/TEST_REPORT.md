@@ -41,7 +41,7 @@ Ngày 08/12/2026. Các thử nghiệm API dùng Development và Supabase Session
 | ADMIN-HTTP-01 | Admin đọc chín bộ dữ liệu và khóa/mở lại tài khoản Host tạm | Các danh sách truy cập đúng role và tài khoản bị khóa nhận 401 | Host gọi danh sách Admin nhận 403, token Host bị vô hiệu hóa nhận 401. Fixture đã dọn | PASS |
 | UI-02 | Mở trang chủ và Host Portal trong Edge headless | Trang chủ có thẻ dùng UUID thật, Portal khách yêu cầu đăng nhập | Trang chủ tải sáu địa điểm, số lượng tổng 20, link dùng UUID. Host Portal yêu cầu đăng nhập | PASS |
 
-TC16 có thể chạy lại bằng `node SportGo_project/Back-end/tests/test-concurrent-booking.js` từ thư mục repo. Cần DATABASE_URL trong `Back-end/.env`, hai khách hàng seed đang hoạt động và quyền chạy RPC/tạo fixture. Script gắn UUID vào dữ liệu test và dọn theo marker.
+TC16 có thể chạy lại bằng `node Back-end/tests/test-concurrent-booking.js` từ thư mục repo. Cần DATABASE_URL trong `Back-end/.env`, hai khách hàng seed đang hoạt động và quyền chạy RPC/tạo fixture. Script gắn UUID vào dữ liệu test và dọn theo marker.
 
 ## Kiểm thử còn lại
 

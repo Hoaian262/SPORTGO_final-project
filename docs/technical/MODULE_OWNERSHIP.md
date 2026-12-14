@@ -2,7 +2,7 @@
 
 UI Foundation bổ sung `CSS/design-system.css`, `CSS/portal-ui.css`, `JS/portal-layout.js` và `JS/ui-components.js` do Leader quản lý. Catalog sở hữu `CSS/catalog-ui.css`. Payment sở hữu `payment-result.html` và `JS/payment-result.js`. Host/Admin giữ entry point riêng và phối hợp chỉnh các component trong shell dùng chung.
 
-Các tên controller, service và repository dưới đây nằm trong `SportGo_project/Back-end/SportGo.Api/`. Các file giao diện nằm trong `SportGo_project/Front-end/`.
+Các tên controller, service và repository dưới đây nằm trong `Back-end/SportGo.Api/`. Các file giao diện nằm trong `Front-end/`.
 
 | Người | Phạm vi và file | Hợp đồng, phần giao tiếp và nghiệm thu tiếp theo |
 | --- | --- | --- |

@@ -12,7 +12,7 @@
 - **Yêu cầu** Thêm tư vấn kinh doanh vào Dashboard, dùng số liệu thật của Host, demo trước khi commit. Người dùng chọn phân tích dữ liệu trước, cấu hình mô hình AI sau.
 - **Thay đổi** Thêm endpoint business-insights yêu cầu policy Host; tổng hợp theo kỳ 7/30/90 ngày và kỳ trước từ database, gợi ý có số liệu làm căn cứ. Giao diện hiển thị rõ bản demo phân tích dữ liệu, chưa gọi mô hình AI; có trạng thái tải/lỗi/thiếu dữ liệu, bộ chọn kỳ và liên kết nghiệp vụ.
 - **Xác minh** 12 ca API thật, 6 đối chiếu SQL độc lập và 5 ca quy tắc đạt. Build, kiểm tra frontend và quét bí mật đạt. Đã đăng nhập Host 01 trên Chrome local, kiểm tra chuyển kỳ và chụp ảnh demo. Không sửa dữ liệu kinh doanh, không gửi dữ liệu tới bên AI thứ ba.
-- **Trạng thái** Người dùng đã duyệt commit và gộp bản phân tích theo điều kiện vào main; không tích hợp mô hình AI. Đã đồng bộ với main 4876f49 và kiểm tra lại build backend/frontend, 12 trang cùng quét bí mật. Chi tiết tại docs/HOST_BUSINESS_ADVISOR_DEMO.md.
+- **Trạng thái** Người dùng đã duyệt commit và gộp bản phân tích theo điều kiện vào main; không tích hợp mô hình AI. Đã đồng bộ với main 4876f49 và kiểm tra lại build backend/frontend, 12 trang cùng quét bí mật. Chi tiết tại docs/technical/HOST_BUSINESS_ADVISOR_DEMO.md.
 
 ## 12/12/2026 — Tinh gọn xuất báo cáo và bổ sung Cài đặt tài khoản Admin
 
@@ -75,13 +75,13 @@
 
 - **Công cụ** Codex.
 - **Thay đổi** Khôi phục OpenAPI, tách JavaScript theo chủ module, kiểm tra TLS, quyền DB, CORS, Release và chuẩn hóa tài liệu nhóm.
-- **Xác minh** Xem `docs/TEST_REPORT.md`. Nhánh tích hợp, clean clone và deployment chờ Leader.
+- **Xác minh** Xem `docs/technical/TEST_REPORT.md`. Nhánh tích hợp, clean clone và deployment chờ Leader.
 
 ## 08/12/2026 — Backend và kiểm thử SportGo
 
 - **Công cụ** Codex.
 - **Thay đổi** Cấu hình Npgsql VerifyFull, TC16, Supabase Auth, danh mục và API Customer.
-- **Xác minh** Kết quả build, health, concurrency, Auth và Catalog ghi trong `docs/TEST_REPORT.md`.
+- **Xác minh** Kết quả build, health, concurrency, Auth và Catalog ghi trong `docs/technical/TEST_REPORT.md`.
 
 ## 27/11/2026 — Tích hợp hero trang chủ
 
@@ -177,3 +177,12 @@
 
 - Codex chỉnh lưới sân, giá và nút chi tiết, danh mục môn, sắp xếp, phân trang và thông tin liên hệ ở chân trang. Kiểm tra bằng Chrome headless từ 320 đến 1440 px.
 - Codex căn phải nút xem chi tiết và tách giá thành dòng riêng trên thẻ rộng tối đa 18rem.
+
+
+## 14/12/2026 — Tổ chức thư mục dự án
+
+- Codex chuyển Front-end và Back-end lên thư mục gốc, gộp tài liệu, cập nhật đường dẫn Docker, Render và CI. Đã kiểm tra build, phiên đăng nhập, đường dẫn tài liệu và dịch vụ local.
+
+## 14/12/2026 — Favicon SportGo
+
+- Codex chuyển logo do nhóm cung cấp sang ICO nhiều kích thước và liên kết trên các trang khách hàng, host và admin.

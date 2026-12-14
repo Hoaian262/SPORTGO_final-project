@@ -11,7 +11,7 @@ const flagged = paths.filter(path => {
     const bytes = readFileSync(path);
     if (bytes.includes(0)) return false;
     // Only the exact Compose interpolation is a placeholder. Still inspect the rest of the file.
-    const text = path === 'dev/compose.yaml'
+    const text = path === 'docker/compose.yaml'
         ? bytes.toString().replaceAll(':${DEV_DB_PASSWORD}@', '@')
         : bytes.toString();
     return credential.test(text);

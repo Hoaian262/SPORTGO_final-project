@@ -1,7 +1,7 @@
 name: sportgo-dev
 x-db: &database
   POSTGRES_DB: sportgo
-  POSTGRES_PASSWORD: ${DEV_DB_PASSWORD:?Run dev/init.ps1}
+  POSTGRES_PASSWORD: ${DEV_DB_PASSWORD:?Run docker/init.ps1}
 x-check: &check
   interval: 5s
   timeout: 4s
@@ -34,7 +34,7 @@ services:
       - "127.0.0.1:15050:5050"
       - "127.0.0.1:15292:8080"
     volumes:
-      - ../SportGo_project/Front-end:/usr/share/nginx/html:ro
+      - ../Front-end:/usr/share/nginx/html:ro
       - ./nginx.conf:/etc/nginx/nginx.conf:ro
       - ./confirm.html:/templates/dev-confirm.html:ro
       - ./reset.html:/templates/dev-reset.html:ro
@@ -80,12 +80,12 @@ services:
       - ./schema.sql:/init/schema.sql:ro
       - ./init.sql:/init/init.sql:ro
       - ./seed.sql:/init/seed.sql:ro
-      - ../SportGo_project/Back-end/db/migrations:/migrations:ro
+      - ../Back-end/db/migrations:/migrations:ro
     command: ["psql","-X","-h","db","-U","postgres","-d","sportgo","-v","ON_ERROR_STOP=1","-f","/init/init.sql"]
   backend:
     build:
-      context: ../SportGo_project/Back-end
-      dockerfile: ../../dev/Dockerfile
+      context: ../Back-end
+      dockerfile: ../docker/Dockerfile
     depends_on:
       db: {condition: service_healthy, restart: true}
       auth: {condition: service_healthy, restart: true}
