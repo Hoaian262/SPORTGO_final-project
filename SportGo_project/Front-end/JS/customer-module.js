@@ -5,27 +5,27 @@ import {
 } from './live-pages.js';
 import { createAccountShell, accountHeader, accountMessage } from './account-ui.js?v=2';
 
-async function showWelcomeOffer(content, user) {
-    const offer = await api.request('customer/welcome-offer', secured);
-    if (!offer || !content.isConnected) return;
-    const money = n => Number(n).toLocaleString('vi-VN') + 'đ';
-    const end = new Date(offer.expiresAt).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' });
-    const summary = ['Giảm ' + offer.percent + '%', offer.minimum && 'cho đơn từ ' + money(offer.minimum),
-        offer.maximum && 'tối đa ' + money(offer.maximum)].filter(Boolean).join(' · ');
-    const dialog = node('dialog', null, { 'aria-label': 'Ưu đãi thành viên mới' });
-    dialog.style.cssText = 'margin:auto;width:min(420px,90vw);padding:28px;border:0;border-radius:20px;color:#123c32;box-shadow:0 18px 80px #102c2540;line-height:1.6';
-    const close = action('Đã hiểu', 'button');
-    close.addEventListener('click', () => dialog.close());
-    dialog.append(node('h2', 'Chào mừng bạn đến SportGo!'), node('p', summary),
-        node('strong', offer.code), node('p', 'Nhập mã khi thanh toán. Dùng một lần, đến ' + end + ' (giờ Việt Nam) hoặc khi hết lượt.'), close);
-    const open = action('Ưu đãi thành viên · ' + offer.code, 'button');
-    open.addEventListener('click', () => dialog.showModal());
-    content.append(open, dialog);
-    const key = ['sportgo-offer', user.id, offer.code, offer.expiresAt].join(':');
-    if (!sessionStorage.getItem(key)) {
-        dialog.showModal();
-        sessionStorage.setItem(key, '1');
-    }
+import { showWelcomeOffer } from './welcome-offer.js';
+
+async function registrationSuccess(status, signedIn) {
+    status.textContent = '';
+    const title = 'Bạn đã đăng ký thành công';
+    const dialog = node('dialog', null, { class: 'registration-success', 'aria-label': title });
+    dialog.append(node('h2', title), node('p', signedIn
+        ? 'Đang chuyển về trang chủ…'
+        : 'Đang chuyển về trang chủ. Hãy đăng nhập để nhận ưu đãi dành cho thành viên mới.'));
+    document.body.append(dialog);
+    dialog.showModal();
+    if (!signedIn || !api.session()) sessionStorage.setItem('sportgoWelcome', 'login');
+    else sessionStorage.setItem('sportgoWelcome', 'ready');
+    await new Promise(resolve => {
+        const timer = setTimeout(resolve, signedIn ? 2000 : 3500);
+        dialog.addEventListener('close', () => {
+            clearTimeout(timer);
+            resolve();
+        }, { once: true });
+    });
+    location.replace('index.html');
 }
 
 async function emailAction(reset) {
@@ -59,7 +59,8 @@ async function emailAction(reset) {
         }
         await api.request(reset ? 'auth/reset-password' : 'auth/verify-email', { method: 'POST', body });
         form.remove();
-        status.textContent = reset ? 'Đã đổi mật khẩu. Hãy đăng nhập bằng mật khẩu mới.' : 'Đã xác nhận email. Bạn có thể đăng nhập.';
+        if (!reset) return registrationSuccess(status, false);
+        status.textContent = 'Đã đổi mật khẩu. Hãy đăng nhập bằng mật khẩu mới.';
         panel.append(link(api.session() ? 'Về tài khoản' : 'Đăng nhập', 'profile.html?view=login'));
     });
 }
@@ -178,6 +179,12 @@ async function profile() {
 
             if (session?.access_token) {
                 api.save(session);
+                if (method === 'register') return registrationSuccess(status, true);
+                if (method === 'login' && sessionStorage.getItem('sportgoWelcome') === 'login') {
+                    sessionStorage.setItem('sportgoWelcome', 'ready');
+                    location.replace('index.html');
+                    return;
+                }
 
                 const target = query.get('return') || '';
 
