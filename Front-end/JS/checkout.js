@@ -36,7 +36,7 @@
             location.replace('checkout.html?' + canonical.toString());
             return;
         }
-        import('./checkout-module.js?v=3').catch(() => {
+        import('./checkout-module.js?v=4').catch(() => {
             message.textContent = 'Không tải được thông tin đặt sân. Vui lòng tải lại trang.';
             message.classList.add('checkout-message--error');
         });
