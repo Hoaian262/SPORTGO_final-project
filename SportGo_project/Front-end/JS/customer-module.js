@@ -3,6 +3,7 @@ import {
     api, query, venueLink, secured, write, node, field,
     action, message, link, section, wire, requireSession, run
 } from './live-pages.js';
+import { decorateAuth } from './auth-ui.js?v=2';
 import { createAccountShell, accountHeader, accountMessage } from './account-ui.js?v=2';
 
 async function registrationSuccess(status, signedIn) {
@@ -61,6 +62,32 @@ async function emailAction(reset) {
         status.textContent = 'Đã đổi mật khẩu. Hãy đăng nhập bằng mật khẩu mới.';
         panel.append(link(api.session() ? 'Về tài khoản' : 'Đăng nhập', 'profile.html?view=login'));
     });
+}
+
+async function finishSignIn(session) {
+    api.save(session);
+    const afterVerification = sessionStorage.getItem('sportgoAfterVerification') === 'login';
+    sessionStorage.removeItem('sportgoAfterVerification');
+
+    const target = query.get('return') || '';
+
+    const allowedReturn = /^(?:\/?(?:host|admin)\/|(?:checkout|booking-history|change-password)\.html(?:\?|$))/.test(target);
+    if (allowedReturn) {
+        location.replace(target);
+        return;
+    }
+
+    const user = await api.request('auth/me', secured);
+    if (afterVerification && user.role === 'customer') {
+        location.replace('index.html');
+        return;
+    }
+    const destination = user.role === 'admin'
+        ? 'admin/'
+        : user.role === 'host'
+            ? 'host/'
+            : 'profile.html';
+    location.replace(destination);
 }
 
 async function profile() {
@@ -146,6 +173,7 @@ async function profile() {
         ));
 
         panel.append(form);
+        decorateAuth({ panel, form, status, tabs, mode, query, finishSignIn });
 
         wire(form, status, async values => {
             const method = mode;
@@ -176,30 +204,11 @@ async function profile() {
             );
 
             if (session?.access_token) {
-                api.save(session);
-                if (method === 'register') return registrationSuccess(status, true);
-                const afterVerification = sessionStorage.getItem('sportgoAfterVerification') === 'login';
-                sessionStorage.removeItem('sportgoAfterVerification');
-
-                const target = query.get('return') || '';
-
-                const allowedReturn = /^(?:\/?(?:host|admin)\/|(?:checkout|booking-history|change-password)\.html(?:\?|$))/.test(target);
-                if (allowedReturn) {
-                    location.replace(target);
-                    return;
+                if (method === 'register') {
+                    api.save(session);
+                    return registrationSuccess(status, true);
                 }
-
-                const user = await api.request('auth/me', secured);
-                if (afterVerification && user.role === 'customer') {
-                    location.replace('index.html');
-                    return;
-                }
-                const destination = user.role === 'admin'
-                    ? 'admin/'
-                    : user.role === 'host'
-                        ? 'host/'
-                        : 'profile.html';
-                location.replace(destination);
+                await finishSignIn(session);
             } else {
                 if (method === 'resend') {
                     status.textContent = 'Nếu tài khoản đang chờ xác nhận, hãy kiểm tra hộp thư và thư rác.';

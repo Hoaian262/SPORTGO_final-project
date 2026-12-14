@@ -44,6 +44,51 @@ public sealed class AuthController(
             readSession: true,
             cancellationToken: cancellationToken);
 
+    // Chỉ mở nhà cung cấp đã khai báo trong cấu hình Auth:OAuthProviders
+    private static string[] EnabledProviders(IConfiguration configuration) =>
+        (configuration.GetSection("Auth:OAuthProviders").Get<string[]>() ?? [])
+            .Where(value => value is "google" or "apple").Distinct().ToArray();
+
+    [HttpGet("oauth/providers")]
+    public IActionResult Providers([FromServices] IConfiguration configuration) =>
+        Ok(EnabledProviders(configuration));
+
+    [HttpGet("oauth/{provider}")]
+    public IActionResult OAuth(
+        string provider,
+        [FromQuery, Required, RegularExpression("^[A-Za-z0-9_-]{43}$")] string challenge,
+        [FromQuery, Required, Url, StringLength(500)] string redirectTo,
+        [FromServices] IConfiguration configuration,
+        [FromServices] Microsoft.Extensions.Options.IOptions<Microsoft.AspNetCore.Cors.Infrastructure.CorsOptions> cors)
+    {
+        if (!EnabledProviders(configuration).Contains(provider))
+        {
+            return Problem(statusCode: StatusCodes.Status404NotFound,
+                title: "Phương thức đăng nhập này chưa được bật.");
+        }
+
+        var policy = cors.Value.GetPolicy(cors.Value.DefaultPolicyName);
+        if (!Uri.TryCreate(redirectTo, UriKind.Absolute, out var callback) ||
+            callback.UserInfo.Length != 0 || callback.Fragment.Length != 0 ||
+            !callback.AbsolutePath.EndsWith("/profile.html", StringComparison.Ordinal) ||
+            (callback.Scheme != Uri.UriSchemeHttps && !(callback.IsLoopback && callback.Scheme == Uri.UriSchemeHttp)) ||
+            policy?.IsOriginAllowed(callback.GetLeftPart(UriPartial.Authority)) != true)
+        {
+            return BadRequest();
+        }
+        return Ok(new { url = auth.AuthorizeUrl(provider, redirectTo, challenge) });
+    }
+
+    [HttpPost("oauth/exchange")]
+    public Task<IActionResult> OAuthExchange(
+        OAuthCode request,
+        CancellationToken cancellationToken) =>
+        ForwardAsync(
+            "token?grant_type=pkce",
+            new { auth_code = request.Code, code_verifier = request.Verifier },
+            readSession: true,
+            cancellationToken: cancellationToken);
+
     [HttpPost("refresh")]
     public Task<IActionResult> Refresh(
         RefreshRequest request,
@@ -271,6 +316,10 @@ public sealed class AuthController(
         [Required, EmailAddress, StringLength(254)] string Email,
         [Required, StringLength(256, MinimumLength = 8)] string Password,
         [Required, StringLength(120)] string FullName);
+
+    public sealed record OAuthCode(
+        [Required, StringLength(512)] string Code,
+        [Required, StringLength(128, MinimumLength = 43)] string Verifier);
 
     public sealed record RefreshRequest(
         [Required, StringLength(4096)] string RefreshToken);
