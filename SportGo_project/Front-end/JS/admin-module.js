@@ -752,12 +752,15 @@ async function renderVenues(container) {
             const form = node('form', null, { class: 'sg-live-form', style: 'margin-top:16px;' });
             const modalNotice = message('');
             field(form, 'Ghi chú / Lý do từ chối', 'reason', { maxlength: 500, placeholder: 'Nhập lý do nếu từ chối...' });
-            const okBtn = action('Phê duyệt địa điểm');
-            okBtn.value = 'approve';
+            if (v.status === 'pending') {
+                const okBtn = action('Phê duyệt địa điểm');
+                okBtn.value = 'approve';
+                form.append(okBtn);
+            }
             const noBtn = action('Từ chối');
             noBtn.value = 'reject';
             noBtn.className = 'sg-button-danger';
-            form.append(okBtn, noBtn);
+            form.append(noBtn);
 
             wire(form, modalNotice, async (values, submitter) => {
                 const approve = submitter?.value === 'approve';
@@ -924,8 +927,11 @@ async function renderVenues(container) {
                 const form = node('form', null, { class: 'sg-venue-review' });
                 field(form, 'Lý do từ chối', 'reason', { maxlength: 500, placeholder: 'Nhập nếu từ chối...' });
 
-                const okBtn = action('Duyệt');
-                okBtn.value = 'approve';
+                if (v.status === 'pending') {
+                    const okBtn = action('Duyệt');
+                    okBtn.value = 'approve';
+                    form.append(okBtn);
+                }
                 const noBtn = action('Từ chối');
                 noBtn.value = 'reject';
                 noBtn.className = 'sg-button-danger';
@@ -934,7 +940,7 @@ async function renderVenues(container) {
                 detailBtn.className = 'sg-button-secondary';
                 detailBtn.addEventListener('click', () => openVenueProfileModal(v));
 
-                form.append(okBtn, noBtn, detailBtn);
+                form.append(noBtn, detailBtn);
                 tdAct.append(form);
 
                 wire(form, notice, async (values, submitter) => {
@@ -1079,19 +1085,73 @@ async function renderBookings(container) {
         openQuickModal('Chi tiết đơn đặt sân', body => {
             body.append(message('Đang tải chi tiết...'));
             api.request('bookings/' + encodeURIComponent(id), secured).then(b => {
-                const grid = node('dl', null, { class: 'sg-booking-detail-grid' });
-                for (const [k, v] of [
+                body.replaceChildren();
+                const formatDate = value => value ? dateTime.format(new Date(value)) : '—';
+                const addGrid = (title, rows) => {
+                    const section = node('section', null, { class: 'sg-booking-detail-section' });
+                    section.append(node('h3', title, { class: 'sg-booking-detail-title' }));
+                    const grid = node('dl', null, { class: 'sg-booking-detail-grid' });
+                    for (const [k, v] of rows) grid.append(node('dt', k), node('dd', v ?? '—'));
+                    section.append(grid);
+                    body.append(section);
+                };
+                const addTable = (title, headers, rows, emptyText) => {
+                    const section = node('section', null, { class: 'sg-booking-detail-section' });
+                    section.append(node('h3', title, { class: 'sg-booking-detail-title' }));
+                    if (!rows.length) {
+                        section.append(node('p', emptyText, { class: 'sg-state' }));
+                        body.append(section);
+                        return;
+                    }
+                    const scroll = node('div', null, { class: 'sg-table-scroll' });
+                    const table = node('table', null, { class: 'sg-table' });
+                    const head = table.createTHead().insertRow();
+                    headers.forEach(header => head.append(node('th', header, { scope: 'col' })));
+                    const tbody = table.createTBody();
+                    rows.forEach(values => {
+                        const row = tbody.insertRow();
+                        values.forEach(value => row.append(node('td', value ?? '—')));
+                    });
+                    scroll.append(table);
+                    section.append(scroll);
+                    body.append(section);
+                };
+
+                const latestPayment = (b.payments || [])[0];
+                addGrid('Thông tin đơn', [
                     ['Mã đơn', b.bookingCode],
                     ['Địa điểm', b.venueName],
                     ['Trạng thái đơn', labelStatus(b.status)],
-                    ['Trạng thái thanh toán', labelStatus(b.paymentStatus)],
-                    ['Tổng tiền', currency.format(b.totalAmount || 0)],
-                    ['Khung giờ đặt', (b.slots || []).map(s => `${s.courtName} (${dateTime.format(new Date(s.startAt))})`).join('; ') || '—'],
-                    ['Ghi chú', b.notes || 'Không có']
-                ]) {
-                    grid.append(node('dt', k), node('dd', v || '—'));
-                }
-                body.replaceChildren(grid);
+                    ['Trạng thái thanh toán', latestPayment ? labelStatus(latestPayment.status) : 'Chưa có giao dịch'],
+                    ['Mã voucher', b.voucherCode || 'Không sử dụng'],
+                    ['Thời gian tạo đơn', formatDate(b.createdAt)],
+                    ['Thời gian giữ đơn hết hạn', formatDate(b.expiresAt)],
+                    ['Lý do hủy', b.cancellationReason || '—']
+                ]);
+                addGrid('Thông tin khách hàng', [
+                    ['Họ tên', b.customerName],
+                    ['Số điện thoại', b.customerPhone],
+                    ['Email', b.customerEmail],
+                    ['Ghi chú của khách', b.customerNote || 'Không có']
+                ]);
+                addGrid('Chi phí', [
+                    ['Tiền sân', currency.format(b.courtSubtotal || 0)],
+                    ['Tiền dịch vụ', currency.format(b.serviceSubtotal || 0)],
+                    ['Giảm giá', currency.format(b.discountAmount || 0)],
+                    ['Tổng tiền', currency.format(b.totalAmount || 0)]
+                ]);
+                addTable('Khung giờ đặt sân', ['Sân', 'Bắt đầu', 'Kết thúc', 'Đơn giá'],
+                    (b.slots || []).map(s => [s.courtName, formatDate(s.startAt), formatDate(s.endAt), currency.format(s.unitPrice || 0)]),
+                    'Đơn chưa có khung giờ sân.');
+                addTable('Dịch vụ đi kèm', ['Dịch vụ', 'Số lượng', 'Đơn giá', 'Thành tiền'],
+                    (b.services || []).map(s => [s.name, s.quantity, currency.format(s.unitPrice || 0), currency.format(s.subtotal || 0)]),
+                    'Đơn chưa sử dụng dịch vụ.');
+                addTable('Lịch sử thanh toán', ['Mã giao dịch', 'Cổng thanh toán', 'Số tiền', 'Trạng thái', 'Thời gian'],
+                    (b.payments || []).map(p => [p.reference, p.provider, currency.format(p.amount || 0), labelStatus(p.status), formatDate(p.createdAt)]),
+                    'Chưa có giao dịch thanh toán.');
+                addTable('Lịch sử hoàn tiền', ['Số tiền', 'Lý do', 'Trạng thái', 'Thời gian'],
+                    (b.refunds || []).map(r => [currency.format(r.amount || 0), r.reason, labelStatus(r.status), formatDate(r.createdAt)]),
+                    'Chưa có yêu cầu hoàn tiền.');
             }).catch(err => body.replaceChildren(node('p', err.message, { class: 'sg-state' })));
         });
     }
