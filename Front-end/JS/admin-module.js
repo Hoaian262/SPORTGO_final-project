@@ -292,6 +292,79 @@ function exportToCsv(filename, headers, rows) {
     URL.revokeObjectURL(url);
 }
 
+function exportToExcel(filename, headers, rows) {
+    const escapeXml = value => String(value ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&apos;');
+    const cell = value => {
+        const isNumber = typeof value === 'number' && Number.isFinite(value);
+        return `<Cell><Data ss:Type="${isNumber ? 'Number' : 'String'}">${escapeXml(value)}</Data></Cell>`;
+    };
+    const row = values => `<Row>${values.map(cell).join('')}</Row>`;
+    const xml = `<?xml version="1.0"?><?mso-application progid="Excel.Sheet"?>
+<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet"
+    xmlns:o="urn:schemas-microsoft-com:office:office"
+    xmlns:x="urn:schemas-microsoft-com:office:excel"
+    xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">
+    <Worksheet ss:Name="SportGo"><Table>${row(headers)}${rows.map(row).join('')}</Table></Worksheet>
+</Workbook>`;
+    const blob = new Blob([xml], { type: 'application/vnd.ms-excel;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.append(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+}
+
+function exportData(format, baseFilename, headers, rows) {
+    if (format === 'excel') {
+        exportToExcel(`${baseFilename}.xls`, headers, rows);
+    } else {
+        exportToCsv(`${baseFilename}.csv`, headers, rows);
+    }
+}
+
+function createExportMenu(onExport) {
+    const wrapper = node('div', null, { class: 'sg-export-menu' });
+    const button = action('Xuất', 'button');
+    button.className = 'sg-button-secondary';
+    button.setAttribute('aria-haspopup', 'menu');
+    button.setAttribute('aria-expanded', 'false');
+    const menu = node('div', null, { class: 'sg-export-menu-list', role: 'menu', hidden: '' });
+
+    for (const [label, format] of [['Xuất file CSV', 'csv'], ['Xuất file Excel', 'excel']]) {
+        const option = action(label, 'button');
+        option.className = 'sg-export-menu-item';
+        option.setAttribute('role', 'menuitem');
+        option.addEventListener('click', () => {
+            menu.hidden = true;
+            button.setAttribute('aria-expanded', 'false');
+            onExport(format);
+        });
+        menu.append(option);
+    }
+
+    button.addEventListener('click', event => {
+        event.stopPropagation();
+        menu.hidden = !menu.hidden;
+        button.setAttribute('aria-expanded', String(!menu.hidden));
+    });
+    document.addEventListener('click', event => {
+        if (!wrapper.contains(event.target)) {
+            menu.hidden = true;
+            button.setAttribute('aria-expanded', 'false');
+        }
+    });
+    wrapper.append(button, menu);
+    return wrapper;
+}
+
 async function logoutAdmin() {
     if (!window.confirm('Bạn có chắc chắn muốn đăng xuất không?')) return;
     try { await write('auth/logout', 'POST'); } catch { }
@@ -637,14 +710,19 @@ async function renderDashboard(container, user, bellDot) {
     );
 
     const btnGroup = node('div', null, { style: 'display:flex;flex-wrap:wrap;gap:8px;align-items:center;' });
-    const csvBtn = action('Xuất CSV doanh thu', 'button');
-    csvBtn.className = 'sg-button-secondary';
+    const exportRevenue = createExportMenu(format => {
+        exportData(format, `SportGo_DoanhThu_${new Date().toISOString().slice(0, 10)}`,
+            ['Tháng', 'Số giao dịch thành công', 'Tổng doanh thu (VNĐ)', 'Trung bình mỗi đơn (VNĐ)'],
+            revenueRows.map(r => [r.month, r.transactions || 0, r.revenue || 0,
+                r.transactions ? Math.round((r.revenue || 0) / r.transactions) : 0]));
+        logAdminAction(`Xuất báo cáo ${format === 'excel' ? 'Excel' : 'CSV'}`, 'Doanh thu 6 tháng');
+    });
     const printBtn = action('In báo cáo', 'button');
     printBtn.className = 'sg-button-secondary';
     printBtn.addEventListener('click', () => window.print());
     const quickBtn = action('+ Duyệt địa điểm mới', 'button');
     quickBtn.addEventListener('click', () => { location.hash = '#venues'; });
-    btnGroup.append(csvBtn, printBtn, quickBtn);
+    btnGroup.append(exportRevenue, printBtn, quickBtn);
 
     header.append(titleBox, btnGroup);
     container.append(header);
@@ -663,20 +741,6 @@ async function renderDashboard(container, user, bellDot) {
     const submittedVenues = allVenues.filter(v => v.status !== 'draft');
     const pendingList = submittedVenues.filter(v => v.status === 'pending');
     const approvedCount = submittedVenues.filter(v => v.status === 'approved').length;
-
-    csvBtn.addEventListener('click', () => {
-        exportToCsv(
-            `SportGo_DoanhThu_${new Date().toISOString().slice(0, 10)}.csv`,
-            ['Tháng', 'Số giao dịch thành công', 'Tổng doanh thu (VNĐ)', 'Trung bình mỗi đơn (VNĐ)'],
-            revenueRows.map(r => [
-                r.month,
-                r.transactions || 0,
-                r.revenue || 0,
-                r.transactions ? Math.round((r.revenue || 0) / r.transactions) : 0
-            ])
-        );
-        logAdminAction('Xuất báo cáo CSV', 'Doanh thu 6 tháng');
-    });
 
     await refreshAdminBellDot(bellDot);
 
@@ -1492,13 +1556,15 @@ async function renderBookings(container) {
         node('p', 'GIÁM SÁT GIAO DỊCH & ĐỐI SOÁT', { class: 'sg-eyebrow' }),
         node('h1', 'Quản lý lịch đặt sân & Thanh toán')
     );
-    const csvBtn = action('Xuất CSV danh sách', 'button');
-    csvBtn.className = 'sg-button-secondary';
-    header.append(titleBox, csvBtn);
+    let currentExporter = null;
+    const exportBtn = createExportMenu(format => {
+        if (currentExporter) currentExporter(format);
+    });
+    header.append(titleBox, exportBtn);
     container.append(header);
 
     const modeBar = node('div', null, { style: 'display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px;' });
-    const btnBookings = action('Đơn đặt sân (Bookings)', 'button');
+    const btnBookings = action('Đơn đặt sân', 'button');
     const btnPayments = action('Lịch sử thanh toán & Đối soát', 'button');
     btnBookings.className = 'sg-button-secondary active';
     btnPayments.className = 'sg-button-secondary';
@@ -1507,9 +1573,6 @@ async function renderBookings(container) {
 
     const workspace = node('div');
     container.append(workspace);
-
-    let currentCsvExporter = null;
-    csvBtn.addEventListener('click', () => { if (currentCsvExporter) currentCsvExporter(); });
 
     const bookingCodeMap = new Map();
     const preloadBookings = await fetchAllPages('admin/records/bookings');
@@ -1664,13 +1727,14 @@ async function renderBookings(container) {
                 return true;
             });
 
-            currentCsvExporter = () => {
-                exportToCsv(
-                    `SportGo_DonDatSan_Trang${page}.csv`,
+            currentExporter = format => {
+                exportData(
+                    format,
+                    `SportGo_DonDatSan_Trang${page}`,
                     ['Mã đơn', 'Mã hệ thống', 'Địa điểm', 'Trạng thái', 'Số tiền (VNĐ)'],
                     filtered.map(r => [formatShortCode(r.code || r.id, 'SG-'), r.code || '', r.venue || '', labelStatus(r.status), r.amount || 0])
                 );
-                logAdminAction('Xuất CSV đơn đặt sân', `${filtered.length} dòng`);
+                logAdminAction(`Xuất ${format === 'excel' ? 'Excel' : 'CSV'} đơn đặt sân`, `${filtered.length} dòng`);
             };
 
             tableBox.replaceChildren();
@@ -1775,16 +1839,17 @@ async function renderBookings(container) {
                 return true;
             });
 
-            currentCsvExporter = () => {
-                exportToCsv(
-                    `SportGo_GiaoDich_Trang${page}.csv`,
+            currentExporter = format => {
+                exportData(
+                    format,
+                    `SportGo_GiaoDich_Trang${page}`,
                     ['Mã giao dịch', 'Mã giao dịch gốc', 'Mã đơn', 'Cổng thanh toán', 'Trạng thái', 'Số tiền (VNĐ)'],
                     filtered.map(r => {
                         const order = resolveMappedOrder(r);
                         return [formatShortCode(r.reference, 'GD-'), r.reference || '', order.short, r.provider || 'VNPay', labelStatus(r.status), r.amount || 0];
                     })
                 );
-                logAdminAction('Xuất CSV thanh toán', `${filtered.length} giao dịch`);
+                logAdminAction(`Xuất ${format === 'excel' ? 'Excel' : 'CSV'} thanh toán`, `${filtered.length} giao dịch`);
             };
 
             tableBox.replaceChildren();
@@ -1862,8 +1927,8 @@ async function renderVouchers(container) {
         node('h1', 'Quản lý Voucher')
     );
 
-    const toggleCreateBtn = action('+ Tạo Voucher', 'button');
-    header.append(titleBox, toggleCreateBtn);
+    const createVoucherBtn = action('+ Tạo Voucher', 'button');
+    header.append(titleBox, createVoucherBtn);
     container.append(header);
 
     const notice = message('');
@@ -1872,26 +1937,37 @@ async function renderVouchers(container) {
 
     // Khối form ẩn mặc định, bấm nút "+ Tạo Voucher" mới mở ra
     const formCard = node('section', null, {
-        class: 'sg-card',
-        style: 'display:none;margin-bottom:16px;'
+        class: 'sg-voucher-form-overlay',
+        'aria-hidden': 'true'
+    });
+    const formPanel = node('div', null, {
+        class: 'sg-voucher-form-panel',
+        role: 'dialog',
+        'aria-modal': 'true',
+        'aria-labelledby': 'sg-voucher-form-title'
     });
     const formTop = node('div', null, {
-        style: 'display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;'
+        class: 'sg-voucher-form-header'
     });
-    formTop.append(node('h2', 'Tạo Voucher toàn hệ thống (Admin)', { style: 'margin:0;' }));
-    const closeFormBtn = action('Thu gọn', 'button');
+    formTop.append(node('h2', 'Tạo Voucher toàn hệ thống (Admin)', { id: 'sg-voucher-form-title' }));
+    const closeFormBtn = action('Đóng', 'button');
     closeFormBtn.className = 'sg-button-secondary';
     formTop.append(closeFormBtn);
-    formCard.append(formTop);
+    formPanel.append(formTop);
 
     const form = node('form', null, {
-        style: 'display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;'
+        class: 'sg-voucher-form'
     });
     const fCode = field(form, 'Mã voucher', 'code', { required: '', maxlength: 40, placeholder: 'VD: SPORTGO50' });
     const fName = field(form, 'Tên chương trình', 'name', { required: '', maxlength: 120, placeholder: 'Ưu đãi đặt sân toàn quốc' });
     const type = field(form, 'Loại giảm', 'discountType', {}, 'select');
     type.append(node('option', 'Số tiền cố định (VNĐ)', { value: 'fixed_amount' }), node('option', 'Phần trăm (%)', { value: 'percentage' }));
     const fVal = field(form, 'Mức giảm', 'discountValue', { type: 'number', min: 1, required: '', placeholder: 'VD: 30000' });
+    const updateDiscountPlaceholder = () => {
+        fVal.placeholder = type.value === 'percentage' ? 'VD: 10' : 'VD: 30000';
+    };
+    type.addEventListener('change', updateDiscountPlaceholder);
+    updateDiscountPlaceholder();
     const fMin = field(form, 'Đơn tối thiểu', 'minOrderAmount', { type: 'number', min: 0 });
     fMin.value = '0';
     const fMax = field(form, 'Giảm tối đa (nếu %)', 'maxDiscount', { type: 'number', min: 1, placeholder: 'Tùy chọn' });
@@ -1908,21 +1984,29 @@ async function renderVouchers(container) {
         el.style.height = '36px';
     }
 
-    const submitWrap = node('div', null, { style: 'flex:1 1 100%;display:flex;justify-content:flex-end;margin-top:4px;' });
+    const submitWrap = node('div', null, { class: 'sg-voucher-form-actions' });
     submitWrap.append(action('+ Lưu Voucher toàn sàn'));
     form.append(submitWrap);
-    formCard.append(form);
+    formPanel.append(form);
+    formCard.append(formPanel);
     container.append(formCard);
 
     let isFormOpen = false;
     const setFormOpen = open => {
         isFormOpen = open;
-        formCard.style.display = open ? 'block' : 'none';
-        toggleCreateBtn.textContent = open ? '− Đóng form tạo' : '+ Tạo Voucher';
-        if (open) fCode.focus();
+        formCard.classList.toggle('is-open', open);
+        formCard.setAttribute('aria-hidden', String(!open));
+        document.body.classList.toggle('sg-voucher-modal-open', open);
+        if (open) window.setTimeout(() => fCode.focus(), 0);
     };
-    toggleCreateBtn.addEventListener('click', () => setFormOpen(!isFormOpen));
+    createVoucherBtn.addEventListener('click', () => setFormOpen(true));
     closeFormBtn.addEventListener('click', () => setFormOpen(false));
+    formCard.addEventListener('click', event => {
+        if (event.target === formCard) setFormOpen(false);
+    });
+    document.addEventListener('keydown', event => {
+        if (event.key === 'Escape' && isFormOpen) setFormOpen(false);
+    });
 
     const listCard = node('section', null, { class: 'sg-portal-section' });
     container.append(listCard);
