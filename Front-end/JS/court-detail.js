@@ -413,6 +413,9 @@ async function loadApiVenue() {
                 const isAvailable = status === 'available';
                 const control = element(isAvailable ? 'button' : 'span');
                 control.className = 'booking-slot booking-slot--' + (isAvailable ? 'available' : 'booked');
+                if (isAvailable && selected.has(slot.id)) {
+                    control.classList.add('booking-slot--selected');
+                }
                 const endTime = slot?.endAt ? clock.format(new Date(slot.endAt)) : null;
                 const slotTime = slot && endTime ? `${time}–${endTime}` : time;
                 const stateLabel = !slot ? 'Không có lịch' : status === 'held' ? 'Đang được giữ' :
@@ -421,7 +424,7 @@ async function loadApiVenue() {
                     (isAvailable ? 'Còn trống' : stateLabel));
                 if (isAvailable) {
                     control.type = 'button';
-                    control.setAttribute('aria-pressed', 'false');
+                    control.setAttribute('aria-pressed', String(selected.has(slot.id)));
                     Object.assign(control.dataset, { id: slot.id, court: court.name, time: slotTime, price: slot.price });
                 }
                 row.insertCell().append(control);
@@ -447,11 +450,13 @@ async function loadApiVenue() {
         grid.replaceChildren(message);
     }
     let generation = 0;
-    async function renderAvailability() {
+    async function renderAvailability({ preserveSelection = false } = {}) {
         const requestId = ++generation;
         const date = dateInput.value;
-        selected.clear();
-        paintSummary();
+        if (!preserveSelection) {
+            selected.clear();
+            paintSummary();
+        }
         scheduleMessage.textContent = '';
         if (!date || !venue.courts.length) {
             showScheduleMessage('Sân chưa có khung giờ để đặt.');
@@ -464,8 +469,23 @@ async function loadApiVenue() {
                 slots: await api.request('catalog/courts/' + encodeURIComponent(court.id) +
                     '/slots?date=' + encodeURIComponent(date) + '&includeUnavailable=true')
             })));
-            if (requestId !== generation) return;
+            if (requestId !== generation || date !== dateInput.value) return;
+            const availableIds = new Set(data.flatMap(({ slots }) => slots
+                .filter(slot => String(slot.status ?? slot.Status ?? '').toLowerCase() === 'available')
+                .map(slot => slot.id)));
+            let selectionBecameUnavailable = false;
+            for (const id of selected.keys()) {
+                if (!availableIds.has(id)) {
+                    selected.delete(id);
+                    selectionBecameUnavailable = true;
+                }
+            }
             grid.replaceChildren(scheduleTable(data));
+            if (selectionBecameUnavailable) {
+                paintSummary();
+                bookingMessage.textContent = 'Khung giờ bạn vừa chọn đã được khách khác giữ hoặc đặt. Vui lòng chọn khung giờ khác.';
+                bookingMessage.classList.add('booking-message--error');
+            }
             if (!data.some(row => row.slots.length)) scheduleMessage.textContent = 'Không có khung giờ trống trong ngày đã chọn.';
         } catch {
             if (requestId === generation) showScheduleMessage('Không tải được lịch sân. Hãy thử lại sau.');
@@ -474,6 +494,11 @@ async function loadApiVenue() {
     if (dateInput && params.get('date')) dateInput.value = params.get('date');
     dateInput?.addEventListener('change', renderAvailability);
     await renderAvailability();
+    window.setInterval(() => {
+        if (document.visibilityState === 'visible') {
+            renderAvailability({ preserveSelection: true });
+        }
+    }, 5000);
     bookingForm?.addEventListener('submit', event => {
         event.preventDefault();
         if (!selected.size) { bookingMessage.textContent = 'Vui lòng chọn ít nhất một khung giờ còn trống.'; bookingMessage.classList.add('booking-message--error'); return; }

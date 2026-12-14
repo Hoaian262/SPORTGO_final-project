@@ -71,6 +71,7 @@ public sealed class CatalogController(CatalogRepository catalog) : ControllerBas
     }
 
     [HttpGet("courts/{id:guid}/slots")]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
     public async Task<IActionResult> Slots(Guid id, [FromQuery, Required] DateOnly? date,
         [FromQuery] bool includeUnavailable, CancellationToken cancellationToken) =>
         Ok(await catalog.GetSlotsAsync(id, date!.Value, includeUnavailable, cancellationToken));
