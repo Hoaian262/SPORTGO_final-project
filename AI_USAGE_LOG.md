@@ -263,3 +263,8 @@
 
 - Codex rà luồng đặt qua API: thao tác xác nhận thông tin tạo booking `pending_payment`, khóa các dòng slot bằng `FOR UPDATE` và chuyển slot sang `held`; API lịch trả lại `held`/`booked`. Bổ sung polling 5 giây ở trang chi tiết, tô xám/không cho chọn trạng thái bận, bỏ lựa chọn nếu slot vừa bị khách khác giữ và đặt `no-store` cho API lịch để tránh dữ liệu cache.
 - Chưa chạy kiểm thử. Cần deploy backend/frontend và kiểm tra bằng hai tài khoản/trình duyệt khác nhau.
+
+## 15/12/2026 — Tinh gọn màn hình địa điểm yêu thích
+
+- Codex xóa câu hướng dẫn lưu sân khỏi trạng thái danh sách yêu thích đang trống; giữ biểu tượng, tiêu đề và nút khám phá sân. Tăng phiên bản cache module trên trang hồ sơ.
+- Chưa chạy kiểm thử; đã rà diff để xác nhận chỉ thay đổi nội dung này.

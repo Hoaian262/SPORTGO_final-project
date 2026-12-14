@@ -411,7 +411,6 @@ async function renderWishlist(panel, status) {
         const empty = node('div', null, { class: 'account-favorites-empty' });
         empty.append(node('i', null, { class: 'fa-regular fa-heart', 'aria-hidden': 'true' }),
             node('h3', 'Chưa có sân yêu thích'),
-            node('p', 'Chạm vào biểu tượng trái tim ở trang chi tiết sân để lưu địa điểm bạn muốn quay lại.'),
             link('Khám phá sân', 'courts.html'));
         grid.append(empty);
     };
