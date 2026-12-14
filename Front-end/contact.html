@@ -1,32 +1,77 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="vi">
 <head>
-    <meta charset="utf-8">
+    <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Liên hệ SportGo để được hỗ trợ về đặt sân, thanh toán và tài khoản.">
     <title>Liên hệ và hỗ trợ · SportGo</title>
     <link rel="icon" type="image/x-icon" href="images/favicon-sportgo.ico">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
     <link rel="stylesheet" href="CSS/style.css">
-    <link rel="stylesheet" href="CSS/live-pages.css">
     <link rel="stylesheet" href="CSS/design-system.css">
+    <link rel="stylesheet" href="CSS/help-center.css">
     <link rel="stylesheet" href="CSS/responsive.css?v=4">
 </head>
 <body>
-    <main>
-        <section class="sg-live-panel">
-            <nav class="sg-crumbs" aria-label="Đường dẫn"><a href="index.html">SportGo</a> / Hỗ trợ</nav>
-            <h1>Liên hệ và hỗ trợ</h1>
-            <div class="sg-card">
-                <h2>Đặt sân và thanh toán</h2>
-                <p>Mở lịch sử để xem mã đặt sân và trạng thái đơn trước khi liên hệ.</p>
-                <a class="court-card-button" href="booking-history.html">Mở lịch sử đặt sân</a>
+    <header class="site-header">
+        <div data-layout="header"></div>
+        <div class="hero-content">
+            <h1>HỖ TRỢ SPORTGO</h1>
+            <p>Hỗ trợ bạn trong suốt quá trình tìm sân, đặt lịch và thanh toán.</p>
+        </div>
+    </header>
+
+    <main id="main-content" class="help-page">
+        <nav class="help-breadcrumb" aria-label="Đường dẫn">
+            <a href="index.html">Trang chủ</a> / <span aria-current="page">Liên hệ và hỗ trợ</span>
+        </nav>
+
+        <section class="help-intro">
+            <div>
+                <h2>Bạn cần SportGo hỗ trợ?</h2>
+                <p>Tra cứu thông tin đơn đặt sân hoặc liên hệ với chúng tôi qua email và điện thoại.</p>
             </div>
-            <div class="sg-card">
-                <h2>Liên hệ SportGo</h2>
-                <p>Email <a class="sg-text-link" href="mailto:support@sportgo.vn">support@sportgo.vn</a></p>
-                <p><a class="sg-text-link" href="about.html">Về SportGo</a></p>
-            </div>
+            <span class="help-intro-icon" aria-hidden="true"><i class="fa-solid fa-headset"></i></span>
         </section>
+
+        <div class="help-grid">
+            <div class="help-content">
+                <section class="help-card">
+                    <h2><i class="fa-regular fa-calendar-check" aria-hidden="true"></i> Đặt sân và thanh toán</h2>
+                    <p>Mở lịch sử đặt sân để kiểm tra mã đơn, lịch chơi và trạng thái thanh toán trước khi gửi yêu cầu hỗ trợ.</p>
+                    <a class="court-card-button" href="booking-history.html">Mở lịch sử đặt sân</a>
+                </section>
+
+                <section class="help-card">
+                    <h2><i class="fa-solid fa-envelope" aria-hidden="true"></i> Liên hệ SportGo</h2>
+                    <p>Nếu cần hỗ trợ về tài khoản, lịch đặt hoặc thanh toán, gửi email cho đội ngũ SportGo.</p>
+                    <p><strong>Email:</strong> <a class="help-mail-link" href="mailto:support@sportgo.vn">support@sportgo.vn</a></p>
+                    <p><strong>Điện thoại:</strong> <a class="help-mail-link" href="tel:0123456789">0123 456 789</a></p>
+                    <p><strong>Thời gian hỗ trợ:</strong> 6:00–22:00 hằng ngày</p>
+                    <a class="court-card-button" href="report-issue.html">Báo cáo sự cố</a>
+                </section>
+            </div>
+
+            <aside class="help-aside">
+                <section class="help-aside-card">
+                    <h2>Trợ giúp nhanh</h2>
+                    <p>Xem hướng dẫn và câu trả lời cho các vấn đề thường gặp.</p>
+                    <div class="help-link-list">
+                        <a href="booking-guide.html">Hướng dẫn đặt sân</a>
+                        <a href="faq.html">Câu hỏi thường gặp</a>
+                        <a href="cancellation-policy.html">Chính sách hủy và hoàn tiền</a>
+                        <a href="about.html">Về SportGo</a>
+                    </div>
+                </section>
+            </aside>
+        </div>
     </main>
+
+    <div data-layout="footer"></div>
     <script src="JS/api.js?v=2"></script>
+    <script type="module" src="JS/layout.js"></script>
 </body>
 </html>
