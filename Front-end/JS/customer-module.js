@@ -3,7 +3,7 @@ import {
     api, query, venueLink, secured, write, node, field,
     action, message, link, section, wire, requireSession, run
 } from './live-pages.js';
-import { decorateAuth } from './auth-ui.js?v=6';
+import { decorateAuth } from './auth-ui.js?v=7';
 import { createAccountShell, accountHeader, accountMessage } from './account-ui.js?v=3';
 
 async function registrationSuccess(status, signedIn) {
@@ -166,6 +166,11 @@ async function profile() {
                 required: '',
                 maxlength: 120,
                 autocomplete: 'name'
+            });
+            field(form, 'Xác nhận mật khẩu', 'confirmPassword', {
+                type: 'password',
+                required: '',
+                autocomplete: 'new-password'
             });
         }
 
