@@ -54,7 +54,10 @@ public sealed class CatalogRepository(DbConnectionFactory database)
                 WHERE r.venue_id = v.id AND r.is_visible
             ) rating ON TRUE
             WHERE public.is_public_venue(v.id)
-              AND (@Search::text IS NULL OR strpos(lower(v.name || ' ' || v.address), lower(@Search)) > 0)
+              AND (NULLIF(trim(@Search), '') IS NULL OR EXISTS (
+                    SELECT 1 FROM regexp_split_to_table(lower(trim(@Search)), '\s+') AS keyword(value)
+                    WHERE length(keyword.value) >= 2
+                      AND strpos(lower(v.name || ' ' || v.address), keyword.value) > 0))
               AND (@City::text IS NULL OR lower(v.city) = lower(@City) OR
                    (@City = 'hcm' AND (v.city ILIKE '%hồ chí minh%' OR v.city ILIKE '%hcm%')))
               AND (cardinality(@DistrictTerms::text[]) = 0 OR EXISTS (
@@ -78,7 +81,9 @@ public sealed class CatalogRepository(DbConnectionFactory database)
                    v.cover_image AS CoverImage, matching.minimum_price AS MinimumPrice,
                    rating.average_rating AS AverageRating, rating.review_count AS ReviewCount
             {matches}
-            ORDER BY CASE WHEN @Sort = 'price-asc' THEN matching.minimum_price END ASC,
+            ORDER BY CASE WHEN @Search::text IS NOT NULL AND
+                                    strpos(lower(v.name), lower(trim(@Search))) > 0 THEN 0 ELSE 1 END,
+                     CASE WHEN @Sort = 'price-asc' THEN matching.minimum_price END ASC,
                      CASE WHEN @Sort = 'price-desc' THEN matching.minimum_price END DESC,
                      v.name, v.id
             LIMIT @PageSize OFFSET ((@Page - 1) * @PageSize);

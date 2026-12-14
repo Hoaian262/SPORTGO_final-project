@@ -7,6 +7,58 @@ function imageSource(value) {
     return null;
 }
 
+function animateSearchPlaceholder(input) {
+    if (!input || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const fallback = input.placeholder || 'Tên sân, quận hoặc khu vực...';
+    const prompts = ['Tìm sân Phong Vũ...', 'Nhập tên sân hoặc môn thể thao...', 'Tìm theo quận, ví dụ: Quận 10...'];
+    let promptIndex = 0;
+    let characterIndex = 0;
+    let deleting = false;
+    let timer;
+
+    const type = () => {
+        if (input.value || document.activeElement === input) {
+            input.placeholder = fallback;
+            return;
+        }
+        const prompt = prompts[promptIndex];
+        characterIndex += deleting ? -1 : 1;
+        input.placeholder = prompt.slice(0, characterIndex);
+        let delay = deleting ? 38 : 72;
+        if (!deleting && characterIndex >= prompt.length) {
+            deleting = true;
+            delay = 1350;
+        } else if (deleting && characterIndex <= 0) {
+            deleting = false;
+            promptIndex = (promptIndex + 1) % prompts.length;
+            delay = 280;
+        }
+        timer = window.setTimeout(type, delay);
+    };
+    const start = () => {
+        window.clearTimeout(timer);
+        if (input.value || document.activeElement === input) {
+            input.placeholder = fallback;
+            return;
+        }
+        characterIndex = 0;
+        input.placeholder = '';
+        timer = window.setTimeout(type, 180);
+    };
+    input.addEventListener('focus', () => {
+        window.clearTimeout(timer);
+        input.placeholder = fallback;
+    });
+    input.addEventListener('input', () => {
+        if (input.value) {
+            window.clearTimeout(timer);
+            input.placeholder = fallback;
+        }
+    });
+    input.addEventListener('blur', start);
+    if (!input.value) start();
+}
+
 function legacyVenueFor(venue) {
     const normalize = value => String(value || '').normalize('NFD')
         .replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D')
@@ -60,6 +112,7 @@ async function catalog() {
     const pagination = document.querySelector('#courts-pagination');
     const searchForm = document.querySelector('.home-search-form');
     const searchInput = document.querySelector('#home-search');
+    animateSearchPlaceholder(searchInput);
     const dateInput = document.querySelector('#booking-date');
     const city = document.querySelector('#filter-city');
     const district = document.querySelector('#filter-district');
@@ -468,6 +521,7 @@ async function details() {
 async function home() {
     const grid = document.querySelector('.home-court-grid');
     if (!grid) return;
+    animateSearchPlaceholder(document.querySelector('#home-search'));
     grid.replaceChildren(message('Đang tải danh mục…'));
     try {
         const [venues, sports] = await Promise.all([
