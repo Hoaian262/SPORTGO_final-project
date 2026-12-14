@@ -1,0 +1,33 @@
+# Dependencies
+node_modules/
+
+# Environment variables
+.env
+.env.*
+!.env.example
+
+# Logs
+logs/
+*.log
+
+# Build and coverage
+dist/
+coverage/
+
+# Operating system
+.DS_Store
+Thumbs.db
+# ASP.NET Core
+bin/
+obj/
+.vs/
+*.user
+*.suo
+
+# Local configuration
+appsettings.Local.json
+secrets.json
+*.key
+*.pfx
+*.p12
+*.pem

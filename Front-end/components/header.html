@@ -1,0 +1,30 @@
+<template id="customer">
+    <div class="header-container">
+        <a href="index.html" class="header-logo">
+            <img src="images/logo-light.png" alt="SportGo">
+        </a>
+
+        <nav class="main-nav" aria-label="Menu chính">
+            <ul>
+                <li><a href="index.html">Trang chủ</a></li>
+                <li><a href="courts.html">Danh sách sân tập</a></li>
+                <li><a href="about.html">Về SportGo</a></li>
+            </ul>
+        </nav>
+
+        <div class="header-actions header-actions--guest">
+            <a href="profile.html?view=login" class="auth-link">Đăng nhập</a>
+            <a href="profile.html?view=register" class="auth-link auth-link--primary">Đăng ký</a>
+        </div>
+    </div>
+</template>
+
+<template id="host">
+    <div class="header-container">
+        <a href="index.html" class="header-logo"><img src="../images/logo-light.png" alt="SportGo"></a>
+        <nav class="main-nav" aria-label="Điều hướng chủ sân">
+            <ul><li><a href="index.html">Trang quản lý Host</a></li></ul>
+        </nav>
+        <div class="header-actions"><a class="host-dashboard-link" href="index.html"><i class="fa-solid fa-arrow-left"></i> Về trang Host</a></div>
+    </div>
+</template>
