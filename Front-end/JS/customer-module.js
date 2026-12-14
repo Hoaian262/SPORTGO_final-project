@@ -521,6 +521,11 @@ async function password() {
     };
 
     addPasswordField('Mật khẩu hiện tại', 'currentPassword', 'current-password');
+    const forgotPassword = node('button', 'Quên mật khẩu?', {
+        type: 'button',
+        class: 'account-forgot-password'
+    });
+    form.append(forgotPassword);
 
     addPasswordField('Mật khẩu mới', 'newPassword', 'new-password', 8);
 
@@ -533,6 +538,27 @@ async function password() {
     form.append(formActions);
 
     const status = message('');
+    status.classList.add('account-password-status');
+    forgotPassword.addEventListener('click', async () => {
+        const email = user.email || api.session()?.user?.email;
+        if (!email) {
+            status.dataset.state = 'error';
+            status.textContent = 'Không tìm thấy email của tài khoản để gửi liên kết đặt lại mật khẩu.';
+            return;
+        }
+        forgotPassword.disabled = true;
+        status.removeAttribute('data-state');
+        status.textContent = 'Đang gửi email đặt lại mật khẩu…';
+        try {
+            await api.request('auth/recover', { method: 'POST', body: { email } });
+            status.textContent = 'Nếu tài khoản tồn tại, bạn sẽ nhận được liên kết đặt lại mật khẩu. Vui lòng kiểm tra cả thư rác.';
+        } catch (error) {
+            status.dataset.state = 'error';
+            status.textContent = error.message || 'Chưa gửi được email đặt lại mật khẩu. Vui lòng thử lại.';
+        } finally {
+            forgotPassword.disabled = false;
+        }
+    });
     const guidance = node('div', null, { class: 'password-description' });
     guidance.append(node('i', null, 'fa-solid fa-shield-halved'), node('p', 'Để bảo vệ tài khoản SportGo, vui lòng xác nhận mật khẩu hiện tại và chọn mật khẩu mới.'));
     const tips = node('aside', null, { class: 'account-password-tips' });

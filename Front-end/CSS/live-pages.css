@@ -227,6 +227,11 @@
 }
 .profile-main .account-password-form .password-visibility-toggle:hover { background: #eef5ed; color: #0b6048; }
 .profile-main .account-password-form .password-visibility-toggle:focus-visible { outline: 2px solid #0b6048; outline-offset: 2px; }
+.profile-main .account-password-form .account-forgot-password { justify-self: end; margin: -.45rem 0 0; padding: 0; border: 0; background: transparent; color: #0b6048; font: inherit; font-size: .85rem; text-decoration: underline; text-underline-offset: .18em; cursor: pointer; }
+.profile-main .account-password-form .account-forgot-password:hover { color: #073d31; }
+.profile-main .account-password-form .account-forgot-password:disabled { opacity: .6; cursor: wait; }
+.profile-main .account-password-status { width: min(100%, 28rem); margin: .75rem auto; color: #176448; font-size: .85rem; }
+.profile-main .account-password-status[data-state="error"] { color: #b42336; }
 .profile-main .account-form-actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: .6rem; }
 .profile-main .account-password-tips { width: min(100%, 28rem); box-sizing: border-box; margin: 0 auto; padding: .8rem 1rem; border: 1px solid #e3ebe4; border-radius: .65rem; background: #fbfcfa; color: #355347; font-size: .8rem; }
 .profile-main .account-password-tips ul { margin: .5rem 0 0; padding-left: 1.2rem; }
