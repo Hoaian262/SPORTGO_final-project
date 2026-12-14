@@ -1,5 +1,19 @@
 # Nhật ký sử dụng AI
 
+## 14/12/2026 — Xác nhận email rồi hoàn tất đăng ký
+
+- **Công cụ** Codex.
+- **Yêu cầu** Nhập email, gửi liên kết xác nhận, hiển thị trạng thái Chờ xác nhận với vòng tròn tải; sau khi xác nhận mới hiện họ tên, mật khẩu và xác nhận mật khẩu.
+- **Thay đổi** Nối biểu mẫu với Supabase Auth magic link, thêm trạng thái đăng ký tạm thời có thời hạn, callback xác nhận email và API hoàn tất tài khoản; thêm template magic link cho Docker/Mailpit. Không sửa khung thương hiệu bên trái.
+- **Xác minh** `dotnet build SportGo.Api.csproj --no-restore` thành công, 0 cảnh báo/0 lỗi; `git diff --check` đạt. Chưa kiểm tra trên trình duyệt; Node.js không có trong PATH để kiểm tra cú pháp frontend.
+- **Cấu hình cần có** URL chuyển hướng của frontend phải được cho phép trong Supabase Auth Redirect URLs. Production cần template Magic Link dùng `{{ .ConfirmationURL }}` và chuyển hướng về URL `profile.html?view=register-confirm&challenge=...`.
+
+## 15/12/2026 — Thiết kế email xác nhận đăng ký SportGo
+
+- **Yêu cầu** Email xác nhận có bố cục như ảnh: tiêu đề Xác nhận email, lời cảm ơn, nút Mở SportGo để xác nhận và ghi chú về liên kết.
+- **Thay đổi** Thiết kế template HTML tương thích email, đặt subject local là `Xác nhận email · SportGo`; sau khi mở liên kết, trang hiển thị nút Xác nhận email riêng trước khi tới form thông tin.
+- **Xác minh** Chưa xem email render trong Gmail. Production cần nhập cùng subject và nội dung template trong Supabase Auth Email Templates → Magic Link.
+
 ## 14/12/2026 — Trạng thái nhấn nút đăng nhập và đăng ký ở header
 
 - **Công cụ** Codex.

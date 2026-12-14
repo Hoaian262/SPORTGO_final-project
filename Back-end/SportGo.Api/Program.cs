@@ -17,6 +17,8 @@ builder.Services.AddSingleton<NpgsqlDataSource>(_ =>
     DatabaseConfiguration.CreateDataSource(builder.Configuration, builder.Environment));
 
 builder.Services.AddSingleton<DbConnectionFactory>();
+builder.Services.AddMemoryCache();
+builder.Services.AddSingleton<RegistrationFlowStore>();
 builder.Services.AddScoped<CatalogRepository>();
 builder.Services.AddScoped<BookingRepository>();
 builder.Services.AddScoped<BookingService>();
