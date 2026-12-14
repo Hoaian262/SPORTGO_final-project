@@ -6,7 +6,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     const api = window.sportGoApi;
     const setText = (id, value) => document.getElementById(id)?.replaceChildren(String(value));
     const empty = "Chưa có dữ liệu";
-    const loading = "Đang tải dữ liệu…";
+    const loading = "-";
     const statusNames = { paid: "Đã thanh toán", pending_payment: "Chờ thanh toán", completed: "Đã hoàn thành", cancelled: "Đã hủy" };
 
     ["totalVenues", "activeVenues", "totalBookings", "todayBookings", "chartSummaryValue"].forEach(id => setText(id, loading));
