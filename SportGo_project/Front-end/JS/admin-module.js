@@ -95,6 +95,7 @@ function exportToCsv(filename, headers, rows) {
 }
 
 async function logoutAdmin() {
+    if (!window.confirm('Bạn có chắc chắn muốn đăng xuất không?')) return;
     try { await write('auth/logout', 'POST'); } catch {}
     api.save(null);
     location.replace('../profile.html?view=login');

@@ -117,6 +117,7 @@ function setupHost({ panel, operations, list, status, load, venueHeading }) {
             account.append(email);
             const logout = node('button', 'Đăng xuất', { type: 'button', class: 'sg-host-logout' });
             logout.addEventListener('click', async () => {
+                if (!window.confirm('Bạn có chắc chắn muốn đăng xuất không?')) return;
                 logout.disabled = true;
                 try {
                     await write('auth/logout', 'POST');

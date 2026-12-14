@@ -32,6 +32,7 @@ export function portalLayout(role) {
     }
     const logout = node('button', 'Đăng xuất', { type: 'button', class: 'sg-account-logout' });
     logout.addEventListener('click', async () => {
+        if (!window.confirm('Bạn có chắc chắn muốn đăng xuất không?')) return;
         logout.disabled = true;
         try {
             await api.request('auth/logout', { method: 'POST', auth: true });

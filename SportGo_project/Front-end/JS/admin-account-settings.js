@@ -81,6 +81,7 @@ export function adminAccountSettings() {
         status.textContent = 'Đã cập nhật mật khẩu.';
     });
     logout.addEventListener('click', async () => {
+        if (!window.confirm('Bạn có chắc chắn muốn đăng xuất không?')) return;
         logout.disabled = true;
         try { await write('auth/logout', 'POST'); } catch { /* Clear local state even if the remote session expired. */ }
         api.save(null);

@@ -194,12 +194,16 @@ async function loadApiVenue() {
             row.append(name);
             for (const time of timeSlots) {
                 const slot = byTime.get(time);
-                const control = element(slot ? 'button' : 'span');
-                control.className = 'booking-slot booking-slot--' + (slot ? 'available' : 'booked');
+                const isAvailable = slot?.status === 'available';
+                const control = element(isAvailable ? 'button' : 'span');
+                control.className = 'booking-slot booking-slot--' + (isAvailable ? 'available' : 'booked');
                 const endTime = slot?.endAt ? clock.format(new Date(slot.endAt)) : null;
                 const slotTime = slot && endTime ? `${time}–${endTime}` : time;
-                control.setAttribute('aria-label', slot ? court.name + ', ' + slotTime : 'Không có lịch');
-                if (slot) {
+                const stateLabel = !slot ? 'Không có lịch' : slot.status === 'held' ? 'Đang được giữ' :
+                    slot.status === 'booked' ? 'Đã được đặt' : 'Không khả dụng';
+                control.setAttribute('aria-label', court.name + ', ' + slotTime + ', ' +
+                    (isAvailable ? 'Còn trống' : stateLabel));
+                if (isAvailable) {
                     control.type = 'button';
                     control.setAttribute('aria-pressed', 'false');
                     Object.assign(control.dataset, { id: slot.id, court: court.name, time: slotTime, price: slot.price });
@@ -242,7 +246,7 @@ async function loadApiVenue() {
             const data = await Promise.all(venue.courts.map(async court => ({
                 court,
                 slots: await api.request('catalog/courts/' + encodeURIComponent(court.id) +
-                    '/slots?date=' + encodeURIComponent(date))
+                    '/slots?date=' + encodeURIComponent(date) + '&includeUnavailable=true')
             })));
             if (requestId !== generation) return;
             grid.replaceChildren(scheduleTable(data));

@@ -43,6 +43,7 @@
             const logout = element('button', 'Đăng xuất', 'home-account-logout');
             logout.type = 'button';
             logout.addEventListener('click', async () => {
+                if (!window.confirm('Bạn có chắc chắn muốn đăng xuất không?')) return;
                 logout.disabled = true;
                 try {
                     await api.request('auth/logout', { method: 'POST', auth: true });

@@ -9,7 +9,7 @@ public sealed record CatalogAmenity(long Id, string Name, string? Icon);
 public sealed record VenueSummary(Guid Id, string Name, string Slug, string Address, string? Ward,
     string? District, string? City, string? CoverImage, decimal MinimumPrice,
     decimal? AverageRating, int ReviewCount);
-public sealed record Slot(Guid Id, DateTime StartAt, DateTime EndAt, decimal Price);
+public sealed record Slot(Guid Id, DateTime StartAt, DateTime EndAt, decimal Price, string Status);
 public sealed record VenueSearch(string? Search, long? SportId, string? City, string[] DistrictTerms,
     decimal? MinPrice, decimal? MaxPrice, bool? Indoor, long[] AmenityIds,
     string[] RatingBands, string Sort, int Page, int PageSize);
@@ -141,21 +141,21 @@ public sealed class CatalogRepository(DbConnectionFactory database)
         return json is null ? null : JsonSerializer.Deserialize<JsonElement>(json);
     }
 
-    public async Task<IEnumerable<Slot>> GetSlotsAsync(Guid id, DateOnly date,
+    public async Task<IEnumerable<Slot>> GetSlotsAsync(Guid id, DateOnly date, bool includeUnavailable,
         CancellationToken cancellationToken)
     {
         await using var connection = await database.CreateConnectionAsync(cancellationToken);
         return await connection.QueryAsync<Slot>(new CommandDefinition("""
-            SELECT cs.id, cs.start_at AS StartAt, cs.end_at AS EndAt, cs.price
+            SELECT cs.id, cs.start_at AS StartAt, cs.end_at AS EndAt, cs.price, cs.status AS Status
             FROM public.court_slots cs
             JOIN public.courts c ON c.id = cs.court_id
             JOIN public.sports s ON s.id = c.sport_id
             WHERE c.id = @id AND c.is_active AND s.is_active AND public.is_public_venue(c.venue_id)
-              AND cs.status = 'available' AND cs.start_at > now()
+              AND (@includeUnavailable OR cs.status = 'available') AND cs.start_at > now()
               AND cs.start_at >= (@date::timestamp AT TIME ZONE 'Asia/Ho_Chi_Minh')
               AND cs.start_at < ((@date::date + 1)::timestamp AT TIME ZONE 'Asia/Ho_Chi_Minh')
             ORDER BY cs.start_at, cs.id
-            """, new { id, date = date.ToDateTime(TimeOnly.MinValue) },
+            """, new { id, date = date.ToDateTime(TimeOnly.MinValue), includeUnavailable },
             cancellationToken: cancellationToken));
     }
 }
