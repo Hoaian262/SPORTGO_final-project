@@ -189,38 +189,34 @@ async function history() {
         const ratingNames = ['', 'Rất tệ', 'Chưa tốt', 'Bình thường', 'Tốt', 'Tuyệt vời'];
         const starButtons = [];
         let selectedRating = 0;
-        let hoverRating = 0;
-        const paintStars = () => {
-            const previewRating = hoverRating || selectedRating;
-            for (const [index, button] of starButtons.entries()) {
-                const filled = index < previewRating;
-                const icon = button.firstElementChild;
-                icon.classList.toggle('fa-solid', filled);
-                icon.classList.toggle('fa-regular', !filled);
+        const paintStars = (value, preview = false) => {
+            starButtons.forEach((button, index) => {
+                const filled = index < value;
+                button.textContent = filled ? '★' : '☆';
                 button.classList.toggle('is-selected', filled);
-                button.setAttribute('aria-pressed', String(index === selectedRating - 1));
-            }
-            rating.value = String(selectedRating);
-            ratingLabel.textContent = previewRating
-                ? `${previewRating} sao`
-                : 'Chưa chọn sao';
+                if (!preview) button.setAttribute('aria-pressed', String(filled && index === value - 1));
+            });
         };
 
         for (let score = 1; score <= 5; score++) {
-            const star = node('button', null, {
+            const star = node('button', '☆', {
                 type: 'button', class: 'checkout-rating-star',
                 'aria-label': `${score} sao · ${ratingNames[score]}`, 'aria-pressed': 'false'
             });
-            star.append(node('i', null, { class: 'fa-regular fa-star', 'aria-hidden': 'true' }));
-            star.addEventListener('mouseenter', () => { hoverRating = score; paintStars(); });
-            star.addEventListener('focus', () => { hoverRating = score; paintStars(); });
-            star.addEventListener('click', () => { selectedRating = score; paintStars(); });
+            star.addEventListener('mouseenter', () => paintStars(score, true));
+            star.addEventListener('focus', () => paintStars(score, true));
+            star.addEventListener('click', () => {
+                selectedRating = score;
+                rating.value = String(score);
+                ratingLabel.textContent = `${score} sao`;
+                paintStars(score);
+            });
             starButtons.push(star);
             stars.append(star);
         }
-        stars.addEventListener('mouseleave', () => { hoverRating = 0; paintStars(); });
+        stars.addEventListener('mouseleave', () => paintStars(selectedRating));
         stars.addEventListener('focusout', event => {
-            if (!stars.contains(event.relatedTarget)) { hoverRating = 0; paintStars(); }
+            if (!stars.contains(event.relatedTarget)) paintStars(selectedRating);
         });
         picker.append(rating, stars, ratingLabel);
         form.append(picker);

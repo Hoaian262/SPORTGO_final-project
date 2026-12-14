@@ -93,38 +93,6 @@
     font-size: .9rem;
 }
 
-.account-review-form .checkout-rating-stars {
-    gap: .18rem;
-}
-
-.account-review-form .checkout-rating-star {
-    width: 2.15rem;
-    height: 2.15rem;
-    border: 0;
-    border-radius: 0;
-    background: transparent;
-    color: #124c3b;
-    opacity: 1;
-    font-size: 1.7rem;
-    -webkit-text-stroke: 0;
-    text-shadow: none;
-    transition: transform .14s ease, color .14s ease;
-}
-
-.account-review-form .checkout-rating-star:hover,
-.account-review-form .checkout-rating-star:focus-visible,
-.account-review-form .checkout-rating-star.is-selected {
-    background: transparent;
-    transform: scale(1.06);
-    color: #f4b400;
-    filter: none;
-}
-
-.account-review-form .checkout-rating-star.is-selected {
-    color: #f4b400;
-}
-.account-review-form .checkout-rating-star:focus-visible { outline: 2px solid #0b6048; outline-offset: 2px; }
-
 .account-review-form .checkout-rating-label {
     display: block;
     margin-top: .15rem;
@@ -207,5 +175,4 @@
     .account-review-form > .account-review-cancel { justify-self: stretch; }
     .account-review-form > button[type="submit"] { grid-column: 1; }
     .account-review-form > .account-review-cancel { grid-column: 2; }
-    .account-review-form .checkout-rating-star { width: 2.15rem; height: 2.15rem; }
 }
