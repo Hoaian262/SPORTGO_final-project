@@ -67,8 +67,14 @@ function addSlotTable(container, slots) {
 async function checkout() {
     const bookingId = query.get('booking');
     const panel = section(bookingId ? 'Chi tiết hóa đơn đặt sân' : 'Xác nhận đặt sân');
-    const path = node('nav', null, { class: 'sg-crumbs', 'aria-label': 'Các bước đặt sân' });
-    path.append(node('a', 'Chọn sân', { href: 'courts.html' }), document.createTextNode(' / Xác nhận / Thanh toán'));
+    const path = node('nav', null, { class: 'sg-crumbs', 'aria-label': 'Điều hướng vị trí' });
+    if (bookingId) {
+        path.append(node('a', 'Lịch sử đặt sân', { href: 'booking-history.html' }),
+            document.createTextNode(' / Chi tiết đặt sân'));
+    } else {
+        path.append(node('a', 'Chọn sân', { href: 'courts.html' }),
+            document.createTextNode(' / Xác nhận / Thanh toán'));
+    }
     panel.prepend(path);
     if (!requireSession(panel)) return;
 
@@ -199,17 +205,67 @@ async function checkout() {
     }
 
     if (booking.status === 'completed') {
-        const reviewAction = node('details', null, { class: 'checkout-record-action' });
-        reviewAction.append(node('summary', 'Đánh giá sân'));
+        const reviewAction = node('div', null, { class: 'checkout-review-action' });
+        const reviewButton = node('button', null, {
+            class: 'checkout-review-cta', type: 'button',
+            'aria-label': 'Mở biểu mẫu đánh giá sân'
+        });
+        reviewButton.append(node('i', null, { class: 'fa-solid fa-star', 'aria-hidden': 'true' }),
+            document.createTextNode(' Đánh giá sân ngay'));
         const reviewForm = node('form', null, { class: 'checkout-record-action-form' });
-        field(reviewForm, 'Điểm đánh giá', 'rating', { type: 'number', min: 1, max: 5, required: '' });
+        reviewForm.hidden = true;
+        const ratingPicker = node('fieldset', null, { class: 'checkout-rating-picker' });
+        ratingPicker.append(node('legend', 'Chọn số sao'));
+        const ratingValue = node('input', null, { type: 'hidden', name: 'rating' });
+        const stars = node('div', null, { class: 'checkout-rating-stars', role: 'group', 'aria-label': 'Chọn từ 1 đến 5 sao' });
+        const ratingLabel = node('span', 'Chưa chọn sao', { class: 'checkout-rating-label', 'aria-live': 'polite' });
+        const starButtons = [];
+        const paintStars = (value, preview = false) => {
+            starButtons.forEach((star, index) => {
+                const active = index < value;
+                star.textContent = active ? '★' : '☆';
+                star.classList.toggle('is-selected', active);
+                if (!preview) star.setAttribute('aria-pressed', String(active && index === value - 1));
+            });
+        };
+        for (let score = 1; score <= 5; score++) {
+            const star = node('button', '☆', {
+                type: 'button', class: 'checkout-rating-star',
+                'aria-label': `${score} sao`, 'aria-pressed': 'false'
+            });
+            star.addEventListener('mouseenter', () => paintStars(score, true));
+            star.addEventListener('focus', () => paintStars(score, true));
+            star.addEventListener('click', () => {
+                ratingValue.value = String(score);
+                ratingLabel.textContent = `${score} sao`;
+                paintStars(score);
+            });
+            starButtons.push(star);
+            stars.append(star);
+        }
+        stars.addEventListener('mouseleave', () => paintStars(Number(ratingValue.value) || 0));
+        stars.addEventListener('focusout', event => {
+            if (!stars.contains(event.relatedTarget)) paintStars(Number(ratingValue.value) || 0);
+        });
+        ratingPicker.append(ratingValue, stars, ratingLabel);
+        reviewForm.append(ratingPicker);
         field(reviewForm, 'Nhận xét', 'comment', { maxlength: 2000 }, 'textarea');
         reviewForm.append(action('Gửi đánh giá'));
-        reviewAction.append(reviewForm);
+        reviewButton.addEventListener('click', () => {
+            reviewButton.hidden = true;
+            reviewForm.hidden = false;
+            reviewForm.querySelector('[name="rating"]')?.focus();
+        });
+        reviewAction.append(reviewButton, reviewForm);
         contact.append(reviewAction);
         wire(reviewForm, status, async values => {
+            const rating = Number(values.get('rating'));
+            if (rating < 1 || rating > 5) {
+                status.textContent = 'Vui lòng chọn số sao để đánh giá.';
+                return;
+            }
             await write('customer/reviews/' + bookingId, 'POST', {
-                rating: Number(values.get('rating')), comment: values.get('comment')
+                rating, comment: values.get('comment')
             });
             reviewAction.remove();
             status.textContent = 'Đã gửi đánh giá.';

@@ -297,7 +297,23 @@
 .checkout-booking-status { margin: .5rem 0 1rem; color: #617269; font-size: .82rem; }
 .checkout-record-action { margin-top: 1rem; }
 .checkout-record-action summary { color: #0b6048; cursor: pointer; font-size: .85rem; font-weight: 700; }
+.checkout-review-action { margin-top: 1rem; }
+.checkout-review-cta { display: flex; width: 100%; min-height: 3.5rem; align-items: center; justify-content: center; gap: .65rem; padding: .9rem 1.2rem; border: 0; border-radius: .7rem; background: #0b6048; color: #fff; cursor: pointer; font: inherit; font-size: 1rem; font-weight: 800; box-shadow: 0 5px 14px #0b604833; transition: background-color .18s ease, transform .18s ease, box-shadow .18s ease; }
+.checkout-review-cta i { color: #c8f36a; }
+.checkout-review-cta:hover { transform: translateY(-1px); background: #084d3a; box-shadow: 0 8px 18px #0b604840; }
+.checkout-review-cta:focus-visible { outline: 3px solid #a8e85c; outline-offset: 3px; }
+.checkout-review-cta[hidden] { display: none; }
+.checkout-rating-picker { display: grid; gap: .45rem; margin: 0; padding: 0; border: 0; }
+.checkout-rating-picker legend { margin-bottom: .2rem; color: #173d32; font-size: .84rem; font-weight: 700; }
+.checkout-rating-stars { display: flex; align-items: center; gap: .2rem; }
+.checkout-rating-star { display: grid; width: 2.6rem; height: 2.6rem; place-items: center; padding: 0; border: 0; border-radius: .45rem; background: transparent; color: #fff; cursor: pointer; font-size: 2rem; line-height: 1; -webkit-text-stroke: 1px #0b6048; }
+.checkout-rating-star:hover,
+.checkout-rating-star:focus-visible,
+.checkout-rating-star.is-selected { color: #f4bf3b; -webkit-text-stroke-color: #b47b12; }
+.checkout-rating-star:focus-visible { outline: 2px solid #0b6048; outline-offset: 1px; }
+.checkout-rating-label { color: #617269; font-size: .8rem; }
 .checkout-record-action-form { display: grid; gap: .65rem; margin-top: .65rem; padding: .8rem; border: 1px solid #e1e9e2; border-radius: .65rem; background: #fbfcfa; }
+.checkout-record-action-form[hidden] { display: none; }
 .checkout-record-action-form label { display: grid; gap: .3rem; color: #355347; font-size: .8rem; }
 .checkout-record-action-form input,
 .checkout-record-action-form textarea { width: 100%; box-sizing: border-box; padding: .65rem .75rem; border: 1px solid #d7e2d9; border-radius: .55rem; font: inherit; }

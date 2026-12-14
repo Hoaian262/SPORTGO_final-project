@@ -115,7 +115,12 @@ function legacyVenueFor(venue) {
 }
 
 function venueCard(venue, date, featured = false, favoriteIds = new Set()) {
-    const card = node('article', null, { class: featured ? 'home-court-card' : 'court-card' });
+    const card = node('article', null, {
+        class: featured ? 'home-court-card' : 'court-card',
+        role: 'link',
+        tabindex: '0',
+        'aria-label': `Xem chi tiết ${venue.name}`
+    });
     const image = node('div', null, { class: featured ? 'home-court-image' : 'court-card-image' });
     const imageUrl = imageSource(venue.coverImage) ?? 'images/court-header.jpeg';
     const photo = node('img', null, { src: imageUrl, alt: venue.name, loading: 'lazy' });
@@ -164,8 +169,18 @@ function venueCard(venue, date, featured = false, favoriteIds = new Set()) {
     });
     image.append(photo, favorite, favoriteStatus);
     const content = node('div', null, { class: featured ? 'home-court-content' : 'court-card-content' });
-    const details = link('Xem chi tiết', venueLink(venue.id) + (date ? '&date=' + encodeURIComponent(date) : ''));
+    const detailHref = venueLink(venue.id) + (date ? '&date=' + encodeURIComponent(date) : '');
+    const details = link('Đặt sân', detailHref + '#court-booking');
     if (featured) details.className = 'home-court-button';
+    card.addEventListener('click', event => {
+        if (event.target.closest('a, button')) return;
+        location.assign(detailHref);
+    });
+    card.addEventListener('keydown', event => {
+        if (event.key !== 'Enter' || event.target !== card) return;
+        event.preventDefault();
+        location.assign(detailHref);
+    });
     const bottom = node('div', null, { class: 'court-card-bottom' });
     bottom.append(node('p', currency.format(venue.minimumPrice) + '/giờ', { class: 'court-card-price' }), details);
     content.append(node('h3', venue.name, { class: 'court-card-title' }));
@@ -175,12 +190,8 @@ function venueCard(venue, date, featured = false, favoriteIds = new Set()) {
         document.createTextNode(' ' + (window.sportGoFormatVenueAddress?.(venue, localVenue?.address) || venue.address)));
     content.append(address);
     const rating = node('p', null, { class: 'court-card-rating' });
-    const localRating = localVenue;
-    const apiReviewCount = Number(venue.reviewCount || 0);
-    const reviewCount = apiReviewCount || Number(localRating?.reviews || 0);
-    const averageRating = apiReviewCount
-        ? Number(venue.averageRating)
-        : Number(localRating?.rating);
+    const reviewCount = Number(venue.reviewCount || 0);
+    const averageRating = Number(venue.averageRating);
     const ratingText = Number.isFinite(averageRating) && reviewCount > 0
         ? `${new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 1 }).format(averageRating)} (${reviewCount} đánh giá)`
         : 'Chưa có đánh giá';
@@ -203,6 +214,11 @@ async function catalog() {
     const district = document.querySelector('#filter-district');
     const minPrice = document.querySelector('[name="min-price"]');
     const maxPrice = document.querySelector('[name="max-price"]');
+    const minPriceSlider = document.querySelector('#price-range-min');
+    const maxPriceSlider = document.querySelector('#price-range-max');
+    const priceRangeSlider = document.querySelector('#price-range-slider');
+    const priceRangeLabel = document.querySelector('#price-range-label');
+    const MAX_PRICE = 1_000_000;
     const sort = document.querySelector('#sort-courts');
     const categories = [...document.querySelectorAll('.sport-category')];
     const empty = document.querySelector('#empty-message');
@@ -215,8 +231,53 @@ async function catalog() {
     if (searchInput) searchInput.value = query.get('keyword') || query.get('search') || '';
     if (dateInput) dateInput.value = query.get('date') || '';
     if (district && query.has('district')) district.value = query.get('district');
-    if (minPrice && query.has('minPrice')) minPrice.value = query.get('minPrice');
-    if (maxPrice && query.has('maxPrice')) maxPrice.value = query.get('maxPrice');
+    if (minPrice) minPrice.value = query.has('minPrice') ? query.get('minPrice') : '0';
+    if (maxPrice) maxPrice.value = query.has('maxPrice') ? query.get('maxPrice') : String(MAX_PRICE);
+    const readPriceBound = (input, fallback) => input?.value === '' || !input
+        ? fallback
+        : Math.max(0, Math.min(MAX_PRICE, Number(input.value) || 0));
+    if (minPrice) minPrice.value = String(readPriceBound(minPrice, 0));
+    if (maxPrice) maxPrice.value = String(readPriceBound(maxPrice, MAX_PRICE));
+    if (minPrice && maxPrice && Number(minPrice.value) > Number(maxPrice.value)) {
+        minPrice.value = maxPrice.value;
+    }
+    const syncPriceRange = source => {
+        let minimum = readPriceBound(minPrice, 0);
+        let maximum = readPriceBound(maxPrice, MAX_PRICE);
+        if (source === 'minimum-slider') {
+            minimum = Number(minPriceSlider.value);
+            if (minimum > maximum) minimum = maximum;
+            if (minPrice) minPrice.value = String(minimum);
+        } else if (source === 'maximum-slider') {
+            maximum = Number(maxPriceSlider.value);
+            if (maximum < minimum) maximum = minimum;
+            if (maxPrice) maxPrice.value = String(maximum);
+        } else if (source === 'minimum-input') {
+            if (minPrice.value !== '' && Number(minPrice.value) !== minimum) minPrice.value = String(minimum);
+            if (minimum > maximum) {
+                minimum = maximum;
+                minPrice.value = String(minimum);
+            }
+        } else if (source === 'maximum-input') {
+            if (maxPrice.value !== '' && Number(maxPrice.value) !== maximum) maxPrice.value = String(maximum);
+            if (maximum < minimum) {
+                maximum = minimum;
+                maxPrice.value = String(maximum);
+            }
+        }
+        minimum = Math.min(minimum, maximum);
+        if (minPriceSlider) minPriceSlider.value = String(minimum);
+        if (maxPriceSlider) maxPriceSlider.value = String(maximum);
+        if (priceRangeSlider) {
+            priceRangeSlider.style.setProperty('--price-range-start', `${minimum / MAX_PRICE * 100}%`);
+            priceRangeSlider.style.setProperty('--price-range-end', `${maximum / MAX_PRICE * 100}%`);
+        }
+        if (priceRangeLabel) {
+            const format = value => `${value.toLocaleString('vi-VN')}đ`;
+            priceRangeLabel.textContent = `${format(minimum)} đến ${format(maximum)}`;
+        }
+    };
+    syncPriceRange();
     // The initial load reads the latest input even if submitted during setup.
     let ready = false;
     searchForm?.addEventListener('submit', event => {
@@ -372,12 +433,15 @@ async function catalog() {
             district.value = '';
             district.dispatchEvent(new Event('change', { bubbles: true }));
         });
-        if (minPrice?.value || maxPrice?.value) {
+        const selectedMinimum = Number(minPrice?.value || 0);
+        const selectedMaximum = Number(maxPrice?.value || MAX_PRICE);
+        if (selectedMinimum > 0 || selectedMaximum < MAX_PRICE) {
             const minLabel = minPrice?.value ? currency.format(Number(minPrice.value)) : '0đ';
             const maxLabel = maxPrice?.value ? currency.format(Number(maxPrice.value)) : 'không giới hạn';
             addFilterChip('Giá: ' + minLabel + ' – ' + maxLabel, () => {
-                if (minPrice) minPrice.value = '';
-                if (maxPrice) maxPrice.value = '';
+                if (minPrice) minPrice.value = '0';
+                if (maxPrice) maxPrice.value = String(MAX_PRICE);
+                syncPriceRange();
             });
         }
         for (const input of document.querySelectorAll('input[name="amenities"]:checked')) {
@@ -416,6 +480,12 @@ async function catalog() {
             filtersPanel?.scrollIntoView({ behavior: 'smooth', block: 'start' });
         }
     });
+    minPrice?.addEventListener('input', () => syncPriceRange('minimum-input'));
+    minPrice?.addEventListener('change', () => syncPriceRange('minimum-input'));
+    maxPrice?.addEventListener('input', () => syncPriceRange('maximum-input'));
+    maxPrice?.addEventListener('change', () => syncPriceRange('maximum-input'));
+    minPriceSlider?.addEventListener('input', () => syncPriceRange('minimum-slider'));
+    maxPriceSlider?.addEventListener('input', () => syncPriceRange('maximum-slider'));
     for (const control of document.querySelectorAll('#court-filters input, #court-filters select, #home-search, #booking-date')) {
         control.addEventListener('input', renderFilterControls);
         control.addEventListener('change', renderFilterControls);
@@ -428,8 +498,9 @@ async function catalog() {
             district.value = '';
             district.dispatchEvent(new Event('change', { bubbles: true }));
         }
-        if (minPrice) minPrice.value = '';
-        if (maxPrice) maxPrice.value = '';
+        if (minPrice) minPrice.value = '0';
+        if (maxPrice) maxPrice.value = String(MAX_PRICE);
+        syncPriceRange();
         if (sort) sort.value = 'name';
         document.querySelectorAll('input[name="amenities"], input[name="rating"]').forEach(input => { input.checked = false; });
         selectedSport = '';
@@ -457,8 +528,8 @@ async function catalog() {
             search: searchInput?.value.trim(),
             city: city?.value,
             district: district?.value,
-            minPrice: minPrice?.value,
-            maxPrice: maxPrice?.value,
+            minPrice: Number(minPrice?.value || 0) > 0 ? minPrice.value : '',
+            maxPrice: Number(maxPrice?.value || MAX_PRICE) < MAX_PRICE ? maxPrice.value : '',
             sportId: selectedSport,
             sort: sort?.value === 'price-low' ? 'price-asc' : sort?.value === 'price-high' ? 'price-desc' : (sort?.value || 'name')
         };
@@ -493,10 +564,8 @@ async function catalog() {
 
                 const filtered = venues.filter(venue => {
                     const apiReviewCount = Number(venue.reviewCount || 0);
-                    const localVenue = legacyVenueFor(venue);
-                    const rating = apiReviewCount > 0
-                        ? Number(venue.averageRating) : Number(localVenue?.rating);
-                    if (!Number.isFinite(rating) || (apiReviewCount <= 0 && !localVenue)) return false;
+                    const rating = Number(venue.averageRating);
+                    if (!apiReviewCount || !Number.isFinite(rating)) return false;
                     return selectedRatings.some(band =>
                         band === '5' ? rating >= 5 : band === '4' ? rating >= 4 && rating < 5 : rating < 4);
                 });
@@ -524,10 +593,8 @@ async function catalog() {
                 if (selectedRatings.length) {
                     matches = matches.filter(venue => {
                         const apiReviewCount = Number(venue.reviewCount || 0);
-                        const localVenue = legacyVenueFor(venue);
-                        const rating = apiReviewCount > 0
-                            ? Number(venue.averageRating) : Number(localVenue?.rating);
-                        if (!Number.isFinite(rating) || (apiReviewCount <= 0 && !localVenue)) return false;
+                        const rating = Number(venue.averageRating);
+                        if (!apiReviewCount || !Number.isFinite(rating)) return false;
                         return selectedRatings.some(band =>
                             band === '5' ? rating >= 5 : band === '4' ? rating >= 4 && rating < 5 : rating < 4);
                     });
@@ -545,10 +612,26 @@ async function catalog() {
             if (!result.items.length) empty.textContent = 'Không tìm thấy sân phù hợp với bộ lọc.';
             pagination?.replaceChildren();
             const pageCount = Math.ceil(result.total / result.pageSize);
+            if (pageNumber > 1) {
+                const previous = node('button', '‹', {
+                    type: 'button', class: 'pagination-link pagination-arrow',
+                    'aria-label': 'Trang trước'
+                });
+                previous.addEventListener('click', () => load(pageNumber - 1));
+                pagination?.append(previous);
+            }
             for (let page = 1; page <= pageCount; page++) {
                 const button = node('button', String(page), { type: 'button', class: `pagination-link${page === pageNumber ? ' pagination-link--active' : ''}`, 'aria-current': page === pageNumber ? 'page' : 'false' });
                 button.addEventListener('click', () => load(page));
                 pagination?.append(button);
+            }
+            if (pageNumber < pageCount) {
+                const next = node('button', '›', {
+                    type: 'button', class: 'pagination-link pagination-arrow',
+                    'aria-label': 'Trang tiếp theo'
+                });
+                next.addEventListener('click', () => load(pageNumber + 1));
+                pagination?.append(next);
             }
         } catch (error) {
             const text = error instanceof TypeError && /fetch/i.test(error.message)

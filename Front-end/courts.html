@@ -15,7 +15,7 @@
     <link rel="stylesheet" href="CSS/style.css">
     <link rel="stylesheet" href="CSS/live-pages.css?v=4">
     <link rel="stylesheet" href="CSS/design-system.css">
-    <link rel="stylesheet" href="CSS/catalog-ui.css?v=12">
+    <link rel="stylesheet" href="CSS/catalog-ui.css?v=13">
     <link rel="stylesheet" href="CSS/responsive.css?v=4">
 </head>
 <body>
@@ -77,7 +77,6 @@
     <div class="court-filters-heading">
         <div>
             <h2 class="court-filters-title">Bộ lọc tìm kiếm</h2>
-            <p>Thu hẹp kết quả theo nhu cầu của bạn</p>
         </div>
     </div>
 
@@ -125,12 +124,23 @@
     <div class="filter-group">
         <h3 class="filter-group-title">Khoảng giá (đ/giờ)</h3>
 
-        <div class="filter-price">
-            <input type="number" name="min-price"
-                   placeholder="Giá thấp nhất">
-
-            <input type="number" name="max-price"
-                   placeholder="Giá cao nhất">
+        <div class="filter-price-widget">
+            <div class="filter-price">
+                <label class="price-range-field">
+                    <span class="price-range-field-label">MIN</span>
+                    <span class="price-range-value"><span aria-hidden="true">đ</span><input type="number" name="min-price" min="0" max="1000000" step="1000" value="0" aria-label="Giá tối thiểu"></span>
+                </label>
+                <label class="price-range-field">
+                    <span class="price-range-field-label">MAX</span>
+                    <span class="price-range-value"><span aria-hidden="true">đ</span><input type="number" name="max-price" min="0" max="1000000" step="1000" value="1000000" aria-label="Giá tối đa"></span>
+                </label>
+            </div>
+            <p class="price-range-caption">Khoảng giá: <span id="price-range-label">0đ đến 1.000.000đ</span></p>
+            <div class="price-range-slider" id="price-range-slider">
+                <span class="price-range-track" aria-hidden="true"><span class="price-range-selection"></span></span>
+                <input type="range" id="price-range-min" min="0" max="1000000" step="1000" value="0" aria-label="Điều chỉnh giá tối thiểu">
+                <input type="range" id="price-range-max" min="0" max="1000000" step="1000" value="1000000" aria-label="Điều chỉnh giá tối đa">
+            </div>
         </div>
     </div>
 
@@ -250,7 +260,7 @@
     <div data-layout="footer"></div>
     <script src="JS/api.js?v=2"></script>
     <script src="JS/courts-data.js?v=2"></script>
-    <script type="module" src="JS/catalog-module.js?v=8"></script>
+    <script type="module" src="JS/catalog-module.js?v=12"></script>
     <script type="module" src="JS/layout.js"></script>
 </body>
 </html>

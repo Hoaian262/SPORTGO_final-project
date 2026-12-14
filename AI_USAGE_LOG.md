@@ -261,3 +261,23 @@
 ## 15/12/2026 — Popup Welcome Offer
 
 - Codex sửa cách đọc discountType và discountValue. Kiểm tra Chrome local với SPORTGO10, tải lại sau khi đóng và voucher cố định giả lập 50.000 đồng. Build và kiểm tra 27 trang thành công.
+
+## 15/12/2026 — Đánh dấu khung giờ đã có đặt sân
+
+- Codex cập nhật truy vấn lịch sân để đánh dấu `booked` khi slot còn bị trả về `available` nhưng có booking đang chờ thanh toán còn hạn hoặc booking đã xác nhận gắn với slot đó. Khi dữ liệu có nhiều dòng cùng sân/giờ, giao diện ưu tiên trạng thái đã giữ/đặt để không chọn nhầm dòng `available`; cập nhật cache-bust trang chi tiết.
+- Chưa chạy kiểm thử theo yêu cầu tác vụ; cần khởi động lại API và kiểm tra một booking thực tế.
+
+## 15/12/2026 — Hiển thị màu xám cho khung giờ đã đặt
+
+- Codex phát hiện `booking-flow.css` tải sau CSS chính và quy tắc `.booking-slot` ghi đè màu xám của trạng thái `booked`. Thêm selector có độ ưu tiên cao hơn để khung giờ đã đặt hiển thị màu xám trên giao diện responsive.
+- Chưa chạy kiểm thử; cần xác nhận trên Vercel sau khi deploy.
+
+## 15/12/2026 — Cập nhật trực tiếp lịch sân đang được giữ
+
+- Codex rà luồng đặt qua API: thao tác xác nhận thông tin tạo booking `pending_payment`, khóa các dòng slot bằng `FOR UPDATE` và chuyển slot sang `held`; API lịch trả lại `held`/`booked`. Bổ sung polling 5 giây ở trang chi tiết, tô xám/không cho chọn trạng thái bận, bỏ lựa chọn nếu slot vừa bị khách khác giữ và đặt `no-store` cho API lịch để tránh dữ liệu cache.
+- Chưa chạy kiểm thử. Cần deploy backend/frontend và kiểm tra bằng hai tài khoản/trình duyệt khác nhau.
+
+## 15/12/2026 — Tinh gọn màn hình địa điểm yêu thích
+
+- Codex xóa câu hướng dẫn lưu sân khỏi trạng thái danh sách yêu thích đang trống; giữ biểu tượng, tiêu đề và nút khám phá sân. Tăng phiên bản cache module trên trang hồ sơ.
+- Chưa chạy kiểm thử; đã rà diff để xác nhận chỉ thay đổi nội dung này.

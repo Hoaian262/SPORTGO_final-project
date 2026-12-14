@@ -21,6 +21,7 @@
 .booking-schedule-table thead th { padding: .4rem .28rem; font-size: .65rem; }
 .booking-schedule-table th:first-child { min-width: 4.5rem; }
 .booking-slot { min-width: 2.35rem; height: 2rem; background: #f0f8e8; }
+.booking-slot.booking-slot--booked { background: #d7ddda; color: #747d78; cursor: not-allowed; }
 .booking-selection-summary { padding: .7rem; }
 .booking-selection-summary h4 { font-size: .82rem; }
 .booking-selection-summary p, .booking-selection-summary li { font-size: .72rem; }

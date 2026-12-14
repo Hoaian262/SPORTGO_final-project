@@ -481,6 +481,18 @@ a {
     background: #fff;
 }
 
+.notification-item-link {
+    cursor: pointer;
+    transition: border-color .2s ease, box-shadow .2s ease, transform .2s ease;
+}
+
+.notification-item-link:hover,
+.notification-item-link:focus-visible {
+    border-color: var(--primary);
+    box-shadow: 0 6px 16px rgba(0, 91, 59, .12);
+    outline: none;
+    transform: translateY(-1px);
+}
 .notification-icon {
     display: grid;
     width: 36px;

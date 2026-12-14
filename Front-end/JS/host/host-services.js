@@ -22,7 +22,9 @@ document.addEventListener("DOMContentLoaded", async () => {
             status: statusLabel(service.active)
         }));
         const venueSelect = document.getElementById("serviceVenue");
-        venueSelect.replaceChildren(...venues.map(venue => new Option(venue.name, venue.id)));
+        venueSelect.replaceChildren(...(venues.length
+            ? venues.map(venue => new Option(venue.name, venue.id))
+            : [new Option("Chưa có dữ liệu", "")]));
         render();
     }
 

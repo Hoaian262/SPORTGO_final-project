@@ -90,9 +90,124 @@ async function setupStaticVenueFavorite(court) {
     try {
         const result = await api.request('catalog/venues?search=' + encodeURIComponent(court.name) + '&pageSize=100');
         const venue = result.items.find(item => normalize(item.name) === normalize(court.name));
-        if (venue) await setupVenueFavorite(venue);
+        if (venue) {
+            await setupVenueFavorite(venue);
+            const detail = await api.request('catalog/venues/' + encodeURIComponent(venue.id));
+            await renderVenueReviews(detail, api, venue);
+        } else {
+            showReviewLoadError();
+        }
     } catch {
-        // Static demo data does not include a persistent account favorite ID.
+        showReviewLoadError();
+    }
+}
+
+function showReviewLoadError() {
+    const summary = document.querySelector('#court-review-summary');
+    const list = document.querySelector('#court-review-list');
+    const quickRating = document.querySelector('.quick-rating');
+    if (summary) summary.querySelector('strong').textContent = 'Không tải được đánh giá';
+    if (quickRating) quickRating.textContent = 'Không tải được đánh giá';
+    if (list) {
+        const message = document.createElement('p');
+        message.className = 'review-empty';
+        message.textContent = 'Không thể tải đánh giá lúc này. Vui lòng thử tải lại trang.';
+        list.replaceChildren(message);
+    }
+}
+
+async function renderVenueReviews(venue, api, summaryVenue = venue) {
+    const list = document.querySelector('#court-review-list');
+    const summary = document.querySelector('#court-review-summary');
+    const quickRating = document.querySelector('.quick-rating');
+    const reviews = Array.isArray(venue?.reviews) ? venue.reviews : [];
+    if (!list) return;
+
+    list.replaceChildren();
+    if (!reviews.length) {
+        const empty = document.createElement('p');
+        empty.className = 'review-empty';
+        empty.textContent = 'Sân chưa có đánh giá nào.';
+        list.append(empty);
+    } else {
+        for (const review of reviews) {
+            const card = document.createElement('article');
+            card.className = 'review-card';
+            const header = document.createElement('div');
+            header.className = 'review-card-header';
+            const avatar = document.createElement('div');
+            avatar.className = 'review-avatar';
+            avatar.textContent = 'K';
+            const user = document.createElement('div');
+            user.className = 'review-user';
+            const name = document.createElement('h3');
+            name.textContent = 'Khách hàng SportGo';
+            const date = document.createElement('span');
+            const createdAt = new Date(review.createdAt);
+            date.textContent = Number.isNaN(createdAt.getTime()) ? '' : createdAt.toLocaleDateString('vi-VN');
+            user.append(name, date);
+            header.append(avatar, user);
+
+            const stars = document.createElement('div');
+            stars.className = 'review-stars';
+            const rating = Math.max(0, Math.min(5, Number(review.rating) || 0));
+            stars.textContent = `${'★'.repeat(rating)}${'☆'.repeat(5 - rating)}`;
+            const comment = document.createElement('p');
+            comment.className = 'review-comment';
+            comment.textContent = review.comment || 'Khách hàng không để lại nhận xét.';
+            card.append(header, stars, comment);
+            if (review.hostReply) {
+                const reply = document.createElement('p');
+                reply.className = 'review-comment review-host-reply';
+                reply.textContent = `Phản hồi từ sân: ${review.hostReply}`;
+                card.append(reply);
+            }
+            list.append(card);
+        }
+    }
+
+    let average = Number(summaryVenue?.averageRating);
+    let count = Number(summaryVenue?.reviewCount);
+    try {
+        const result = await api.request('catalog/venues?search=' + encodeURIComponent(venue.name) + '&pageSize=100');
+        const aggregate = result.items.find(item => String(item.id) === String(venue.id));
+        if (aggregate) {
+            average = Number(aggregate.averageRating);
+            count = Number(aggregate.reviewCount);
+        } else {
+            average = NaN;
+            count = NaN;
+        }
+    } catch {
+        // A detail response contains only the latest reviews, not the full aggregate.
+    }
+
+    if (Number.isFinite(count) && count > 0 && Number.isFinite(average)) {
+        const formattedAverage = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 1 }).format(average);
+        if (summary) {
+            summary.querySelector('strong').textContent = `${formattedAverage}/5`;
+            summary.querySelector('span').textContent = `(${count} lượt đánh giá)`;
+        }
+        if (quickRating) {
+            quickRating.replaceChildren();
+            const star = document.createElement('i');
+            star.className = 'fa-solid fa-star';
+            const small = document.createElement('small');
+            small.textContent = `(${count})`;
+            quickRating.append(star, document.createTextNode(` ${formattedAverage} `), small);
+        }
+    } else if (Number.isFinite(count) && count === 0) {
+        if (summary) {
+            summary.querySelector('strong').textContent = 'Chưa có đánh giá';
+            summary.querySelector('span').textContent = '';
+        }
+        if (quickRating) quickRating.textContent = 'Chưa có đánh giá';
+    } else {
+        if (summary) {
+            summary.querySelector('strong').textContent = 'Chưa tải được thống kê';
+            summary.querySelector('span').textContent = '';
+        }
+        if (quickRating) quickRating.textContent = 'Chưa tải được thống kê';
     }
 }
 
@@ -102,6 +217,7 @@ async function loadApiVenue() {
     const venue = await api.request('catalog/venues/' + encodeURIComponent(rawCourtId)).catch(error => {
         throw new Error(error.status === 404 ? 'Không tìm thấy sân này hoặc sân chưa được công khai.' : 'Không tải được thông tin sân.');
     });
+    renderVenueReviews(venue, api).catch(() => {});
     setupVenueFavorite(venue);
     const page = document.querySelector('.court-detail-page');
     const mainImage = document.querySelector('.court-feature-image img');
@@ -278,7 +394,14 @@ async function loadApiVenue() {
             const byTime = new Map();
             for (const slot of slots) {
                 const time = clock.format(new Date(slot.startAt));
-                if (!byTime.has(time)) byTime.set(time, slot);
+                const current = byTime.get(time);
+                const slotStatus = String(slot.status ?? slot.Status ?? '').toLowerCase();
+                const currentStatus = String(current?.status ?? current?.Status ?? '').toLowerCase();
+                // If duplicate rows exist for the same court/time, an occupied
+                // row must win so an available duplicate cannot paint it green.
+                if (!current || (currentStatus === 'available' && slotStatus !== 'available')) {
+                    byTime.set(time, slot);
+                }
             }
             const row = body.insertRow();
             const name = element('th', court.name);
@@ -286,18 +409,22 @@ async function loadApiVenue() {
             row.append(name);
             for (const time of timeSlots) {
                 const slot = byTime.get(time);
-                const isAvailable = slot?.status === 'available';
+                const status = String(slot?.status ?? slot?.Status ?? '').toLowerCase();
+                const isAvailable = status === 'available';
                 const control = element(isAvailable ? 'button' : 'span');
                 control.className = 'booking-slot booking-slot--' + (isAvailable ? 'available' : 'booked');
+                if (isAvailable && selected.has(slot.id)) {
+                    control.classList.add('booking-slot--selected');
+                }
                 const endTime = slot?.endAt ? clock.format(new Date(slot.endAt)) : null;
                 const slotTime = slot && endTime ? `${time}–${endTime}` : time;
-                const stateLabel = !slot ? 'Không có lịch' : slot.status === 'held' ? 'Đang được giữ' :
-                    slot.status === 'booked' ? 'Đã được đặt' : 'Không khả dụng';
+                const stateLabel = !slot ? 'Không có lịch' : status === 'held' ? 'Đang được giữ' :
+                    status === 'booked' ? 'Đã được đặt' : 'Không khả dụng';
                 control.setAttribute('aria-label', court.name + ', ' + slotTime + ', ' +
                     (isAvailable ? 'Còn trống' : stateLabel));
                 if (isAvailable) {
                     control.type = 'button';
-                    control.setAttribute('aria-pressed', 'false');
+                    control.setAttribute('aria-pressed', String(selected.has(slot.id)));
                     Object.assign(control.dataset, { id: slot.id, court: court.name, time: slotTime, price: slot.price });
                 }
                 row.insertCell().append(control);
@@ -323,11 +450,13 @@ async function loadApiVenue() {
         grid.replaceChildren(message);
     }
     let generation = 0;
-    async function renderAvailability() {
+    async function renderAvailability({ preserveSelection = false } = {}) {
         const requestId = ++generation;
         const date = dateInput.value;
-        selected.clear();
-        paintSummary();
+        if (!preserveSelection) {
+            selected.clear();
+            paintSummary();
+        }
         scheduleMessage.textContent = '';
         if (!date || !venue.courts.length) {
             showScheduleMessage('Sân chưa có khung giờ để đặt.');
@@ -340,8 +469,23 @@ async function loadApiVenue() {
                 slots: await api.request('catalog/courts/' + encodeURIComponent(court.id) +
                     '/slots?date=' + encodeURIComponent(date) + '&includeUnavailable=true')
             })));
-            if (requestId !== generation) return;
+            if (requestId !== generation || date !== dateInput.value) return;
+            const availableIds = new Set(data.flatMap(({ slots }) => slots
+                .filter(slot => String(slot.status ?? slot.Status ?? '').toLowerCase() === 'available')
+                .map(slot => slot.id)));
+            let selectionBecameUnavailable = false;
+            for (const id of selected.keys()) {
+                if (!availableIds.has(id)) {
+                    selected.delete(id);
+                    selectionBecameUnavailable = true;
+                }
+            }
             grid.replaceChildren(scheduleTable(data));
+            if (selectionBecameUnavailable) {
+                paintSummary();
+                bookingMessage.textContent = 'Khung giờ bạn vừa chọn đã được khách khác giữ hoặc đặt. Vui lòng chọn khung giờ khác.';
+                bookingMessage.classList.add('booking-message--error');
+            }
             if (!data.some(row => row.slots.length)) scheduleMessage.textContent = 'Không có khung giờ trống trong ngày đã chọn.';
         } catch {
             if (requestId === generation) showScheduleMessage('Không tải được lịch sân. Hãy thử lại sau.');
@@ -350,6 +494,11 @@ async function loadApiVenue() {
     if (dateInput && params.get('date')) dateInput.value = params.get('date');
     dateInput?.addEventListener('change', renderAvailability);
     await renderAvailability();
+    window.setInterval(() => {
+        if (document.visibilityState === 'visible') {
+            renderAvailability({ preserveSelection: true });
+        }
+    }, 5000);
     bookingForm?.addEventListener('submit', event => {
         event.preventDefault();
         if (!selected.size) { bookingMessage.textContent = 'Vui lòng chọn ít nhất một khung giờ còn trống.'; bookingMessage.classList.add('booking-message--error'); return; }
@@ -420,11 +569,7 @@ if (quickInfo.length >= 2) {
     quickInfo[0].textContent =
         court.hours?.trim() || "Đang cập nhật";
 
-    // Cập nhật đánh giá
-    quickInfo[1].innerHTML = `
-        <i class="fa-solid fa-star"></i> ${court.rating}
-        <small>(${court.reviews})</small>
-    `;
+    quickInfo[1].textContent = 'Chưa có đánh giá';
 }
 }
 
