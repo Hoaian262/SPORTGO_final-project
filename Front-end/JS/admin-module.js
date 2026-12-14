@@ -343,6 +343,9 @@ function openQuickModal(title, renderBodyFn) {
 function buildHostLikeShell(user) {
     const shell = node('div', null, { class: 'sg-admin-shell' });
 
+    const backdrop = node('div', null, { class: 'sg-mobile-backdrop' });
+    backdrop.addEventListener('click', () => shell.classList.remove('is-mobile-open'));
+
     const sidebar = node('aside', null, { class: 'sg-admin-sidebar' });
     const sideHeader = node('div', null, { class: 'sg-sidebar-header' });
     const brand = node('a', null, { href: '#dashboard', class: 'sg-sidebar-brand', title: 'Về trang Tổng quan Admin' });
@@ -434,9 +437,22 @@ function buildHostLikeShell(user) {
     const workspace = node('div', null, { class: 'sg-admin-workspace' });
     const topbar = node('header', null, { class: 'sg-admin-topbar' });
 
+    const leftTop = node('div', null, { style: 'display:flex;align-items:center;gap:8px;' });
+    const mobileMenuBtn = node('button', null, {
+        type: 'button',
+        class: 'sg-mobile-menu-btn',
+        'aria-label': 'Mở menu điều hướng'
+    });
+    mobileMenuBtn.append(node('i', null, { class: 'fa-solid fa-bars' }));
+    mobileMenuBtn.addEventListener('click', e => {
+        e.stopPropagation();
+        shell.classList.toggle('is-mobile-open');
+    });
+
     const crumb = node('div', null, { class: 'sg-topbar-breadcrumb' });
     const currentTabLabel = node('strong', 'Tổng quan');
     crumb.append(node('span', 'Admin'), node('i', null, { class: 'fa-solid fa-chevron-right' }), currentTabLabel);
+    leftTop.append(mobileMenuBtn, crumb);
 
     const topRight = node('div', null, { class: 'sg-topbar-right' });
     const bell = node('a', null, { href: '#notifications', class: 'sg-topbar-bell', title: 'Trung tâm cảnh báo Admin' });
@@ -485,15 +501,22 @@ function buildHostLikeShell(user) {
 
     userMenu.append(trigger, dropdown);
     topRight.append(bell, userMenu);
-    topbar.append(crumb, topRight);
+    topbar.append(leftTop, topRight);
+
     const main = document.querySelector('main') || node('main');
     main.className = 'sg-admin-main';
     workspace.append(topbar, main);
-    shell.append(sidebar, workspace);
+    shell.append(backdrop, sidebar, workspace);
 
     document.querySelector('body > header')?.remove();
     document.body.prepend(shell);
-
+    document.addEventListener('click', e => {
+        if (window.innerWidth > 900) return;
+        if (!shell.classList.contains('is-mobile-open')) return;
+        if (!sidebar.contains(e.target) && !mobileMenuBtn.contains(e.target)) {
+            shell.classList.remove('is-mobile-open');
+        }
+    });
     return { nav, main, currentTabLabel, bellDot };
 }
 
@@ -1553,7 +1576,6 @@ async function renderBookings(container) {
         });
     }
 
-
     async function showBookings(page = 1) {
         btnBookings.classList.add('active');
         btnPayments.classList.remove('active');
@@ -2057,9 +2079,8 @@ async function renderSettings(container, user) {
    KHỞI TẠO & CHẶN QUYỀN TRUY CẬP
 ===================================================== */
 async function initAdmin() {
-    const main = document.querySelector('main');
     if (!api.session()) {
-        main.innerHTML = `<section class="sg-card"><h1>Quản trị SportGo</h1><p class="sg-state">Vui lòng đăng nhập bằng tài khoản Admin để truy cập.</p><a class="court-card-button" href="../profile.html?view=login">Đăng nhập ngay</a></section>`;
+        location.replace('../profile.html?view=login&return=' + encodeURIComponent('admin/index.html'));
         return;
     }
 

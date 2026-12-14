@@ -1,5 +1,13 @@
 # Nhật ký sử dụng AI
 
+<<<<<<< HEAD
+## 15/12/2026 — Sửa đường dẫn chuyển đến Admin sau đăng nhập
+
+- **Công cụ** Codex.
+- **Yêu cầu** Sau khi đăng nhập tài khoản Admin từ frontend được phục vụ trong thư mục `Front-end`, chuyển đến `/Front-end/admin/index.html`.
+- **Thay đổi** Xác định tiền tố `/Front-end` từ URL trang hiện tại và áp dụng cho đích Admin cũng như đường dẫn Admin được truyền qua tham số `return`; khi frontend chạy ở gốc site, tiếp tục dùng đường dẫn gốc hiện tại.
+- **Xác minh** Chưa chạy kiểm tra hoặc xác minh trên trình duyệt.
+=======
 ## 14/12/2026 — Xác nhận email rồi hoàn tất đăng ký
 
 - **Công cụ** Codex.
@@ -13,6 +21,7 @@
 - **Yêu cầu** Email xác nhận có bố cục như ảnh: tiêu đề Xác nhận email, lời cảm ơn, nút Mở SportGo để xác nhận và ghi chú về liên kết.
 - **Thay đổi** Thiết kế template HTML tương thích email, đặt subject local là `Xác nhận email · SportGo`; sau khi mở liên kết, trang hiển thị nút Xác nhận email riêng trước khi tới form thông tin.
 - **Xác minh** Chưa xem email render trong Gmail. Production cần nhập cùng subject và nội dung template trong Supabase Auth Email Templates → Magic Link.
+>>>>>>> 985d53046077ccc89d13188fd08bc4058b01776a
 
 ## 14/12/2026 — Trạng thái nhấn nút đăng nhập và đăng ký ở header
 
@@ -230,3 +239,8 @@
 ## 14/12/2026 — Rà soát cấu trúc dự án
 
 - Codex dọn 19 file biên dịch trong thư mục cũ, bổ sung quy tắc bỏ qua bin và obj, lưu tài liệu buổi 2 và 3 trong docs/archive và mở rộng kiểm tra frontend. Build .NET thành công, kiểm tra 27 trang và 3 bài kiểm thử phiên đăng nhập đều đạt.
+
+## 15/12/2026 — Sửa lỗi File not found sau đăng nhập Admin
+
+- Codex đổi các đường dẫn Admin từ `/admin/` sang `/admin/index.html` để tương thích với bản triển khai static.
+- Xác minh build frontend, 27 trang, liên kết nội bộ và cú pháp JavaScript đều đạt.
