@@ -2079,9 +2079,8 @@ async function renderSettings(container, user) {
    KHỞI TẠO & CHẶN QUYỀN TRUY CẬP
 ===================================================== */
 async function initAdmin() {
-    const main = document.querySelector('main');
     if (!api.session()) {
-        main.innerHTML = `<section class="sg-card"><h1>Quản trị SportGo</h1><p class="sg-state">Vui lòng đăng nhập bằng tài khoản Admin để truy cập.</p><a class="court-card-button" href="../profile.html?view=login">Đăng nhập ngay</a></section>`;
+        location.replace('../profile.html?view=login&return=' + encodeURIComponent('admin/index.html'));
         return;
     }
 

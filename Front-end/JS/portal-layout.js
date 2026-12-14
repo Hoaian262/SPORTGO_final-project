@@ -24,7 +24,7 @@ export function portalLayout(role) {
     const accountMenu = node('div', null, { class: 'sg-portal-account-menu' });
     account.append(node('summary', 'Tài khoản'));
     if (role === 'admin') {
-        accountMenu.append(node('a', 'Quản trị SportGo', { href: '/admin/' }),
+        accountMenu.append(node('a', 'Quản trị SportGo', { href: '/admin/index.html' }),
             node('a', 'Cài đặt tài khoản', { href: '#account-settings', 'data-account-settings-link': '' }));
     } else {
         accountMenu.append(node('a', 'Hồ sơ', { href: '../profile.html' }),

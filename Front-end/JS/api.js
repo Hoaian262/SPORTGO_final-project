@@ -1,7 +1,11 @@
 (() => {
     const configured = document.querySelector('meta[name="sportgo-api-url"]')?.content;
     const local = ['localhost', '127.0.0.1'].includes(location.hostname);
-    const base = (configured || (local ? 'http://localhost:5292' : location.origin)).replace(/\/$/, '');
+    // Docker exposes the static site and the API proxy together on port 18080.
+    // Keep the direct backend fallback for the standalone frontend development
+    // server, which uses port 5292 for the API.
+    const dockerLocal = local && location.port === '18080';
+    const base = (configured || (dockerLocal ? location.origin : local ? 'http://localhost:5292' : location.origin)).replace(/\/$/, '');
     const key = 'sportgoAuthSession';
     let refreshing;
     let sessionVersion = 0;
