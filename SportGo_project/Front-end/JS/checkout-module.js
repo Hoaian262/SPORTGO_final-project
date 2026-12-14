@@ -1,4 +1,5 @@
 import { api, query, currency, secured, write, node, field, action, message, link, section, wire, requireSession, run } from './live-pages.js';
+import { confirmAction } from './ui-components.js';
 const shortDate = new Intl.DateTimeFormat('vi-VN', {
     day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'Asia/Ho_Chi_Minh'
 });
@@ -65,7 +66,7 @@ function addSlotTable(container, slots) {
 
 async function checkout() {
     const bookingId = query.get('booking');
-    const panel = section(bookingId ? 'Thanh toán đặt sân' : 'Xác nhận đặt sân');
+    const panel = section(bookingId ? 'Chi tiết hóa đơn đặt sân' : 'Xác nhận đặt sân');
     const path = node('nav', null, { class: 'sg-crumbs', 'aria-label': 'Các bước đặt sân' });
     path.append(node('a', 'Chọn sân', { href: 'courts.html' }), document.createTextNode(' / Xác nhận / Thanh toán'));
     panel.prepend(path);
@@ -169,6 +170,47 @@ async function checkout() {
 
     const statusLabel = node('p', 'Trạng thái: ' + booking.status, { class: 'checkout-booking-status' });
     contact.append(statusLabel);
+
+    if (['pending_payment', 'confirmed'].includes(booking.status)) {
+        const cancelAction = node('details', null, { class: 'checkout-record-action' });
+        cancelAction.append(node('summary', 'Hủy đơn đặt sân'));
+        const cancelForm = node('form', null, { class: 'checkout-record-action-form' });
+        field(cancelForm, 'Lý do hủy', 'reason', { required: '', maxlength: 300 });
+        cancelForm.append(action('Gửi yêu cầu hủy'));
+        cancelAction.append(cancelForm);
+        contact.append(cancelAction);
+        wire(cancelForm, status, async values => {
+            if (!await confirmAction('Bạn có muốn hủy đơn này?')) return;
+            await write('bookings/' + bookingId + '/cancel', 'POST', { reason: values.get('reason') });
+            booking.status = 'cancelled';
+            statusLabel.textContent = 'Trạng thái: Đã hủy';
+            cancelAction.remove();
+            if (timerId) clearInterval(timerId);
+            holdBanner.classList.add('checkout-hold-banner--inactive');
+            holdLabel.textContent = 'Trạng thái giữ sân:';
+            holdClock.textContent = 'Đã hủy';
+            for (const control of paymentForm.querySelectorAll('input, button')) control.disabled = true;
+            status.textContent = 'Đã hủy đơn đặt sân.';
+        });
+    }
+
+    if (booking.status === 'completed') {
+        const reviewAction = node('details', null, { class: 'checkout-record-action' });
+        reviewAction.append(node('summary', 'Đánh giá sân'));
+        const reviewForm = node('form', null, { class: 'checkout-record-action-form' });
+        field(reviewForm, 'Điểm đánh giá', 'rating', { type: 'number', min: 1, max: 5, required: '' });
+        field(reviewForm, 'Nhận xét', 'comment', { maxlength: 2000 }, 'textarea');
+        reviewForm.append(action('Gửi đánh giá'));
+        reviewAction.append(reviewForm);
+        contact.append(reviewAction);
+        wire(reviewForm, status, async values => {
+            await write('customer/reviews/' + bookingId, 'POST', {
+                rating: Number(values.get('rating')), comment: values.get('comment')
+            });
+            reviewAction.remove();
+            status.textContent = 'Đã gửi đánh giá.';
+        });
+    }
 
     let timerId = null;
     const pending = booking.status === 'pending_payment';
