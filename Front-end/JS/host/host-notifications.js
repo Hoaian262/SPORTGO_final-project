@@ -14,6 +14,21 @@ document.addEventListener("DOMContentLoaded", async () => {
             const article = document.createElement("article");
             article.className = "notification-item";
             const date = item.createdAt ? new Date(item.createdAt).toLocaleString("vi-VN") : "";
+                      const bookingLink = item.type === "booking"
+                ? `/host/bookings.html?booking=${encodeURIComponent(item.id)}`
+                : "";
+            if (bookingLink) {
+                article.classList.add("notification-item-link");
+                article.tabIndex = 0;
+                article.setAttribute("role", "link");
+                article.addEventListener("click", () => window.location.assign(bookingLink));
+                article.addEventListener("keydown", event => {
+                    if (event.key === "Enter" || event.key === " ") {
+                        event.preventDefault();
+                        window.location.assign(bookingLink);
+                    }
+                });
+            }
             article.innerHTML = `<div class="notification-icon"><i class="fa-solid fa-bell"></i></div><div><strong>${escapeHtml(item.title)}</strong><p>${escapeHtml(item.message)}</p><small>${date}</small></div>`;
             return article;
         }));
