@@ -115,7 +115,12 @@ function legacyVenueFor(venue) {
 }
 
 function venueCard(venue, date, featured = false, favoriteIds = new Set()) {
-    const card = node('article', null, { class: featured ? 'home-court-card' : 'court-card' });
+    const card = node('article', null, {
+        class: featured ? 'home-court-card' : 'court-card',
+        role: 'link',
+        tabindex: '0',
+        'aria-label': `Xem chi tiết ${venue.name}`
+    });
     const image = node('div', null, { class: featured ? 'home-court-image' : 'court-card-image' });
     const imageUrl = imageSource(venue.coverImage) ?? 'images/court-header.jpeg';
     const photo = node('img', null, { src: imageUrl, alt: venue.name, loading: 'lazy' });
@@ -166,6 +171,15 @@ function venueCard(venue, date, featured = false, favoriteIds = new Set()) {
     const content = node('div', null, { class: featured ? 'home-court-content' : 'court-card-content' });
     const details = link('Xem chi tiết', venueLink(venue.id) + (date ? '&date=' + encodeURIComponent(date) : ''));
     if (featured) details.className = 'home-court-button';
+    card.addEventListener('click', event => {
+        if (event.target.closest('a, button')) return;
+        location.assign(details.href);
+    });
+    card.addEventListener('keydown', event => {
+        if (event.key !== 'Enter' || event.target !== card) return;
+        event.preventDefault();
+        location.assign(details.href);
+    });
     const bottom = node('div', null, { class: 'court-card-bottom' });
     bottom.append(node('p', currency.format(venue.minimumPrice) + '/giờ', { class: 'court-card-price' }), details);
     content.append(node('h3', venue.name, { class: 'court-card-title' }));
@@ -545,10 +559,26 @@ async function catalog() {
             if (!result.items.length) empty.textContent = 'Không tìm thấy sân phù hợp với bộ lọc.';
             pagination?.replaceChildren();
             const pageCount = Math.ceil(result.total / result.pageSize);
+            if (pageNumber > 1) {
+                const previous = node('button', '‹', {
+                    type: 'button', class: 'pagination-link pagination-arrow',
+                    'aria-label': 'Trang trước'
+                });
+                previous.addEventListener('click', () => load(pageNumber - 1));
+                pagination?.append(previous);
+            }
             for (let page = 1; page <= pageCount; page++) {
                 const button = node('button', String(page), { type: 'button', class: `pagination-link${page === pageNumber ? ' pagination-link--active' : ''}`, 'aria-current': page === pageNumber ? 'page' : 'false' });
                 button.addEventListener('click', () => load(page));
                 pagination?.append(button);
+            }
+            if (pageNumber < pageCount) {
+                const next = node('button', '›', {
+                    type: 'button', class: 'pagination-link pagination-arrow',
+                    'aria-label': 'Trang tiếp theo'
+                });
+                next.addEventListener('click', () => load(pageNumber + 1));
+                pagination?.append(next);
             }
         } catch (error) {
             const text = error instanceof TypeError && /fetch/i.test(error.message)
