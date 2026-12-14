@@ -1254,7 +1254,8 @@ a {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 10px;
+    gap: 0;
+    text-align: center;
 
     padding: 10px 20px;
 
@@ -1271,6 +1272,19 @@ a {
     white-space: nowrap;
 
     transition: 0.25s;
+}
+
+.profile-content-header .edit-profile-btn {
+    position: relative;
+    box-sizing: border-box;
+    width: 120px;
+    min-height: 40px;
+}
+
+.profile-content-header .edit-profile-btn > span {
+    position: absolute;
+    left: 50%;
+    transform: translateX(-50%);
 }
 
 .edit-profile-btn:hover {

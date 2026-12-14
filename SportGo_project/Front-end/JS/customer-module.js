@@ -237,12 +237,12 @@ async function profile() {
 
     const shell = createAccountShell(user, 'info');
     const content = shell.content;
-    const edit = node('button', 'Chỉnh sửa', {
+    const edit = node('button', null, {
         type: 'button',
         class: 'edit-profile-btn',
         'aria-expanded': 'false'
     });
-    edit.prepend(node('i', null, 'fa-solid fa-pen'));
+    edit.append(node('span', 'Chỉnh sửa'));
     content.append(accountHeader('Thông tin cá nhân', edit));
 
     const info = node('div', null, { class: 'profile-info-list account-info-list' });
