@@ -18,7 +18,9 @@ document.addEventListener("DOMContentLoaded", async () => {
                 .then(items => items.map(court => ({ ...court, venue: venue.name })))
         ))).flat();
         const courtSelect = document.getElementById("scheduleVenue");
-        courtSelect.replaceChildren(...courts.map(court => new Option(`${court.venue} - ${court.name}`, court.id)));
+        courtSelect.replaceChildren(...(courts.length
+            ? courts.map(court => new Option(`${court.venue} - ${court.name}`, court.id))
+            : [new Option("Chưa có dữ liệu", "")]));
         slots = pricing.map(item => ({
             ...item,
             day: days[item.dayOfWeek ?? 0],

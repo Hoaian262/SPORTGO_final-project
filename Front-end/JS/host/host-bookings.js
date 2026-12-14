@@ -4,13 +4,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     const body = document.getElementById("bookingTableBody");
     if (!body) return;
 
-    let bookings = [
-        { id: "SG00124", customer: "Nguyễn Minh Anh", phone: "0901234567", venue: "Sân cầu lông A", date: "2026-12-10", time: "08:00 - 09:00", total: 120000, status: "Đã thanh toán", method: "VNPay" },
-        { id: "SG00123", customer: "Trần Quốc Bảo", phone: "0912345678", venue: "Sân bóng đá B", date: "2026-12-10", time: "17:00 - 18:00", total: 350000, status: "Chờ thanh toán", method: "VNPay" },
-        { id: "SG00122", customer: "Lê Hoàng Nam", phone: "0923456789", venue: "Sân tennis C", date: "2026-12-11", time: "19:00 - 20:00", total: 200000, status: "Đã thanh toán", method: "VNPay" },
-        { id: "SG00121", customer: "Phạm Thu Hà", phone: "0934567890", venue: "Sân cầu lông A", date: "2026-12-09", time: "18:00 - 19:00", total: 150000, status: "Đã hoàn thành", method: "VNPay" },
-        { id: "SG00120", customer: "Võ Minh Tuấn", phone: "0945678901", venue: "Sân bóng đá B", date: "2026-12-08", time: "16:00 - 17:00", total: 350000, status: "Đã hủy", method: "VNPay" }
-    ];
+    let bookings = [];
 
     const api = window.sportGoApi;
     const statusNames = {
@@ -30,6 +24,7 @@ document.addEventListener("DOMContentLoaded", async () => {
             status: statusNames[item.status] || item.status,
             method: "—"
         }));
+        updateVenueFilter();
         render();
 
 
@@ -40,6 +35,14 @@ document.addEventListener("DOMContentLoaded", async () => {
             );
             if (booking) openDetail(booking);
         }
+    }
+
+    function updateVenueFilter() {
+        const filter = document.getElementById("bookingVenueFilter");
+        const current = filter.value;
+        const venues = [...new Set(bookings.map(booking => booking.venue).filter(Boolean))].sort();
+        filter.replaceChildren(new Option(venues.length ? "Tất cả sân" : "Chưa có dữ liệu", ""), ...venues.map(venue => new Option(venue, venue)));
+        filter.value = venues.includes(current) ? current : "";
     }
 
     function formatDate(date) {
@@ -167,5 +170,10 @@ document.addEventListener("DOMContentLoaded", async () => {
         }
     });
 
-    load().catch(error => showToast(error.message, "error"));
+    load().catch(() => {
+        bookings = [];
+        updateVenueFilter();
+        render();
+        showToast("Không thể tải dữ liệu đặt sân", "error");
+    });
 });
