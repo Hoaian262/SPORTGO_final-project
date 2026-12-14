@@ -1084,7 +1084,7 @@ async function renderBookings(container) {
     function openDetail(id) {
         openQuickModal('Chi tiết đơn đặt sân', body => {
             body.append(message('Đang tải chi tiết...'));
-            api.request('bookings/' + encodeURIComponent(id), secured).then(b => {
+            api.request('admin/bookings/' + encodeURIComponent(id), secured).then(b => {
                 body.replaceChildren();
                 const formatDate = value => value ? dateTime.format(new Date(value)) : '—';
                 const addGrid = (title, rows) => {
@@ -1333,17 +1333,16 @@ async function renderVouchers(container) {
         node('h1', 'Quản lý Voucher'),
         node('p', 'Tạo mã giảm giá toàn hệ thống (Admin) và kiểm soát các mã ưu đãi do Chủ sân (Host) phát hành.')
     );
-    header.append(titleBox);
+    const createBtn = action('Tạo voucher', 'button');
+    header.append(titleBox, createBtn);
     container.append(header);
 
     const notice = message('');
     notice.className = 'sg-portal-notice';
     container.append(notice);
 
-    const formCard = node('section', null, { class: 'sg-card' });
-    formCard.append(node('h2', 'Tạo Voucher toàn hệ thống (Admin)'));
     const form = node('form', null, { class: 'sg-live-form' });
-    field(form, 'Mã voucher', 'code', { required: '', maxlength: 40, placeholder: 'VD: SPORTGO50' });
+    const codeInput = field(form, 'Mã voucher', 'code', { required: '', maxlength: 40, placeholder: 'VD: SPORTGO50' });
     field(form, 'Tên chương trình', 'name', { required: '', maxlength: 120, placeholder: 'Ưu đãi đặt sân toàn quốc' });
     const type = field(form, 'Loại giảm', 'discountType', {}, 'select');
     type.append(node('option', 'Số tiền cố định (VNĐ)', { value: 'fixed_amount' }), node('option', 'Phần trăm (%)', { value: 'percentage' }));
@@ -1354,9 +1353,28 @@ async function renderVouchers(container) {
     field(form, 'Lượt / khách', 'perUserLimit', { type: 'number', min: 1 }).value = '1';
     field(form, 'Bắt đầu (Giờ VN)', 'startsAt', { type: 'datetime-local', required: '' });
     field(form, 'Hết hạn (Giờ VN)', 'expiresAt', { type: 'datetime-local', required: '' });
-    form.append(action('+ Tạo Voucher toàn sàn'));
-    formCard.append(form);
-    container.append(formCard);
+    const submitBtn = action('+ Tạo Voucher toàn sàn');
+    const cancelBtn = action('Hủy', 'button');
+    cancelBtn.className = 'sg-button-secondary';
+    form.append(submitBtn, cancelBtn);
+
+    let closeCreateModal = null;
+    createBtn.addEventListener('click', () => {
+        form.reset();
+        notice.textContent = '';
+        openQuickModal('Tạo Voucher toàn hệ thống (Admin)', (body, close) => {
+            closeCreateModal = close;
+            body.append(
+                node('p', 'Nhập thông tin voucher muốn phát hành trên toàn hệ thống.', { class: 'sg-state' }),
+                form
+            );
+            codeInput.focus();
+        });
+    });
+    cancelBtn.addEventListener('click', () => {
+        form.reset();
+        closeCreateModal?.();
+    });
 
     const listCard = node('section', null, { class: 'sg-portal-section' });
     container.append(listCard);
@@ -1453,6 +1471,7 @@ async function renderVouchers(container) {
         logAdminAction('Tạo voucher toàn hệ thống', code);
         notice.textContent = 'Đã tạo voucher toàn hệ thống.';
         form.reset();
+        closeCreateModal?.();
         await loadVouchers(1);
     });
 
@@ -1550,7 +1569,7 @@ async function renderSettings(container, user) {
 async function initAdmin() {
     const main = document.querySelector('main');
     if (!api.session()) {
-        main.innerHTML = `<section class="sg-card"><h1>Quản trị SportGo</h1><p class="sg-state">Vui lòng đăng nhập bằng tài khoản Admin để truy cập.</p><a class="court-card-button" href="../profile.html?view=login">Đăng nhập ngay</a></section>`;
+        location.replace('../profile.html?view=login');
         return;
     }
 

@@ -20,18 +20,19 @@ public sealed class CustomerController(CustomerRepository customer) : Controller
     {
         await using var connection = await db.CreateConnectionAsync(token);
         var offer = await connection.QuerySingleOrDefaultAsync<WelcomeOfferDto>(new CommandDefinition("""
-            select v.code, v.discount_value as Percent, v.min_order_amount as Minimum,
+            select v.code, v.discount_type as DiscountType, v.discount_value as DiscountValue,
+                   v.min_order_amount as Minimum,
                    v.max_discount as Maximum, v.expires_at as ExpiresAt
             from public.vouchers v
             join public.profiles p on p.id = @Id and p.is_active and p.role = 'customer'
             join auth.users u on u.id = p.id and u.email_confirmed_at is not null and u.deleted_at is null
-            where v.code = 'SPORTGO10' and v.is_active and v.venue_id is null
-              and v.discount_type = 'percentage' and p.created_at >= v.starts_at
+            where v.is_active and v.venue_id is null
               and v.starts_at <= now() and now() < v.expires_at
               and not exists (select 1 from public.voucher_usages x where x.voucher_id=v.id
                 and x.customer_id=p.id and x.status in ('reserved','redeemed'))
               and (v.usage_limit is null or v.usage_limit > (select count(*) from public.voucher_usages x
                 where x.voucher_id=v.id and x.status in ('reserved','redeemed')))
+            order by v.created_at desc, v.id desc
             limit 1
             """, new { Id = CustomerId }, cancellationToken: token));
         return offer is null ? NoContent() : Ok(offer);
@@ -40,7 +41,8 @@ public sealed class CustomerController(CustomerRepository customer) : Controller
     public sealed class WelcomeOfferDto
     {
         public string Code { get; set; } = "";
-        public decimal Percent { get; set; }
+        public string DiscountType { get; set; } = "percentage";
+        public decimal DiscountValue { get; set; }
         public decimal? Minimum { get; set; }
         public decimal? Maximum { get; set; }
         public DateTime ExpiresAt { get; set; }
