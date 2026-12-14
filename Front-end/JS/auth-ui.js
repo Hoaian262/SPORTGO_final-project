@@ -152,9 +152,12 @@ export function decorateAuth({ panel, form, status, tabs, mode, query, finishSig
     if (mode === 'login' || mode === 'register') {
         const foot = node('p', mode === 'login' ? 'Chưa có tài khoản? ' : 'Đã có tài khoản? ', { class: 'sg-auth-foot' });
         foot.append(mode === 'login' ? switchTo('register', 'Đăng ký') : switchTo('login', 'Đăng nhập'));
-        const resend = node('p', null, { class: 'sg-auth-resend' });
-        resend.append(switchTo('resend', 'Gửi lại email xác nhận'));
-        main.append(form, foot, resend);
+        main.append(form, foot);
+        if (mode === 'register') {
+            const resend = node('p', null, { class: 'sg-auth-resend' });
+            resend.append(switchTo('resend', 'Gửi lại email xác nhận'));
+            main.append(resend);
+        }
         if (!query.has('code')) social(main, form, status, options);
     } else {
         const foot = node('p', null, { class: 'sg-auth-foot' });
