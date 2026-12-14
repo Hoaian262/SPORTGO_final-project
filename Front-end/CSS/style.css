@@ -4771,6 +4771,16 @@ a.information-value:hover {
     outline-offset: 4px;
 }
 
+.header-actions .account-placeholder,
+.account-pending .header-actions--guest .auth-link {
+    display: none;
+}
+
+.account-pending .header-actions .account-placeholder {
+    display: inline-flex;
+    cursor: default;
+}
+
 .header-actions--authenticated {
     min-height: 44px;
 }

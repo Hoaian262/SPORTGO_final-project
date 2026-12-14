@@ -73,7 +73,7 @@ async function finishSignIn(session) {
 
     const allowedReturn = /^(?:\/?(?:host|admin)\/|(?:checkout|booking-history|change-password|courts-details)\.html(?:\?|$))/.test(target);
     if (allowedReturn) {
-        location.replace(target);
+        location.replace(target.startsWith('/') ? target : '/' + target);
         return;
     }
 
@@ -83,9 +83,9 @@ async function finishSignIn(session) {
         return;
     }
     const destination = user.role === 'admin'
-        ? 'admin/'
+        ? '/admin/'
         : user.role === 'host'
-            ? 'host/'
+            ? '/host/'
             : 'profile.html';
     location.replace(destination);
 }

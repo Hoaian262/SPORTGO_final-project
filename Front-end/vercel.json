@@ -3,5 +3,9 @@
   "framework": null,
   "installCommand": "",
   "buildCommand": "node build.mjs",
+  "redirects": [
+    { "source": "/host/host", "destination": "/host/", "permanent": false },
+    { "source": "/admin/admin", "destination": "/admin/", "permanent": false }
+  ],
   "outputDirectory": "dist"
 }

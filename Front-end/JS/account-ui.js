@@ -27,9 +27,9 @@ export function createAccountShell(user, active) {
     menu.setAttribute('aria-label', 'Quản lý tài khoản');
     const entries = user.role === 'host'
         ? [
-            ['info', 'Thông tin cá nhân', 'fa-solid fa-user', 'host/profile.html'],
-            ['bookings', 'Tổng quan Host', 'fa-solid fa-gauge-high', 'host/'],
-            ['password', 'Đổi mật khẩu', 'fa-solid fa-lock', 'host/change-password.html'],
+            ['info', 'Thông tin cá nhân', 'fa-solid fa-user', '/host/profile.html'],
+            ['bookings', 'Tổng quan Host', 'fa-solid fa-gauge-high', '/host/'],
+            ['password', 'Đổi mật khẩu', 'fa-solid fa-lock', '/host/change-password.html'],
         ] : user.role === 'customer'
         ? [
             ['info', 'Thông tin cá nhân', 'fa-solid fa-user', 'profile.html'],

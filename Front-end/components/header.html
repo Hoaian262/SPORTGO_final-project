@@ -12,7 +12,16 @@
             </ul>
         </nav>
 
+        <script>
+            // Static builds render this header before api.js loads.
+            try {
+                if (JSON.parse(sessionStorage.getItem('sportgoAuthSession'))?.access_token) {
+                    document.documentElement.classList.add('account-pending');
+                }
+            } catch {}
+        </script>
         <div class="header-actions header-actions--guest">
+            <span class="home-account-trigger home-account-trigger--icon-only account-placeholder" aria-hidden="true"><i class="fa-solid fa-user"></i></span>
             <a href="profile.html?view=login" class="auth-link">Đăng nhập</a>
             <a href="profile.html?view=register" class="auth-link auth-link--primary">Đăng ký</a>
         </div>
@@ -21,10 +30,10 @@
 
 <template id="host">
     <div class="header-container">
-        <a href="index.html" class="header-logo"><img src="../images/logo-light.png" alt="SportGo"></a>
+        <a href="/host/" class="header-logo"><img src="../images/logo-light.png" alt="SportGo"></a>
         <nav class="main-nav" aria-label="Điều hướng chủ sân">
-            <ul><li><a href="index.html">Trang quản lý Host</a></li></ul>
+            <ul><li><a href="/host/">Trang quản lý Host</a></li></ul>
         </nav>
-        <div class="header-actions"><a class="host-dashboard-link" href="index.html"><i class="fa-solid fa-arrow-left"></i> Về trang Host</a></div>
+        <div class="header-actions"><a class="host-dashboard-link" href="/host/"><i class="fa-solid fa-arrow-left"></i> Về trang Host</a></div>
     </div>
 </template>

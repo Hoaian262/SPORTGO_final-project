@@ -31,7 +31,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     try {
         if (!api?.session()) {
-            location.replace(`../profile.html?return=${encodeURIComponent('host/profile.html')}`);
+            location.replace(`/profile.html?return=${encodeURIComponent('/host/profile.html')}`);
             return;
         } else {
             user = await api.request('auth/me', { auth: true });
