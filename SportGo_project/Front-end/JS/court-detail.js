@@ -136,7 +136,6 @@ async function loadApiVenue() {
     const bookingMessage = document.querySelector('#booking-message');
     const dateInput = document.querySelector('#booking-date');
     const selected = new Map();
-    const timeSlots = Array.from({ length: 19 }, (_, i) => `${String(i + 5).padStart(2, '0')}:00`);
     const currency = value => `${Number(value).toLocaleString('vi-VN')}đ`;
     const clock = new Intl.DateTimeFormat('en-GB', {
         timeZone: 'Asia/Ho_Chi_Minh', hour: '2-digit', minute: '2-digit'
@@ -167,6 +166,13 @@ async function loadApiVenue() {
     }
 
     function scheduleTable(data) {
+        // Use the actual API slot start times. Some venues open on half hours
+        // (for example 06:30), which were previously omitted by fixed HH:00 columns.
+        const timeSlots = [...new Set(data.flatMap(({ slots }) =>
+            slots.map(slot => clock.format(new Date(slot.startAt)))))].sort((a, b) => {
+                const toMinutes = value => Number(value.slice(0, 2)) * 60 + Number(value.slice(3, 5));
+                return toMinutes(a) - toMinutes(b);
+            });
         const table = element('table');
         table.className = 'booking-schedule-table';
         const header = table.createTHead().insertRow();
@@ -190,11 +196,13 @@ async function loadApiVenue() {
                 const slot = byTime.get(time);
                 const control = element(slot ? 'button' : 'span');
                 control.className = 'booking-slot booking-slot--' + (slot ? 'available' : 'booked');
-                control.setAttribute('aria-label', slot ? court.name + ', ' + time : 'Không có lịch');
+                const endTime = slot?.endAt ? clock.format(new Date(slot.endAt)) : null;
+                const slotTime = slot && endTime ? `${time}–${endTime}` : time;
+                control.setAttribute('aria-label', slot ? court.name + ', ' + slotTime : 'Không có lịch');
                 if (slot) {
                     control.type = 'button';
                     control.setAttribute('aria-pressed', 'false');
-                    Object.assign(control.dataset, { id: slot.id, court: court.name, time, price: slot.price });
+                    Object.assign(control.dataset, { id: slot.id, court: court.name, time: slotTime, price: slot.price });
                 }
                 row.insertCell().append(control);
             }
