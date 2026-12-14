@@ -204,7 +204,7 @@ async function checkout() {
         });
     }
 
-    if (booking.status === 'completed') {
+    if (booking.status === 'completed' && booking.paymentStatus === 'success' && !booking.review) {
         const reviewAction = node('div', null, { class: 'checkout-review-action' });
         const reviewButton = node('button', null, {
             class: 'checkout-review-cta', type: 'button',

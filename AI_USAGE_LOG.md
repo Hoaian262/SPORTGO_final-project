@@ -268,3 +268,23 @@
 
 - Codex xóa câu hướng dẫn lưu sân khỏi trạng thái danh sách yêu thích đang trống; giữ biểu tượng, tiêu đề và nút khám phá sân. Tăng phiên bản cache module trên trang hồ sơ.
 - Chưa chạy kiểm thử; đã rà diff để xác nhận chỉ thay đổi nội dung này.
+
+## 15/12/2026 — Đánh giá sân từ lịch sử tài khoản
+
+- Codex thêm form chấm 1–5 sao và nhận xét vào đơn hoàn thành, đã thanh toán trong lịch sử đặt sân. Backend chỉ nhận một đánh giá cho mỗi booking nếu đơn thuộc khách đó, đã hoàn thành và có thanh toán thành công; chi tiết booking trả về đánh giá đã gửi để ẩn nút gửi lại. Đánh giá mới dùng trạng thái công khai mặc định và được trang chi tiết sân tải từ API.
+- Chưa chạy kiểm thử; cần kiểm tra bằng đơn đã thanh toán/kết thúc, đơn chưa thanh toán và xem đánh giá công khai.
+- Đồng bộ điều kiện ở trang hóa đơn: chỉ hiện form đánh giá khi booking đã hoàn thành, paymentStatus thành công và chưa có review.
+
+## 15/12/2026 — Làm đẹp bộ sao và form đánh giá tài khoản
+
+- Codex tạo stylesheet riêng cho lịch sử đặt sân, đổi sao sang tông vàng có trạng thái hover/chọn rõ, bọc form thành thẻ trắng bo góc và căn lại nút trên desktop/mobile. Không commit theo yêu cầu của người dùng.
+- Chưa chạy kiểm thử giao diện.
+- Chỉnh lại lịch sử đặt sân theo góp ý: bỏ cột Đánh giá riêng, đặt nút và nhãn đã đánh giá cạnh trạng thái trong cùng hàng booking; hoàn thiện sao vàng và form riêng cho tài khoản. Không commit theo yêu cầu.
+
+## 15/12/2026 — Hoàn thiện giao diện viết đánh giá
+
+- Codex hoàn thiện bộ sao viền xanh đậm, rê chuột/focus tô vàng đến sao tương ứng và bấm chọn giữ mức sao; bỏ hướng dẫn dài và tải ảnh; thay tiêu chí chung bằng gợi ý ngắn như không gian mát mẻ, mặt sân sạch đẹp, phục vụ thân thiện, giá hợp lý, tiện ích đầy đủ và đặt sân thuận tiện. Ô nhận xét bắt buộc.
+- Tăng cache-busting cho module và stylesheet để tránh trình duyệt giữ bản form cũ.
+- Thay ký tự sao đặc bằng cùng bộ icon Font Awesome regular/solid để giữ cùng hình dáng và cỡ giữa trạng thái rỗng/đã chọn; bỏ nền vàng dạng ô.
+- Không commit theo yêu cầu của người dùng.
+- Chưa chạy kiểm thử.
