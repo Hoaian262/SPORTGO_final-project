@@ -199,13 +199,24 @@ async function checkout() {
     }
 
     if (booking.status === 'completed') {
-        const reviewAction = node('details', null, { class: 'checkout-record-action' });
-        reviewAction.append(node('summary', 'Đánh giá sân'));
+        const reviewAction = node('div', null, { class: 'checkout-review-action' });
+        const reviewButton = node('button', null, {
+            class: 'checkout-review-cta', type: 'button',
+            'aria-label': 'Mở biểu mẫu đánh giá sân'
+        });
+        reviewButton.append(node('i', null, { class: 'fa-solid fa-star', 'aria-hidden': 'true' }),
+            document.createTextNode(' Đánh giá sân ngay'));
         const reviewForm = node('form', null, { class: 'checkout-record-action-form' });
+        reviewForm.hidden = true;
         field(reviewForm, 'Điểm đánh giá', 'rating', { type: 'number', min: 1, max: 5, required: '' });
         field(reviewForm, 'Nhận xét', 'comment', { maxlength: 2000 }, 'textarea');
         reviewForm.append(action('Gửi đánh giá'));
-        reviewAction.append(reviewForm);
+        reviewButton.addEventListener('click', () => {
+            reviewButton.hidden = true;
+            reviewForm.hidden = false;
+            reviewForm.querySelector('[name="rating"]')?.focus();
+        });
+        reviewAction.append(reviewButton, reviewForm);
         contact.append(reviewAction);
         wire(reviewForm, status, async values => {
             await write('customer/reviews/' + bookingId, 'POST', {
