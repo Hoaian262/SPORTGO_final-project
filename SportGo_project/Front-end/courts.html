@@ -15,8 +15,8 @@
     <link rel="stylesheet" href="CSS/style.css">
     <link rel="stylesheet" href="CSS/live-pages.css">
     <link rel="stylesheet" href="CSS/design-system.css">
-    <link rel="stylesheet" href="CSS/catalog-ui.css?v=11">
-    <link rel="stylesheet" href="CSS/responsive.css?v=1">
+    <link rel="stylesheet" href="CSS/catalog-ui.css?v=12">
+    <link rel="stylesheet" href="CSS/responsive.css?v=4">
 </head>
 <body>
     <!-- ================================
@@ -62,14 +62,24 @@
 
     <section class="courts-section">
 
-    
+        <button type="button" id="filters-toggle" class="filters-toggle" aria-controls="court-filters" aria-expanded="false">
+            <i class="fa-solid fa-sliders" aria-hidden="true"></i>
+            <span>Bộ lọc</span>
+            <span id="filter-active-count" class="filter-active-count" hidden>0</span>
+        </button>
+
         <!-- Bố cục bộ lọc và danh sách sân -->
         <div class="courts-layout">
 
             <!-- CỘT TRÁI: BỘ LỌC -->
-       <aside class="court-filters">
+       <aside class="court-filters" id="court-filters">
 
-    <h2 class="court-filters-title">Bộ lọc tìm kiếm</h2>
+    <div class="court-filters-heading">
+        <div>
+            <h2 class="court-filters-title">Bộ lọc tìm kiếm</h2>
+            <p>Thu hẹp kết quả theo nhu cầu của bạn</p>
+        </div>
+    </div>
 
     <!-- Lọc theo địa điểm -->
     <div class="filter-group">
@@ -169,10 +179,13 @@
         </label>
     </div>
 
-    <button type="button" class="filter-submit">
-        <i class="fa-solid fa-magnifying-glass"></i>
-        Tìm kiếm
-    </button>
+    <div class="filter-actions">
+        <button type="button" class="filter-reset" id="filter-reset">Đặt lại</button>
+        <button type="button" class="filter-submit">
+            <i class="fa-solid fa-sliders" aria-hidden="true"></i>
+            Áp dụng bộ lọc
+        </button>
+    </div>
 
 </aside>
             <!-- CỘT PHẢI: DANH SÁCH SÂN -->
@@ -213,6 +226,8 @@
                     </div>
                 </div>
 
+                <div id="active-filters" class="active-filters" aria-label="Bộ lọc đang áp dụng" hidden></div>
+
              <div class="court-grid" id="court-grid">
 </div>
 
@@ -235,7 +250,7 @@
     <div data-layout="footer"></div>
     <script src="JS/api.js?v=2"></script>
     <script src="JS/courts-data.js?v=2"></script>
-    <script type="module" src="JS/catalog-module.js?v=3"></script>
+    <script type="module" src="JS/catalog-module.js?v=5"></script>
     <script type="module" src="JS/layout.js"></script>
 </body>
 </html>
