@@ -1133,29 +1133,29 @@ async function renderVenues(container) {
                 const tdAct = tr.insertCell();
                 const form = node('form', null, { class: 'sg-venue-review' });
                 field(form, 'Lý do từ chối', 'reason', { maxlength: 500, placeholder: 'Nhập nếu từ chối...' });
-<<<<<<< HEAD:SportGo_project/Front-end/JS/admin-module.js
+<<<<<<<< HEAD:SportGo_project/Front-end/JS/admin-module.js
 
                 if (v.status === 'pending') {
                     const okBtn = action('Duyệt');
                     okBtn.value = 'approve';
                     form.append(okBtn);
                 }
-=======
+========
                 const okBtn = action('Duyệt');
                 okBtn.value = 'approve';
->>>>>>> 83d52cd77dcef3fc52c6726c3e63ac28a4377e21:Front-end/JS/admin-module.js
+>>>>>>>> c49275c65d73fbac4ca87c5b652610749a68eeaa:Front-end/JS/admin-module.js
                 const noBtn = action('Từ chối');
                 noBtn.value = 'reject';
                 noBtn.className = 'sg-button-danger';
                 const detailBtn = action('Hồ sơ', 'button');
                 detailBtn.className = 'sg-button-secondary';
                 detailBtn.addEventListener('click', () => openVenueProfileModal(v));
-<<<<<<< HEAD:SportGo_project/Front-end/JS/admin-module.js
+<<<<<<<< HEAD:SportGo_project/Front-end/JS/admin-module.js
 
                 form.append(noBtn, detailBtn);
-=======
+========
                 form.append(okBtn, noBtn, detailBtn);
->>>>>>> 83d52cd77dcef3fc52c6726c3e63ac28a4377e21:Front-end/JS/admin-module.js
+>>>>>>>> c49275c65d73fbac4ca87c5b652610749a68eeaa:Front-end/JS/admin-module.js
                 tdAct.append(form);
 
                 wire(form, notice, async (values, submitter) => {

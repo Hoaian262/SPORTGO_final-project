@@ -21,10 +21,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node deployment/check-secrets.mjs
-      - run: dotnet restore SportGo_project/Back-end/SportGo.Api
-      - run: dotnet build SportGo_project/Back-end/SportGo.Api -c Release --no-restore
-      - run: dotnet publish SportGo_project/Back-end/SportGo.Api -c Release --no-build
-      - run: docker build -f SportGo_project/Back-end/SportGo.Api/Dockerfile SportGo_project/Back-end
-      - run: node SportGo_project/Front-end/build.mjs
-      - run: node deployment/check-frontend.mjs
+      - run: node scripts/check-secrets.mjs
+      - run: dotnet restore Back-end/SportGo.Api
+      - run: dotnet build Back-end/SportGo.Api -c Release --no-restore
+      - run: dotnet publish Back-end/SportGo.Api -c Release --no-build
+      - run: docker build -f Back-end/SportGo.Api/Dockerfile Back-end
+      - run: node Front-end/build.mjs
+      - run: node scripts/check-frontend.mjs
