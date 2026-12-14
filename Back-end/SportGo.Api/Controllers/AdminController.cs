@@ -122,6 +122,7 @@ public sealed class AdminController(ManagementRepository management, AdminOperat
         var payment = await operations.FindRefundPaymentAsync(bookingId, refundId, cancellationToken);
         if (payment is null) return NotFound();
         if (payment.BookingStatus != "cancelled" || payment.PaymentStatus != "success" ||
+            payment.RefundStatus != "pending" ||
             !payment.Provider.Equals("vnpay", StringComparison.OrdinalIgnoreCase) || payment.Amount <= 0)
             return Conflict(new ProblemDetails { Status = 409, Title = "Đơn không đủ điều kiện hoàn tiền qua VNPay." });
         if (!gateway.IsRefundConfigured)
@@ -139,11 +140,23 @@ public sealed class AdminController(ManagementRepository management, AdminOperat
                 ? transactionState.GetString() : null;
             if (code == "00" && transactionStatus == "00")
             {
-                await operations.CompleteRefundAsync(refundId, bookingId, payment.PaymentId, cancellationToken);
+                if (!await operations.CompleteRefundAsync(refundId, bookingId, payment.PaymentId,
+                    profile.Id, cancellationToken))
+                {
+                    return Conflict(new ProblemDetails { Status = 409,
+                        Title = "Yêu cầu hoàn tiền đã được xử lý hoặc giao dịch không còn hợp lệ." });
+                }
                 return Ok(new { status = "refunded", message = "VNPay đã xác nhận hoàn tiền thành công." });
             }
             if (code == "00" && transactionStatus is "05" or "06")
+            {
+                if (!await operations.MarkRefundProcessingAsync(refundId, bookingId, cancellationToken))
+                {
+                    return Conflict(new ProblemDetails { Status = 409,
+                        Title = "Yêu cầu hoàn tiền đã được xử lý hoặc giao dịch không còn hợp lệ." });
+                }
                 return Accepted(new { status = "processing", message = "VNPay đang xử lý; đơn chưa được đánh dấu đã hoàn tiền." });
+            }
             return Conflict(new { status = "rejected", message = "VNPay chưa chấp nhận hoàn tiền.", code });
         }
         catch (HttpRequestException)

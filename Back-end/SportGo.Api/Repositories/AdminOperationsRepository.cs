@@ -18,7 +18,7 @@ public sealed class AdminOperationsRepository(DbConnectionFactory database)
                        (SELECT COALESCE(sum(p.amount), 0) FROM public.payments p
                         WHERE p.booking_id = b.id AND p.status = 'success') AS paid_amount,
                        (SELECT COALESCE(sum(r.amount), 0) FROM public.refunds r
-                        WHERE r.booking_id = b.id AND r.status = 'completed') AS refunded_amount,
+                        WHERE r.booking_id = b.id AND r.status = 'success') AS refunded_amount,
                        (SELECT vc.code FROM public.voucher_usages vu
                         JOIN public.vouchers vc ON vc.id = vu.voucher_id
                         WHERE vu.booking_id = b.id LIMIT 1) AS voucher_code
@@ -124,7 +124,7 @@ public sealed class AdminOperationsRepository(DbConnectionFactory database)
                 FROM public.refunds r
                 JOIN public.bookings b ON b.id = r.booking_id
                 WHERE lower(r.status::text) NOT IN
-                    ('completed', 'rejected', 'cancelled', 'refunded', 'failed', 'success')
+                    ('success', 'rejected', 'cancelled', 'refunded', 'failed')
                 UNION ALL
                 SELECT 'venue_review' AS kind, v.id, v.name AS code,
                        p.full_name AS customer, 'Yêu cầu duyệt địa điểm mới' AS description,
@@ -203,7 +203,7 @@ public sealed class AdminOperationsRepository(DbConnectionFactory database)
                         WHERE p.role::text IN ('customer', 'host')),
                     'pendingRefunds', (SELECT count(*)::int FROM public.refunds r
                         WHERE lower(r.status::text) NOT IN
-                            ('completed', 'rejected', 'cancelled', 'refunded', 'failed', 'success')),
+                        ('success', 'rejected', 'cancelled', 'refunded', 'failed')),
                     'pendingVenues', (SELECT count(*)::int FROM public.venues v WHERE v.status::text = 'pending'),
                     'pendingReviews', (SELECT count(*)::int FROM public.reviews r WHERE NOT r.is_visible)
                 ),
@@ -238,7 +238,7 @@ public sealed class AdminOperationsRepository(DbConnectionFactory database)
                     FROM public.refunds r JOIN public.bookings b ON b.id = r.booking_id
                     JOIN public.venues v ON v.id = b.venue_id
                     WHERE lower(r.status::text) NOT IN
-                        ('completed', 'rejected', 'cancelled', 'refunded', 'failed', 'success')
+                        ('success', 'rejected', 'cancelled', 'refunded', 'failed')
                     ORDER BY r.created_at DESC, r.id DESC LIMIT 8
                 ) q),
                 'pendingVenues', (SELECT COALESCE(jsonb_agg(to_jsonb(q)), '[]'::jsonb) FROM (
@@ -307,37 +307,59 @@ public sealed class AdminOperationsRepository(DbConnectionFactory database)
         return await connection.QuerySingleOrDefaultAsync<RefundPayment>(new CommandDefinition("""
             SELECT r.id AS "RefundId", b.id AS "BookingId", p.id AS "PaymentId",
                    p.transaction_ref AS "TransactionRef", r.amount AS "Amount", r.reason AS "Reason",
-                   p.created_at AS "TransactionAt", p.status::text AS "PaymentStatus",
-                   b.status::text AS "BookingStatus", p.provider AS "Provider"
+                   COALESCE(p.paid_at, p.created_at) AS "TransactionAt", p.status::text AS "PaymentStatus",
+                   b.status::text AS "BookingStatus", p.provider AS "Provider",
+                   r.status::text AS "RefundStatus"
             FROM public.refunds r
             JOIN public.bookings b ON b.id = r.booking_id
-            JOIN LATERAL (SELECT * FROM public.payments
-                WHERE booking_id = b.id ORDER BY created_at DESC, id DESC LIMIT 1) p ON TRUE
+            JOIN public.payments p ON p.id = r.payment_id
             WHERE b.id = @bookingId AND r.id = @refundId
             FOR UPDATE OF r, b
             """, new { bookingId, refundId }, cancellationToken: cancellationToken));
     }
 
-    public async Task CompleteRefundAsync(Guid refundId, Guid bookingId, Guid paymentId,
+    public async Task<bool> CompleteRefundAsync(Guid refundId, Guid bookingId, Guid paymentId, Guid processedBy,
         CancellationToken cancellationToken)
     {
         await using var connection = await database.CreateConnectionAsync(cancellationToken);
         await using var transaction = await connection.BeginTransactionAsync(cancellationToken);
-        await connection.ExecuteAsync(new CommandDefinition("""
-            UPDATE public.refunds SET status = 'completed' WHERE id = @refundId
-            """, new { refundId }, transaction, cancellationToken: cancellationToken));
-        await connection.ExecuteAsync(new CommandDefinition("""
-            UPDATE public.payments SET status = 'refunded' WHERE id = @paymentId
-            """, new { paymentId }, transaction, cancellationToken: cancellationToken));
-        await connection.ExecuteAsync(new CommandDefinition("""
-            UPDATE public.bookings SET status = 'refunded' WHERE id = @bookingId AND status::text = 'cancelled'
-            """, new { bookingId }, transaction, cancellationToken: cancellationToken));
+        var refundUpdated = await connection.ExecuteAsync(new CommandDefinition("""
+            UPDATE public.refunds
+            SET status = 'success', processed_by = @processedBy, processed_at = clock_timestamp()
+            WHERE id = @refundId AND booking_id = @bookingId AND status::text = 'pending'
+            """, new { refundId, bookingId, processedBy }, transaction, cancellationToken: cancellationToken));
+        if (refundUpdated != 1)
+        {
+            await transaction.RollbackAsync(cancellationToken);
+            return false;
+        }
+        var paymentUpdated = await connection.ExecuteAsync(new CommandDefinition("""
+            UPDATE public.payments SET status = 'refunded'
+            WHERE id = @paymentId AND booking_id = @bookingId AND status::text = 'success'
+            """, new { paymentId, bookingId }, transaction, cancellationToken: cancellationToken));
+        if (paymentUpdated != 1)
+        {
+            await transaction.RollbackAsync(cancellationToken);
+            return false;
+        }
         await transaction.CommitAsync(cancellationToken);
+        return true;
+    }
+
+    public async Task<bool> MarkRefundProcessingAsync(Guid refundId, Guid bookingId,
+        CancellationToken cancellationToken)
+    {
+        await using var connection = await database.CreateConnectionAsync(cancellationToken);
+        var updated = await connection.ExecuteAsync(new CommandDefinition("""
+            UPDATE public.refunds SET status = 'processing'
+            WHERE id = @refundId AND booking_id = @bookingId AND status::text = 'pending'
+            """, new { refundId, bookingId }, cancellationToken: cancellationToken));
+        return updated == 1;
     }
 
     public sealed record RefundPayment(Guid RefundId, Guid BookingId, Guid PaymentId,
         string TransactionRef, decimal Amount, string Reason, DateTime TransactionAt,
-        string PaymentStatus, string BookingStatus, string Provider);
+        string PaymentStatus, string BookingStatus, string Provider, string RefundStatus);
 
     public async Task<JsonElement?> ListAsync(string resource, int page, CancellationToken cancellationToken)
     {
@@ -364,6 +386,12 @@ public sealed class AdminOperationsRepository(DbConnectionFactory database)
                        COALESCE((SELECT p.status::text FROM public.payments p
                         WHERE p.booking_id = b.id ORDER BY p.created_at DESC, p.id DESC LIMIT 1),
                         'not_paid') AS "paymentStatus",
+                       (SELECT r.id FROM public.refunds r
+                        WHERE r.booking_id = b.id ORDER BY r.created_at DESC, r.id DESC LIMIT 1) AS "refundId",
+                       (SELECT r.status::text FROM public.refunds r
+                        WHERE r.booking_id = b.id ORDER BY r.created_at DESC, r.id DESC LIMIT 1) AS "refundStatus",
+                       (SELECT r.reason FROM public.refunds r
+                        WHERE r.booking_id = b.id ORDER BY r.created_at DESC, r.id DESC LIMIT 1) AS "refundReason",
                        b.total_amount AS amount
                 FROM public.bookings b JOIN public.venues v ON v.id = b.venue_id
                 ORDER BY b.created_at DESC, b.id

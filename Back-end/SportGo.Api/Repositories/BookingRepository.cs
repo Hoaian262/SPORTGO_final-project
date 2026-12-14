@@ -62,7 +62,13 @@ public sealed class BookingRepository(DbConnectionFactory database)
                         'unitPrice', s.unit_price, 'subtotal', s.subtotal) ORDER BY s.service_name, s.id)
                     FROM public.booking_services s WHERE s.booking_id = b.id), '[]'::jsonb),
                 'paymentStatus', (SELECT p.status FROM public.payments p WHERE p.booking_id = b.id
-                    ORDER BY p.created_at DESC, p.id DESC LIMIT 1)
+                    ORDER BY p.created_at DESC, p.id DESC LIMIT 1),
+                'refundStatus', (SELECT r.status FROM public.refunds r WHERE r.booking_id = b.id
+                    ORDER BY r.created_at DESC, r.id DESC LIMIT 1),
+                'refundAmount', (SELECT r.amount FROM public.refunds r WHERE r.booking_id = b.id
+                    ORDER BY r.created_at DESC, r.id DESC LIMIT 1),
+                'refundReason', (SELECT r.reason FROM public.refunds r WHERE r.booking_id = b.id
+                    ORDER BY r.created_at DESC, r.id DESC LIMIT 1)
             )::text
             FROM public.bookings b JOIN public.venues v ON v.id = b.venue_id
             WHERE b.id = @id AND b.customer_id = @customerId
