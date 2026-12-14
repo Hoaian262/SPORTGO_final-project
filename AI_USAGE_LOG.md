@@ -307,3 +307,9 @@
 - Codex giữ quy ước API/database hiện tại Chủ nhật = 0 đến Thứ 7 = 6, ánh xạ tường minh hai chiều khi đọc, tạo và cập nhật khung giờ. Bản ghi thiếu/sai dayOfWeek giờ hiện “Không xác định”, không bị gán thành Chủ nhật; chặn đổi trạng thái với ngày không hợp lệ.
 - Đã rà controller, repository và schema: API nhận short? dayOfWeek, lưu/đọc nguyên giá trị `pricing_rules.day_of_week`; schema giới hạn 0–6 nhưng cho phép NULL. Không thấy chuyển đổi ngày ở backend.
 - Chưa kiểm tra/chỉnh dữ liệu database hoặc chạy tạo 7 ngày: API/backend và Docker không chạy, Docker CLI và cấu hình `.env` không có trên máy này.
+
+## 15/12/2026 — Rà dữ liệu khung giờ Host trong Supabase development
+
+- Codex truy vấn PostgreSQL trong transaction chỉ đọc: 115 quy tắc giá gồm 114 bản ghi `day_of_week = NULL` và 1 bản ghi `day_of_week = 0`; không thấy các giá trị ngày sai khác. `NULL` được API/website khách dùng cho quy tắc áp dụng mọi ngày, nên không sửa các bản ghi này.
+- Cập nhật bảng Host để hiện “Mọi ngày” cho quy tắc NULL, đưa quy tắc đó vào kết quả lọc từng thứ, và cho phép lưu/chỉnh sửa lại quy tắc áp dụng mọi ngày.
+- Chưa chạy tạo 7 khung giờ qua API: không có phiên hoặc token đăng nhập Host trong môi trường được cung cấp. Không tạo bản ghi giả qua SQL.

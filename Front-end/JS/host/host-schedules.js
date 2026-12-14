@@ -7,11 +7,15 @@ document.addEventListener("DOMContentLoaded", async () => {
     const api = window.sportGoApi;
     let slots = [];
     // Keep the Host API/database contract: Sunday = 0, Monday = 1, ..., Saturday = 6.
+    const everyDay = "Mọi ngày";
     const days = ["Chủ nhật", "Thứ 2", "Thứ 3", "Thứ 4", "Thứ 5", "Thứ 6", "Thứ 7"];
     const dayNumbers = new Map(days.map((day, dayOfWeek) => [day, dayOfWeek]));
-    const getDayLabel = dayOfWeek => Number.isInteger(dayOfWeek) && dayOfWeek >= 0 && dayOfWeek < days.length
-        ? days[dayOfWeek]
-        : `Không xác định (${dayOfWeek ?? "thiếu dayOfWeek"})`;
+    dayNumbers.set(everyDay, null);
+    const getDayLabel = dayOfWeek => dayOfWeek == null
+        ? everyDay
+        : Number.isInteger(dayOfWeek) && dayOfWeek >= 0 && dayOfWeek < days.length
+            ? days[dayOfWeek]
+            : `Không xác định (${dayOfWeek})`;
 
     async function load() {
         const [pricing, venues] = await Promise.all([
@@ -79,7 +83,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
     function render() {
         const day = document.getElementById("scheduleDay").value;
-        const filtered = slots.filter(s => day === "Tất cả" || s.day === day);
+        const filtered = slots.filter(s => day === "Tất cả" || s.day === day || s.day === everyDay);
 
         body.innerHTML = filtered.length ? filtered.map(s => `
             <tr>
