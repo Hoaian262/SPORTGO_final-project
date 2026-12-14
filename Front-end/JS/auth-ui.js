@@ -44,8 +44,8 @@ function decorateField(input, mode, returnQuery) {
     top.append(node('label', old.firstChild.textContent, { for: input.id }));
     let forgot = null;
     if (name === 'password' && mode === 'login') {
-        forgot = node('p', 'Bạn không nhớ mật khẩu? ', { class: 'sg-auth-forgot' });
-        forgot.append(node('a', 'Quên mật khẩu', { href: 'profile.html?view=recover' + returnQuery }));
+        forgot = node('p', null, { class: 'sg-auth-forgot' });
+        forgot.append(node('a', 'Quên mật khẩu ?', { href: 'profile.html?view=recover' + returnQuery }));
     }
     const box = node('div', null, { class: 'sg-auth-input' });
     box.innerHTML = ICONS[name];
