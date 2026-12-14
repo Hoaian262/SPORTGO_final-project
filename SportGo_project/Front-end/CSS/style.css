@@ -336,7 +336,7 @@ a {
     color: #B8CBC5;
     font-size: 14px;
     line-height: 1.6;
-    white-space: nowrap;
+    overflow-wrap: anywhere;
 }
 
 .footer-contact i {
@@ -543,12 +543,10 @@ a {
     display: flex;
     align-items: center;
     justify-content: flex-start;
-    flex-wrap: nowrap;
+    flex-wrap: wrap;
     gap: 12px;
     padding: 10px;
     margin-bottom: 10px;
-    overflow-x: auto;
-    overflow-y: hidden;
     border: 1px solid #e5e9e6;
     border-radius: 12px;
     background-color: #f8f9f8;
@@ -575,6 +573,7 @@ a {
    7. COURTS TOOLBAR - THÔNG TIN VÀ SẮP XẾP
 ========================================= */
 .courts-toolbar {
+    flex-wrap: wrap;
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -592,6 +591,7 @@ a {
 }
 
 .courts-sort {
+    flex-wrap: wrap;
     display: flex;
     align-items: center;
     gap: 10px;
@@ -702,6 +702,7 @@ a {
 }
 
 .court-card-bottom {
+    flex-wrap: wrap;
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -741,6 +742,7 @@ a {
    10. COURTS PAGINATION - PHÂN TRANG
 ========================================= */
 .courts-pagination {
+    flex-wrap: wrap;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -1057,7 +1059,6 @@ a {
 
     .footer-contact li {
         align-items: flex-start;
-        white-space: normal;
     }
 
     .footer-bottom {

@@ -165,3 +165,8 @@
 
 - Codex tách hai thành phần vào Front-end/components, giữ hero riêng và menu Host. JS/layout.js tải khi chạy local, build.mjs ghép sẵn HTML khi xuất dist.
 - Xác minh bằng Chrome local trên 18 trang và kiểm tra bản build 22 trang.
+
+## 14/12/2026 — Responsive danh sách sân
+
+- Codex chỉnh lưới sân, giá và nút chi tiết, danh mục môn, sắp xếp, phân trang và thông tin liên hệ ở chân trang. Kiểm tra bằng Chrome headless từ 320 đến 1440 px.
+- Codex căn phải nút xem chi tiết và tách giá thành dòng riêng trên thẻ rộng tối đa 18rem.
