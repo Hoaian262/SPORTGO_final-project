@@ -90,9 +90,124 @@ async function setupStaticVenueFavorite(court) {
     try {
         const result = await api.request('catalog/venues?search=' + encodeURIComponent(court.name) + '&pageSize=100');
         const venue = result.items.find(item => normalize(item.name) === normalize(court.name));
-        if (venue) await setupVenueFavorite(venue);
+        if (venue) {
+            await setupVenueFavorite(venue);
+            const detail = await api.request('catalog/venues/' + encodeURIComponent(venue.id));
+            await renderVenueReviews(detail, api, venue);
+        } else {
+            showReviewLoadError();
+        }
     } catch {
-        // Static demo data does not include a persistent account favorite ID.
+        showReviewLoadError();
+    }
+}
+
+function showReviewLoadError() {
+    const summary = document.querySelector('#court-review-summary');
+    const list = document.querySelector('#court-review-list');
+    const quickRating = document.querySelector('.quick-rating');
+    if (summary) summary.querySelector('strong').textContent = 'Không tải được đánh giá';
+    if (quickRating) quickRating.textContent = 'Không tải được đánh giá';
+    if (list) {
+        const message = document.createElement('p');
+        message.className = 'review-empty';
+        message.textContent = 'Không thể tải đánh giá lúc này. Vui lòng thử tải lại trang.';
+        list.replaceChildren(message);
+    }
+}
+
+async function renderVenueReviews(venue, api, summaryVenue = venue) {
+    const list = document.querySelector('#court-review-list');
+    const summary = document.querySelector('#court-review-summary');
+    const quickRating = document.querySelector('.quick-rating');
+    const reviews = Array.isArray(venue?.reviews) ? venue.reviews : [];
+    if (!list) return;
+
+    list.replaceChildren();
+    if (!reviews.length) {
+        const empty = document.createElement('p');
+        empty.className = 'review-empty';
+        empty.textContent = 'Sân chưa có đánh giá nào.';
+        list.append(empty);
+    } else {
+        for (const review of reviews) {
+            const card = document.createElement('article');
+            card.className = 'review-card';
+            const header = document.createElement('div');
+            header.className = 'review-card-header';
+            const avatar = document.createElement('div');
+            avatar.className = 'review-avatar';
+            avatar.textContent = 'K';
+            const user = document.createElement('div');
+            user.className = 'review-user';
+            const name = document.createElement('h3');
+            name.textContent = 'Khách hàng SportGo';
+            const date = document.createElement('span');
+            const createdAt = new Date(review.createdAt);
+            date.textContent = Number.isNaN(createdAt.getTime()) ? '' : createdAt.toLocaleDateString('vi-VN');
+            user.append(name, date);
+            header.append(avatar, user);
+
+            const stars = document.createElement('div');
+            stars.className = 'review-stars';
+            const rating = Math.max(0, Math.min(5, Number(review.rating) || 0));
+            stars.textContent = `${'★'.repeat(rating)}${'☆'.repeat(5 - rating)}`;
+            const comment = document.createElement('p');
+            comment.className = 'review-comment';
+            comment.textContent = review.comment || 'Khách hàng không để lại nhận xét.';
+            card.append(header, stars, comment);
+            if (review.hostReply) {
+                const reply = document.createElement('p');
+                reply.className = 'review-comment review-host-reply';
+                reply.textContent = `Phản hồi từ sân: ${review.hostReply}`;
+                card.append(reply);
+            }
+            list.append(card);
+        }
+    }
+
+    let average = Number(summaryVenue?.averageRating);
+    let count = Number(summaryVenue?.reviewCount);
+    try {
+        const result = await api.request('catalog/venues?search=' + encodeURIComponent(venue.name) + '&pageSize=100');
+        const aggregate = result.items.find(item => String(item.id) === String(venue.id));
+        if (aggregate) {
+            average = Number(aggregate.averageRating);
+            count = Number(aggregate.reviewCount);
+        } else {
+            average = NaN;
+            count = NaN;
+        }
+    } catch {
+        // A detail response contains only the latest reviews, not the full aggregate.
+    }
+
+    if (Number.isFinite(count) && count > 0 && Number.isFinite(average)) {
+        const formattedAverage = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 1 }).format(average);
+        if (summary) {
+            summary.querySelector('strong').textContent = `${formattedAverage}/5`;
+            summary.querySelector('span').textContent = `(${count} lượt đánh giá)`;
+        }
+        if (quickRating) {
+            quickRating.replaceChildren();
+            const star = document.createElement('i');
+            star.className = 'fa-solid fa-star';
+            const small = document.createElement('small');
+            small.textContent = `(${count})`;
+            quickRating.append(star, document.createTextNode(` ${formattedAverage} `), small);
+        }
+    } else if (Number.isFinite(count) && count === 0) {
+        if (summary) {
+            summary.querySelector('strong').textContent = 'Chưa có đánh giá';
+            summary.querySelector('span').textContent = '';
+        }
+        if (quickRating) quickRating.textContent = 'Chưa có đánh giá';
+    } else {
+        if (summary) {
+            summary.querySelector('strong').textContent = 'Chưa tải được thống kê';
+            summary.querySelector('span').textContent = '';
+        }
+        if (quickRating) quickRating.textContent = 'Chưa tải được thống kê';
     }
 }
 
@@ -102,6 +217,7 @@ async function loadApiVenue() {
     const venue = await api.request('catalog/venues/' + encodeURIComponent(rawCourtId)).catch(error => {
         throw new Error(error.status === 404 ? 'Không tìm thấy sân này hoặc sân chưa được công khai.' : 'Không tải được thông tin sân.');
     });
+    renderVenueReviews(venue, api).catch(() => {});
     setupVenueFavorite(venue);
     const page = document.querySelector('.court-detail-page');
     const mainImage = document.querySelector('.court-feature-image img');
@@ -428,11 +544,7 @@ if (quickInfo.length >= 2) {
     quickInfo[0].textContent =
         court.hours?.trim() || "Đang cập nhật";
 
-    // Cập nhật đánh giá
-    quickInfo[1].innerHTML = `
-        <i class="fa-solid fa-star"></i> ${court.rating}
-        <small>(${court.reviews})</small>
-    `;
+    quickInfo[1].textContent = 'Chưa có đánh giá';
 }
 }
 
