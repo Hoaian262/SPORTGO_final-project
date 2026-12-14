@@ -248,3 +248,4 @@
 ## 15/12/2026 — Popup Welcome Offer
 
 - Codex sửa cách đọc discountType và discountValue. Kiểm tra Chrome local với SPORTGO10, tải lại sau khi đóng và voucher cố định giả lập 50.000 đồng. Build và kiểm tra 27 trang thành công.
+
