@@ -64,7 +64,7 @@ function headline(text, letters) {
 }
 
 function buildMarkup(offer) {
-    const percent = Number(offer.percent);
+    const unit = offer.discountType === 'percentage' ? '%' : ' ₫';
     const code = String(offer.code || '');
     const expires = new Date(offer.expiresAt);
     const expiryText = Number.isNaN(expires.getTime()) ? '' : new Intl.DateTimeFormat('vi-VN', {
@@ -94,7 +94,7 @@ function buildMarkup(offer) {
                 <div class="sg-ticket">
                     <div class="sg-ticket-main">
                         <span class="sg-ticket-label">VOUCHER ĐẶT SÂN</span>
-                        <strong class="sg-ticket-value">GIẢM <span class="sg-count" data-value="${percent}">0</span>%</strong>
+                        <strong class="sg-ticket-value">GIẢM <span class="sg-count" data-value="${Number(offer.discountValue)}">0</span>${unit}</strong>
                         <span class="sg-ticket-code"></span>
                     </div>
                     <div class="sg-ticket-stub">
@@ -286,7 +286,9 @@ export function scheduleVisitorOffer() {
             return;
         }
         const offer = await offerRequest;
-        if (!offer || !Number.isFinite(Number(offer.percent)) || !offer.code) return;
+        if (!offer?.code || !['percentage', 'fixed_amount'].includes(offer.discountType)) return;
+        const value = Number(offer.discountValue);
+        if (!Number.isFinite(value) || value <= 0 || (offer.discountType === 'percentage' && value > 100)) return;
         const key = `sportgo-promo-seen:${offer.code}:${offer.expiresAt || ''}`;
         if (hasSeen(key)) return;
         await loadStyles();
