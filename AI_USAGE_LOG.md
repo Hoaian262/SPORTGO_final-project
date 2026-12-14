@@ -1,5 +1,19 @@
 # Nhật ký sử dụng AI
 
+## 14/12/2026 — Xác nhận email rồi hoàn tất đăng ký
+
+- **Công cụ** Codex.
+- **Yêu cầu** Nhập email, gửi liên kết xác nhận, hiển thị trạng thái Chờ xác nhận với vòng tròn tải; sau khi xác nhận mới hiện họ tên, mật khẩu và xác nhận mật khẩu.
+- **Thay đổi** Nối biểu mẫu với Supabase Auth magic link, thêm trạng thái đăng ký tạm thời có thời hạn, callback xác nhận email và API hoàn tất tài khoản; thêm template magic link cho Docker/Mailpit. Không sửa khung thương hiệu bên trái.
+- **Xác minh** `dotnet build SportGo.Api.csproj --no-restore` thành công, 0 cảnh báo/0 lỗi; `git diff --check` đạt. Chưa kiểm tra trên trình duyệt; Node.js không có trong PATH để kiểm tra cú pháp frontend.
+- **Cấu hình cần có** URL chuyển hướng của frontend phải được cho phép trong Supabase Auth Redirect URLs. Production cần template Magic Link dùng `{{ .ConfirmationURL }}` và chuyển hướng về URL `profile.html?view=register-confirm&challenge=...`.
+
+## 15/12/2026 — Thiết kế email xác nhận đăng ký SportGo
+
+- **Yêu cầu** Email xác nhận có bố cục như ảnh: tiêu đề Xác nhận email, lời cảm ơn, nút Mở SportGo để xác nhận và ghi chú về liên kết.
+- **Thay đổi** Thiết kế template HTML tương thích email, đặt subject local là `Xác nhận email · SportGo`; sau khi mở liên kết, trang hiển thị nút Xác nhận email riêng trước khi tới form thông tin.
+- **Xác minh** Chưa xem email render trong Gmail. Production cần nhập cùng subject và nội dung template trong Supabase Auth Email Templates → Magic Link.
+
 ## 14/12/2026 — Trạng thái nhấn nút đăng nhập và đăng ký ở header
 
 - **Công cụ** Codex.
@@ -201,14 +215,18 @@
 
 - Codex chuyển logo do nhóm cung cấp sang ICO nhiều kích thước và liên kết trên các trang khách hàng, host và admin.
 
-## 14/12/2026 ? ?i?u h??ng Host v? Admin
+## 14/12/2026 — Điều hướng Host và Admin
 
-- Codex s?a ???ng d?n sau ??ng nh?p, li?n k?t qu?n l? v? chuy?n h??ng URL b? l?p tr?n Vercel. Build th?nh c?ng, ki?m tra 264 li?n k?t n?i b? v? 11 tr??ng h?p chuy?n h??ng v?i d? li?u gi? l?p. Ch?a tri?n khai.
+- Codex sửa đường dẫn sau đăng nhập, liên kết quản lý và chuyển hướng URL bị lặp trên Vercel. Build thành công, kiểm tra 264 liên kết nội bộ và 11 trường hợp chuyển hướng với dữ liệu giả lập. Chưa triển khai.
 
-## 14/12/2026 ? Header khi t?i l?i trang s?n
+## 14/12/2026 — Header khi tải lại trang sân
 
-- Codex gi? v? tr? bi?u t??ng t?i kho?n khi ch? auth/me. Ki?m tra header ?? build trong Chrome v?i phi?n gi? l?p Host, Customer, kh?ch v? l?i 401.
+- Codex giữ vị trí biểu tượng tài khoản khi chờ auth/me. Kiểm tra header đã build trong Chrome với phiên giả lập Host, Customer, khách và lỗi 401.
 
-## 14/12/2026 ? ??ng b? Git
+## 14/12/2026 — Đồng bộ Git
 
-- Codex ki?m tra l?i pull trong VS Code v? x? l? xung ??t xu?ng d?ng trong style.css khi g?p origin/main, gi? ph?n s?a header.
+- Codex kiểm tra lỗi pull trong VS Code và xử lý xung đột xuống dòng trong style.css khi gộp origin/main, giữ phần sửa header.
+
+## 14/12/2026 — Rà soát cấu trúc dự án
+
+- Codex dọn 19 file biên dịch trong thư mục cũ, bổ sung quy tắc bỏ qua bin và obj, lưu tài liệu buổi 2 và 3 trong docs/archive và mở rộng kiểm tra frontend. Build .NET thành công, kiểm tra 27 trang và 3 bài kiểm thử phiên đăng nhập đều đạt.
