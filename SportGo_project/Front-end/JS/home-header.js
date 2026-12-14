@@ -2,6 +2,7 @@
     const api = window.sportGoApi;
     const actions = document.querySelector('.header-actions');
     if (!api || !actions || !api.session()) return;
+    const guestActions = [...actions.childNodes];
 
     const element = (tag, text, className) => {
         const item = document.createElement(tag);
@@ -49,7 +50,12 @@
                     // Clear the local session if its server-side token has expired.
                 } finally {
                     api.save(null);
-                    location.reload();
+                    if (/(?:^|\/)(?:profile|booking-history|change-password|checkout|report-issue)(?:\.html)?\/?$/.test(location.pathname)) {
+                        location.replace('index.html');
+                        return;
+                    }
+                    actions.classList.replace('header-actions--authenticated', 'header-actions--guest');
+                    actions.replaceChildren(...guestActions);
                 }
             });
             menu.append(logout);

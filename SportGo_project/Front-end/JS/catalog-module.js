@@ -70,6 +70,16 @@ async function catalog() {
     const empty = document.querySelector('#empty-message');
     if (!grid || !count) return;
 
+    if (searchInput) searchInput.value = query.get('keyword') || query.get('search') || '';
+    if (dateInput) dateInput.value = query.get('date') || '';
+    if (district && query.has('district')) district.value = query.get('district');
+    // The initial load reads the latest input even if submitted during setup.
+    let ready = false;
+    searchForm?.addEventListener('submit', event => {
+        event.preventDefault();
+        if (ready) load(1);
+    });
+
     const [sportsResult, amenitiesResult] = await Promise.allSettled([
         api.request('catalog/sports'),
         api.request('catalog/amenities')
@@ -117,11 +127,8 @@ async function catalog() {
         });
     }
 
-    if (searchInput) searchInput.value = query.get('keyword') || query.get('search') || '';
-    if (dateInput) dateInput.value = query.get('date') || '';
-    if (district && query.has('district')) district.value = query.get('district');
+    ready = true;
     if (sort) sort.addEventListener('change', () => load(1));
-    searchForm?.addEventListener('submit', event => { event.preventDefault(); load(1); });
     document.querySelector('.filter-submit')?.addEventListener('click', () => load(1));
 
     async function load(pageNumber) {

@@ -107,8 +107,7 @@ async function history() {
                 wire(form, status, async values => {
                     if (!await confirmAction('Bạn có muốn hủy đơn này?')) return;
                     await write('bookings/' + booking.id + '/cancel', 'POST', { reason: values.get('reason') });
-                    status.textContent = 'Đã hủy đơn.';
-                    location.reload();
+                    await load(pageNumber, 'Đã hủy đơn.');
                 });
                 actionCell.append(cancel);
             }
@@ -164,7 +163,7 @@ async function history() {
         filters.append(button);
     }
 
-    async function load(number) {
+    async function load(number, successMessage = '') {
         status.textContent = 'Đang tải lịch sử đặt sân…';
         try {
             const result = await api.request('bookings?pageSize=20&page=' + number, secured);
@@ -176,10 +175,10 @@ async function history() {
                 }
             }));
             pageNumber = number;
-            status.textContent = '';
+            status.textContent = successMessage;
             render();
         } catch (error) {
-            status.textContent = error.message;
+            status.textContent = successMessage ? successMessage + ' ' + error.message : error.message;
         }
     }
 
