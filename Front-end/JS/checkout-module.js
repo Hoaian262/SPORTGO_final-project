@@ -67,8 +67,14 @@ function addSlotTable(container, slots) {
 async function checkout() {
     const bookingId = query.get('booking');
     const panel = section(bookingId ? 'Chi tiết hóa đơn đặt sân' : 'Xác nhận đặt sân');
-    const path = node('nav', null, { class: 'sg-crumbs', 'aria-label': 'Các bước đặt sân' });
-    path.append(node('a', 'Chọn sân', { href: 'courts.html' }), document.createTextNode(' / Xác nhận / Thanh toán'));
+    const path = node('nav', null, { class: 'sg-crumbs', 'aria-label': 'Điều hướng vị trí' });
+    if (bookingId) {
+        path.append(node('a', 'Lịch sử đặt sân', { href: 'booking-history.html' }),
+            document.createTextNode(' / Chi tiết đặt sân'));
+    } else {
+        path.append(node('a', 'Chọn sân', { href: 'courts.html' }),
+            document.createTextNode(' / Xác nhận / Thanh toán'));
+    }
     panel.prepend(path);
     if (!requireSession(panel)) return;
 
