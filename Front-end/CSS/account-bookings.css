@@ -9,25 +9,30 @@
     display: inline-flex;
     align-items: center;
     gap: .35rem;
-    padding: .38rem .68rem !important;
-    border: 1px solid #e8c66b !important;
+    min-height: 2.1rem;
+    padding: .42rem .78rem !important;
+    border: 1px solid #0b6048 !important;
     border-radius: 999px !important;
-    background: #fffaf0 !important;
-    color: #174838 !important;
-    font-size: .72rem !important;
+    background: #0b6048 !important;
+    color: #fff !important;
+    font-size: .76rem !important;
     font-weight: 700;
     white-space: nowrap;
-    transition: background-color .18s ease, border-color .18s ease, transform .18s ease;
+    box-shadow: 0 3px 8px #0b604822;
+    transition: background-color .18s ease, border-color .18s ease, transform .18s ease, box-shadow .18s ease;
 }
 
-.account-review-trigger i,
+.account-review-trigger i { color: #ffd166; }
 .account-review-done i { color: #e8ad18; }
 
 .account-review-trigger:hover {
     transform: translateY(-1px);
-    border-color: #d3a52c !important;
-    background: #fff2cf !important;
+    border-color: #084d3a !important;
+    background: #084d3a !important;
+    box-shadow: 0 5px 12px #0b604833;
 }
+
+.account-review-trigger:focus-visible { outline: 3px solid #a8e85c; outline-offset: 2px; }
 
 .account-review-done {
     display: inline-flex;

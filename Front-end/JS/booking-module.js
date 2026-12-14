@@ -114,7 +114,7 @@ async function history() {
             const stateActions = node('div', null, { class: 'account-booking-state-actions' });
             stateActions.append(badge);
             const review = details?.review;
-            const canReview = booking.status === 'completed'
+            const canReview = ['confirmed', 'completed'].includes(booking.status)
                 && details?.paymentStatus === 'success';
             if (review) {
                 const reviewed = node('span', 'Đã đánh giá', { class: 'account-review-done' });

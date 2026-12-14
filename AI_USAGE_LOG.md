@@ -313,3 +313,13 @@
 - Codex truy vấn PostgreSQL trong transaction chỉ đọc: 115 quy tắc giá gồm 114 bản ghi `day_of_week = NULL` và 1 bản ghi `day_of_week = 0`; không thấy các giá trị ngày sai khác. `NULL` được API/website khách dùng cho quy tắc áp dụng mọi ngày, nên không sửa các bản ghi này.
 - Cập nhật bảng Host để hiện “Mọi ngày” cho quy tắc NULL, đưa quy tắc đó vào kết quả lọc từng thứ, và cho phép lưu/chỉnh sửa lại quy tắc áp dụng mọi ngày.
 - Chưa chạy tạo 7 khung giờ qua API: không có phiên hoặc token đăng nhập Host trong môi trường được cung cấp. Không tạo bản ghi giả qua SQL.
+
+## 15/12/2026 — Cho phép đánh giá booking đã thanh toán
+
+- Codex cập nhật điều kiện đánh giá ở lịch sử tài khoản, chi tiết hóa đơn và API: booking thuộc tài khoản, trạng thái confirmed/completed, có payment success và chưa có review. Lý do: người dùng xác nhận thanh toán thành công là điều kiện đủ; không cần đợi lịch qua giờ để booking đổi sang completed.
+- Chưa chạy kiểm thử; cần triển khai backend và frontend lên môi trường đang dùng để kiểm tra.
+
+## 15/12/2026 — Đồng nhất form đánh giá trong tài khoản và hóa đơn
+
+- Codex đổi nút đánh giá ở lịch sử sang nền xanh đậm, sao vàng và trạng thái hover/focus rõ hơn. Form trong chi tiết hóa đơn dùng chung lớp cấu trúc/stylesheet với form lịch sử, gồm sao, tiêu chí gợi ý và nhận xét bắt buộc.
+- Chưa chạy kiểm thử giao diện.
