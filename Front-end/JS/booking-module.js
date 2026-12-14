@@ -1,5 +1,4 @@
-import { confirmAction } from './ui-components.js';
-import { api, currency, secured, write, node, field, action, message, link, section, wire, requireSession, run } from './live-pages.js';
+import { api, currency, secured, node, action, message, link, section, requireSession, run } from './live-pages.js';
 import { createAccountShell, accountHeader } from './account-ui.js?v=3';
 
 async function history() {
@@ -24,7 +23,7 @@ async function history() {
     const table = node('table', null, { class: 'booking-table account-booking-table' });
     const head = node('thead');
     const headingRow = node('tr');
-    for (const label of ['Thông tin sân', 'Ngày đặt', 'Khung giờ', 'Thời lượng', 'Thành tiền', 'Trạng thái', 'Chi tiết']) {
+    for (const label of ['Thông tin sân', 'Ngày đặt', 'Khung giờ', 'Thời lượng', 'Thành tiền', 'Trạng thái']) {
         headingRow.append(node('th', label));
     }
     head.append(headingRow);
@@ -59,7 +58,7 @@ async function history() {
         if (!matching.length) {
             const row = node('tr');
             const cell = node('td', activeFilter === 'all' ? 'Bạn chưa có đơn đặt sân nào.' : 'Không có đơn ở trạng thái này trên trang hiện tại.');
-            cell.colSpan = 7;
+            cell.colSpan = 6;
             row.append(cell);
             body.append(row);
         }
@@ -79,7 +78,16 @@ async function history() {
             const duration = !slots.length ? '—' : totalMinutes >= 60
                 ? `${Math.floor(totalMinutes / 60)} giờ${totalMinutes % 60 ? ` ${totalMinutes % 60} phút` : ''}`
                 : `${totalMinutes} phút`;
-            const row = node('tr');
+            const detailUrl = 'checkout.html?booking=' + encodeURIComponent(booking.id);
+            const row = node('tr', null, { class: 'account-booking-row-link', tabindex: '0' });
+            row.setAttribute('aria-label', `Mở hóa đơn đặt sân ${booking.venueName || ''}`);
+            row.addEventListener('click', () => location.assign(detailUrl));
+            row.addEventListener('keydown', event => {
+                if (event.key === 'Enter' || event.key === ' ') {
+                    event.preventDefault();
+                    location.assign(detailUrl);
+                }
+            });
             const infoCell = node('td');
             const venueInfo = node('div', null, { class: 'account-booking-venue' });
             const image = node('img', null, {
@@ -91,7 +99,6 @@ async function history() {
             const venueText = node('div', null, { class: 'account-booking-venue-text' });
             venueText.append(node('strong', booking.venueName));
             if (slots.length) venueText.append(node('small', [...new Set(slots.map(slot => slot.courtName).filter(Boolean))].join(', ')));
-            venueText.append(node('small', booking.bookingCode));
             venueInfo.append(image, venueText);
             infoCell.append(venueInfo);
             row.append(
@@ -105,40 +112,6 @@ async function history() {
             const stateCell = node('td');
             stateCell.append(badge);
             row.append(stateCell);
-            const actionCell = node('td');
-            actionCell.append(link('Xem', 'checkout.html?booking=' + encodeURIComponent(booking.id)));
-            if (['pending_payment', 'confirmed'].includes(booking.status)) {
-                const cancel = node('details', null, { class: 'account-inline-action' });
-                cancel.append(node('summary', 'Hủy'));
-                const form = node('form', null, { class: 'account-inline-form' });
-                field(form, 'Lý do hủy', 'reason', { required: '', maxlength: 300 });
-                form.append(action('Gửi yêu cầu hủy'));
-                cancel.append(form);
-                wire(form, status, async values => {
-                    if (!await confirmAction('Bạn có muốn hủy đơn này?')) return;
-                    await write('bookings/' + booking.id + '/cancel', 'POST', { reason: values.get('reason') });
-                    await load(pageNumber, 'Đã hủy đơn.');
-                });
-                actionCell.append(cancel);
-            }
-            if (booking.status === 'completed') {
-                const review = node('details', null, { class: 'account-inline-action' });
-                review.append(node('summary', 'Đánh giá'));
-                const form = node('form', null, { class: 'account-inline-form' });
-                field(form, 'Điểm đánh giá', 'rating', { type: 'number', min: 1, max: 5, required: '' });
-                field(form, 'Nhận xét', 'comment', { maxlength: 2000 }, 'textarea');
-                form.append(action('Gửi đánh giá'));
-                review.append(form);
-                wire(form, status, async values => {
-                    await write('customer/reviews/' + booking.id, 'POST', {
-                        rating: Number(values.get('rating')), comment: values.get('comment')
-                    });
-                    review.remove();
-                    status.textContent = 'Đã gửi đánh giá.';
-                });
-                actionCell.append(review);
-            }
-            row.append(actionCell);
             body.append(row);
             pageTotal += Number(booking.totalAmount || 0);
         }
@@ -149,7 +122,7 @@ async function history() {
             label.colSpan = 4;
             totalRow.append(label, node('td', currency.format(pageTotal)));
             const filler = node('td');
-            filler.colSpan = 2;
+            filler.colSpan = 1;
             totalRow.append(filler);
             foot.append(totalRow);
         }
