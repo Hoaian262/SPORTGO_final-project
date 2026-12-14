@@ -160,3 +160,7 @@ vite.config.ts.timestamp-*
 
 # Turbo Repo
 .turbo
+
+# .NET build output across the repository
+bin/
+obj/

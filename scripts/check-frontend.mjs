@@ -13,7 +13,8 @@ const pages = [
     'payment-result.html', 'profile.html', 'host/index.html', 'admin/index.html',
     'booking-guide.html', 'cancellation-policy.html', 'faq.html', 'preview-checkout.html',
     'preview-court.html', 'privacy-policy.html', 'report-issue.html', 'terms-of-use.html',
-    'host/profile.html', 'host/change-password.html'
+    'host/bookings.html', 'host/notifications.html', 'host/schedules.html',
+    'host/services.html', 'host/venues.html', 'host/profile.html', 'host/change-password.html'
 ];
 
 function checkTarget(value, from) {
