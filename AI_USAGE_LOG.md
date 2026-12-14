@@ -1,13 +1,26 @@
 # Nhật ký sử dụng AI
 
-<<<<<<< HEAD
-## 15/12/2026 — Sửa đường dẫn chuyển đến Admin sau đăng nhập
+## 15/12/2026 — Luồng duyệt sân và thông báo Host/Admin
 
 - **Công cụ** Codex.
-- **Yêu cầu** Sau khi đăng nhập tài khoản Admin từ frontend được phục vụ trong thư mục `Front-end`, chuyển đến `/Front-end/admin/index.html`.
-- **Thay đổi** Xác định tiền tố `/Front-end` từ URL trang hiện tại và áp dụng cho đích Admin cũng như đường dẫn Admin được truyền qua tham số `return`; khi frontend chạy ở gốc site, tiếp tục dùng đường dẫn gốc hiện tại.
-- **Xác minh** Chưa chạy kiểm tra hoặc xác minh trên trình duyệt.
-=======
+- **Yêu cầu** Khi Host thêm sân mới, sân phải báo về Admin ở trạng thái chờ duyệt và cập nhật số lượng chờ duyệt; sau khi duyệt hoặc từ chối, Host nhận được thông báo kết quả.
+- **Thay đổi** Tự động gửi sân mới sang trạng thái chờ duyệt; thêm migration bảng thông báo và trigger lưu thông báo duyệt/từ chối; nối API thông báo của Host với dữ liệu đã lưu; cập nhật cấu hình khởi tạo Docker.
+- **Xác minh** `dotnet build` API thành công với 0 cảnh báo/0 lỗi; kiểm tra cú pháp JavaScript các module liên quan; `git diff --check` đạt.
+
+## 15/12/2026 — Thêm lựa chọn định dạng khi xuất dữ liệu Admin
+
+- **Công cụ** Codex.
+- **Yêu cầu** Đổi các nút xuất thành `Xuất`, cho phép chọn CSV hoặc Excel và tải dữ liệu đúng định dạng đã chọn.
+- **Thay đổi** Thêm menu định dạng dùng chung, triển khai xuất CSV và Excel, áp dụng cho báo cáo doanh thu, đơn đặt sân và thanh toán.
+- **Xác minh** `node --check` module Admin, build frontend thành công và `git diff --check` đạt.
+
+## 15/12/2026 — Cập nhật ví dụ mức giảm Voucher
+
+- **Công cụ** Codex.
+- **Yêu cầu** Ví dụ tại trường `Mức giảm` phải thay đổi theo loại giảm: số tiền dùng giá trị tiền, phần trăm dùng giá trị phần trăm.
+- **Thay đổi** Cập nhật placeholder động: `VD: 30000` cho số tiền cố định và `VD: 10` cho phần trăm.
+- **Xác minh** `node --check` module Voucher, build frontend và `git diff --check` đạt.
+
 ## 14/12/2026 — Xác nhận email rồi hoàn tất đăng ký
 
 - **Công cụ** Codex.
@@ -18,10 +31,10 @@
 
 ## 15/12/2026 — Thiết kế email xác nhận đăng ký SportGo
 
+- **Công cụ** Codex.
 - **Yêu cầu** Email xác nhận có bố cục như ảnh: tiêu đề Xác nhận email, lời cảm ơn, nút Mở SportGo để xác nhận và ghi chú về liên kết.
 - **Thay đổi** Thiết kế template HTML tương thích email, đặt subject local là `Xác nhận email · SportGo`; sau khi mở liên kết, trang hiển thị nút Xác nhận email riêng trước khi tới form thông tin.
 - **Xác minh** Chưa xem email render trong Gmail. Production cần nhập cùng subject và nội dung template trong Supabase Auth Email Templates → Magic Link.
->>>>>>> 985d53046077ccc89d13188fd08bc4058b01776a
 
 ## 14/12/2026 — Trạng thái nhấn nút đăng nhập và đăng ký ở header
 
@@ -263,3 +276,8 @@
 
 - Codex rà luồng đặt qua API: thao tác xác nhận thông tin tạo booking `pending_payment`, khóa các dòng slot bằng `FOR UPDATE` và chuyển slot sang `held`; API lịch trả lại `held`/`booked`. Bổ sung polling 5 giây ở trang chi tiết, tô xám/không cho chọn trạng thái bận, bỏ lựa chọn nếu slot vừa bị khách khác giữ và đặt `no-store` cho API lịch để tránh dữ liệu cache.
 - Chưa chạy kiểm thử. Cần deploy backend/frontend và kiểm tra bằng hai tài khoản/trình duyệt khác nhau.
+
+## 15/12/2026 — Tinh gọn màn hình địa điểm yêu thích
+
+- Codex xóa câu hướng dẫn lưu sân khỏi trạng thái danh sách yêu thích đang trống; giữ biểu tượng, tiêu đề và nút khám phá sân. Tăng phiên bản cache module trên trang hồ sơ.
+- Chưa chạy kiểm thử; đã rà diff để xác nhận chỉ thay đổi nội dung này.
