@@ -115,7 +115,12 @@ function legacyVenueFor(venue) {
 }
 
 function venueCard(venue, date, featured = false, favoriteIds = new Set()) {
-    const card = node('article', null, { class: featured ? 'home-court-card' : 'court-card' });
+    const card = node('article', null, {
+        class: featured ? 'home-court-card' : 'court-card',
+        role: 'link',
+        tabindex: '0',
+        'aria-label': `Xem chi tiết ${venue.name}`
+    });
     const image = node('div', null, { class: featured ? 'home-court-image' : 'court-card-image' });
     const imageUrl = imageSource(venue.coverImage) ?? 'images/court-header.jpeg';
     const photo = node('img', null, { src: imageUrl, alt: venue.name, loading: 'lazy' });
@@ -166,6 +171,15 @@ function venueCard(venue, date, featured = false, favoriteIds = new Set()) {
     const content = node('div', null, { class: featured ? 'home-court-content' : 'court-card-content' });
     const details = link('Xem chi tiết', venueLink(venue.id) + (date ? '&date=' + encodeURIComponent(date) : ''));
     if (featured) details.className = 'home-court-button';
+    card.addEventListener('click', event => {
+        if (event.target.closest('a, button')) return;
+        location.assign(details.href);
+    });
+    card.addEventListener('keydown', event => {
+        if (event.key !== 'Enter' || event.target !== card) return;
+        event.preventDefault();
+        location.assign(details.href);
+    });
     const bottom = node('div', null, { class: 'court-card-bottom' });
     bottom.append(node('p', currency.format(venue.minimumPrice) + '/giờ', { class: 'court-card-price' }), details);
     content.append(node('h3', venue.name, { class: 'court-card-title' }));
