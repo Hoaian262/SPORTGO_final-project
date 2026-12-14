@@ -137,8 +137,33 @@
 .profile-main .info-value { font-size: .88rem; }
 .profile-main .account-edit-form { margin-block: 1rem; padding: 1rem; border: 1px solid #e3ebe4; border-radius: .75rem; background: #fbfcfa; }
 .account-status { min-height: 1.35rem; color: #176448; font-size: .85rem; }
-.account-favorites-link { margin-top: 1rem; }
-.account-favorites-link a { color: #096047; font-weight: 600; }
+.account-favorites-intro { margin: 0 0 .65rem; color: #66776e; font-size: .9rem; }
+.account-favorites-count { display: inline-flex; min-height: 1.8rem; align-items: center; margin-bottom: 1rem; padding: .25rem .7rem; border-radius: 99px; background: #eaf4e9; color: #15543e; font-size: .76rem; font-weight: 700; }
+.account-favorites-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr)); gap: 1rem; }
+.account-favorite-card { min-width: 0; overflow: hidden; border: 1px solid #e0e9e2; border-radius: .9rem; background: #fff; box-shadow: 0 5px 18px #082d250b; }
+.account-favorite-image { position: relative; aspect-ratio: 16 / 9; overflow: hidden; background: #eef3ef; }
+.account-favorite-image img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.account-favorite-remove { position: absolute; top: .65rem; right: .65rem; display: grid; width: 2.4rem; height: 2.4rem; place-items: center; border: 0; border-radius: 50%; background: #fff; color: #b8444d; box-shadow: 0 2px 10px #102f2420; cursor: pointer; }
+.account-favorite-remove:hover { transform: scale(1.05); background: #fff3f3; }
+.account-favorite-remove:disabled { opacity: .55; cursor: wait; }
+.account-favorite-body { display: grid; gap: .45rem; padding: .85rem; }
+.account-favorite-body h3 { margin: 0; color: #123b2e; font-size: 1rem; }
+.account-favorite-address { display: -webkit-box; min-height: 2.6em; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; margin: 0; color: #66776e; font-size: .82rem; line-height: 1.4; }
+.account-favorite-rating { display: flex; align-items: center; gap: .25rem; margin: 0; color: #63736b; font-size: .78rem; }
+.account-favorite-rating i { color: #edb52d; }
+.account-favorite-price { color: #32814a; font-size: .9rem; }
+.account-favorite-actions { display: flex; justify-content: flex-end; margin-top: .2rem; }
+.account-favorite-actions a { display: inline-flex; min-height: 2.35rem; align-items: center; padding: .45rem .85rem; border-radius: 99px; background: #07392f; color: #fff; font-size: .8rem; font-weight: 700; text-decoration: none; }
+.account-favorite-actions a:hover { background: #0b7652; }
+.account-favorites-empty { grid-column: 1 / -1; display: grid; justify-items: center; gap: .55rem; padding: clamp(1.5rem, 5vw, 3rem) 1rem; border: 1px dashed #cbdccf; border-radius: 1rem; background: #f8faf8; text-align: center; }
+.account-favorites-empty > i { display: grid; width: 3.2rem; height: 3.2rem; place-items: center; border-radius: 50%; background: #e7f2e5; color: #176448; font-size: 1.35rem; }
+.account-favorites-empty h3, .account-favorites-empty p { margin: 0; }
+.account-favorites-empty h3 { color: #123b2e; }
+.account-favorites-empty p { max-width: 28rem; color: #68776f; font-size: .88rem; line-height: 1.5; }
+.account-favorites-empty a { display: inline-flex; min-height: 2.5rem; align-items: center; margin-top: .35rem; padding: .5rem 1rem; border-radius: 99px; background: #086149; color: white; font-weight: 700; text-decoration: none; }
+
+.court-profile-actions button.is-favorite { color: #d94e5b; }
+.court-profile-actions button.is-favorite i { font-weight: 900; }
 
 .account-booking-filters { display: flex; flex-wrap: wrap; gap: .45rem; margin: 1rem 0; }
 .account-filter-button {

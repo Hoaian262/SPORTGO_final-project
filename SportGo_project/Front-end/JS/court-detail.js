@@ -5,12 +5,104 @@
 const params = new URLSearchParams(window.location.search);
 const rawCourtId = params.get("id");
 const apiVenue = params.get("source") === "api" || !/^\d+$/.test(rawCourtId || "");
+async function setupVenueFavorite(venue) {
+    const button = document.querySelector('#venue-favorite-button');
+    if (!button || !venue?.id) return;
+    const icon = button.querySelector('i');
+    const status = document.querySelector('#venue-favorite-status');
+    const api = window.sportGoApi;
+    let customer = false;
+    let saved = false;
+    let busy = false;
+    const paint = () => {
+        button.setAttribute('aria-pressed', String(saved));
+        button.setAttribute('aria-label', saved ? 'Bỏ sân khỏi địa điểm yêu thích' : 'Lưu sân vào địa điểm yêu thích');
+        button.classList.toggle('is-favorite', saved);
+        if (icon) icon.className = saved ? 'fa-solid fa-heart' : 'fa-regular fa-heart';
+    };
+    const login = () => {
+        const returnUrl = new URL(location.href);
+        returnUrl.searchParams.set('favorite', '1');
+        const returnTo = returnUrl.pathname.split('/').pop() + returnUrl.search;
+        location.href = 'profile.html?view=login&return=' + encodeURIComponent(returnTo);
+    };
+
+    if (!api?.session()) {
+        paint();
+        button.addEventListener('click', login);
+        return;
+    }
+    button.disabled = true;
+    try {
+        const user = await api.request('auth/me', { auth: true });
+        customer = user.role === 'customer';
+        if (!customer) {
+            button.title = 'Chỉ tài khoản khách hàng mới có thể lưu sân yêu thích.';
+            return;
+        }
+        const favorites = await api.request('customer/wishlist', { auth: true });
+        saved = favorites.some(item => String(item.id) === String(venue.id));
+        if (params.get('favorite') === '1' && !saved) {
+            await api.request('customer/wishlist/' + encodeURIComponent(venue.id), { method: 'PUT', auth: true });
+            saved = true;
+            if (status) status.textContent = `Đã lưu ${venue.name} vào địa điểm yêu thích.`;
+        }
+        paint();
+        if (params.has('favorite')) {
+            const cleanUrl = new URL(location.href);
+            cleanUrl.searchParams.delete('favorite');
+            history.replaceState(null, '', cleanUrl.pathname + cleanUrl.search + cleanUrl.hash);
+        }
+    } catch (error) {
+        if (status) status.textContent = error.message || 'Không tải được trạng thái yêu thích.';
+    } finally {
+        button.disabled = !customer;
+    }
+
+    button.addEventListener('click', async () => {
+        if (busy) return;
+        if (!api.session()) { login(); return; }
+        busy = true;
+        button.disabled = true;
+        try {
+            await api.request('customer/wishlist/' + encodeURIComponent(venue.id), {
+                method: saved ? 'DELETE' : 'PUT', auth: true
+            });
+            saved = !saved;
+            paint();
+            if (status) status.textContent = saved
+                ? `Đã lưu ${venue.name} vào địa điểm yêu thích.`
+                : `Đã bỏ ${venue.name} khỏi địa điểm yêu thích.`;
+        } catch (error) {
+            if (status) status.textContent = error.message || 'Không thể cập nhật địa điểm yêu thích.';
+        } finally {
+            busy = false;
+            button.disabled = !customer;
+        }
+    });
+}
+
+async function setupStaticVenueFavorite(court) {
+    const api = window.sportGoApi;
+    const normalize = value => String(value || '').normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'd')
+        .toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+    try {
+        const result = await api.request('catalog/venues?search=' + encodeURIComponent(court.name) + '&pageSize=100');
+        const venue = result.items.find(item => normalize(item.name) === normalize(court.name));
+        if (venue) await setupVenueFavorite(venue);
+    } catch {
+        // Static demo data does not include a persistent account favorite ID.
+    }
+}
+
 async function loadApiVenue() {
     if (!rawCourtId) throw new Error('Thiếu mã sân.');
     const api = window.sportGoApi;
     const venue = await api.request('catalog/venues/' + encodeURIComponent(rawCourtId)).catch(error => {
         throw new Error(error.status === 404 ? 'Không tìm thấy sân này hoặc sân chưa được công khai.' : 'Không tải được thông tin sân.');
     });
+    setupVenueFavorite(venue);
     const page = document.querySelector('.court-detail-page');
     const mainImage = document.querySelector('.court-feature-image img');
     const localImage = value => typeof value === 'string' && /^images\/[^/\\?#]+\.(?:avif|jpe?g|png|webp)$/i.test(value) ? value : 'images/court-header.jpeg';
@@ -305,6 +397,7 @@ if (!selectedCourt) {
     // =====================================
 
     const court = selectedCourt;
+    setupStaticVenueFavorite(court);
 
     document.querySelector(".court-feature-image img").src = court.image;
     document.querySelector(".court-feature-image img").alt = court.name;

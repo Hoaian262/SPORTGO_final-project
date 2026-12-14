@@ -4,7 +4,7 @@ import {
     action, message, link, section, wire, requireSession, run
 } from './live-pages.js';
 import { decorateAuth } from './auth-ui.js?v=2';
-import { createAccountShell, accountHeader, accountMessage } from './account-ui.js?v=2';
+import { createAccountShell, accountHeader, accountMessage } from './account-ui.js?v=3';
 
 async function registrationSuccess(status, signedIn) {
     status.textContent = '';
@@ -71,7 +71,7 @@ async function finishSignIn(session) {
 
     const target = query.get('return') || '';
 
-    const allowedReturn = /^(?:\/?(?:host|admin)\/|(?:checkout|booking-history|change-password)\.html(?:\?|$))/.test(target);
+    const allowedReturn = /^(?:\/?(?:host|admin)\/|(?:checkout|booking-history|change-password|courts-details)\.html(?:\?|$))/.test(target);
     if (allowedReturn) {
         location.replace(target);
         return;
@@ -229,7 +229,7 @@ async function profile() {
     const user = await api.request('auth/me', secured);
 
     if (view === 'wishlist' && user.role === 'customer') {
-        const shell = createAccountShell(user, 'info');
+        const shell = createAccountShell(user, 'wishlist');
         shell.content.append(accountHeader('Địa điểm yêu thích'), status);
         await renderWishlist(shell.content, status);
         return;
@@ -290,11 +290,6 @@ async function profile() {
         saveStatus.textContent = 'Đã cập nhật thông tin tài khoản.';
     });
 
-    if (user.role === 'customer') {
-        const favorites = node('p', null, { class: 'account-favorites-link' });
-        favorites.append(link('Địa điểm yêu thích', 'profile.html?view=wishlist'));
-        content.append(favorites);
-    }
 }
 
 async function renderWishlist(panel, status) {
@@ -302,31 +297,77 @@ async function renderWishlist(panel, status) {
         'customer/wishlist',
         secured
     );
+    const intro = node('p', 'Các sân bạn đã lưu sẽ được gom tại đây để tiện xem lại và đặt lịch.', { class: 'account-favorites-intro' });
+    const count = node('span', String(favorites.length), { class: 'account-favorites-count', 'aria-label': `${favorites.length} địa điểm đã lưu` });
+    const grid = node('div', null, { class: 'account-favorites-grid' });
+    panel.append(intro, count, grid);
+
+    const showEmpty = () => {
+        grid.replaceChildren();
+        const empty = node('div', null, { class: 'account-favorites-empty' });
+        empty.append(node('i', null, { class: 'fa-regular fa-heart', 'aria-hidden': 'true' }),
+            node('h3', 'Chưa có sân yêu thích'),
+            node('p', 'Chạm vào biểu tượng trái tim ở trang chi tiết sân để lưu địa điểm bạn muốn quay lại.'),
+            link('Khám phá sân', 'courts.html'));
+        grid.append(empty);
+    };
+    const updateCount = () => {
+        const total = grid.querySelectorAll('.account-favorite-card').length;
+        count.textContent = String(total);
+        count.setAttribute('aria-label', `${total} địa điểm đã lưu`);
+        if (!total) showEmpty();
+    };
 
     if (!favorites.length) {
-        panel.append(message('Chưa có địa điểm yêu thích.'));
+        showEmpty();
+        return;
     }
 
     for (const venue of favorites) {
-        const entry = node('form', null, {
-            class: 'sg-live-actions'
+        const card = node('article', null, { class: 'account-favorite-card' });
+        const photo = node('img', null, {
+            src: /^https:\/\//i.test(venue.coverImage || '') || /^images\//i.test(venue.coverImage || '')
+                ? venue.coverImage : 'images/court-header.jpeg',
+            alt: venue.name,
+            loading: 'lazy'
         });
-
-        entry.append(
-            link(venue.name, venueLink(venue.id)),
-            action('Bỏ lưu')
-        );
-
-        panel.append(entry);
-
-        wire(entry, status, async () => {
-            await write(
-                'customer/wishlist/' + venue.id,
-                'DELETE'
-            );
-
-            entry.remove();
-            status.textContent = 'Đã bỏ lưu địa điểm.';
+        const image = node('div', null, { class: 'account-favorite-image' });
+        photo.addEventListener('error', () => { photo.src = 'images/court-header.jpeg'; }, { once: true });
+        const remove = node('button', null, {
+            type: 'button', class: 'account-favorite-remove',
+            'aria-label': `Bỏ ${venue.name} khỏi địa điểm yêu thích`, title: 'Bỏ yêu thích'
+        });
+        remove.append(node('i', null, { class: 'fa-solid fa-heart', 'aria-hidden': 'true' }));
+        image.append(photo, remove);
+        const body = node('div', null, { class: 'account-favorite-body' });
+        body.append(node('h3', venue.name));
+        body.append(node('p', venue.address || 'Địa chỉ đang cập nhật', { class: 'account-favorite-address' }));
+        if (Number(venue.reviewCount) > 0 && Number.isFinite(Number(venue.averageRating))) {
+            const rating = node('p', null, { class: 'account-favorite-rating' });
+            rating.append(node('i', null, { class: 'fa-solid fa-star', 'aria-hidden': 'true' }),
+                document.createTextNode(` ${Number(venue.averageRating).toLocaleString('vi-VN', { maximumFractionDigits: 1 })} (${venue.reviewCount})`));
+            body.append(rating);
+        }
+        const price = Number(venue.minimumPrice || Math.min(...(venue.courts || []).map(court => Number(court.basePrice)).filter(Number.isFinite)));
+        if (Number.isFinite(price) && price > 0) {
+            body.append(node('strong', `${new Intl.NumberFormat('vi-VN').format(price)}đ/giờ`, { class: 'account-favorite-price' }));
+        }
+        const actions = node('div', null, { class: 'account-favorite-actions' });
+        actions.append(link('Xem sân', venueLink(venue.id)));
+        body.append(actions);
+        card.append(image, body);
+        grid.append(card);
+        remove.addEventListener('click', async () => {
+            remove.disabled = true;
+            try {
+                await write('customer/wishlist/' + venue.id, 'DELETE');
+                card.remove();
+                status.textContent = `Đã bỏ ${venue.name} khỏi địa điểm yêu thích.`;
+                updateCount();
+            } catch (error) {
+                status.textContent = error.message || 'Không thể bỏ lưu địa điểm lúc này.';
+                remove.disabled = false;
+            }
         });
     }
 }

@@ -3,7 +3,8 @@ using SportGo.Api.Data;
 
 namespace SportGo.Api.Repositories;
 
-public sealed record FavoriteVenue(Guid Id, string Name, string Address);
+public sealed record FavoriteVenue(Guid Id, string Name, string Address, string? CoverImage,
+    decimal? MinimumPrice, decimal? AverageRating, int ReviewCount);
 
 public sealed class CustomerRepository(DbConnectionFactory database)
 {
@@ -12,7 +13,14 @@ public sealed class CustomerRepository(DbConnectionFactory database)
     {
         await using var connection = await database.CreateConnectionAsync(cancellationToken);
         return await connection.QueryAsync<FavoriteVenue>(new CommandDefinition("""
-            SELECT v.id, v.name, v.address FROM public.wishlists w JOIN public.venues v ON v.id = w.venue_id
+            SELECT v.id, v.name, v.address, v.cover_image AS CoverImage,
+                   (SELECT min(c.base_price) FROM public.courts c
+                    WHERE c.venue_id = v.id AND c.is_active) AS MinimumPrice,
+                   (SELECT avg(r.rating)::numeric FROM public.reviews r
+                    WHERE r.venue_id = v.id AND r.is_visible) AS AverageRating,
+                   (SELECT count(*)::int FROM public.reviews r
+                    WHERE r.venue_id = v.id AND r.is_visible) AS ReviewCount
+            FROM public.wishlists w JOIN public.venues v ON v.id = w.venue_id
             WHERE w.customer_id = @customerId AND public.is_public_venue(v.id)
             ORDER BY w.created_at DESC, v.id
             """, new { customerId }, cancellationToken: cancellationToken));

@@ -302,3 +302,9 @@ table { max-width: 100%; }
     .home-court-content .court-card-bottom { align-items: stretch; flex-direction: column; }
     .home-court-content .home-court-button { width: 100%; }
 }
+
+@media (max-width: 700px) {
+    .profile-main .profile-menu:has(.profile-menu-item:nth-child(4)) {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}

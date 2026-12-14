@@ -30,10 +30,15 @@ export function createAccountShell(user, active) {
             ['info', 'Thông tin cá nhân', 'fa-solid fa-user', 'host/profile.html'],
             ['bookings', 'Tổng quan Host', 'fa-solid fa-gauge-high', 'host/'],
             ['password', 'Đổi mật khẩu', 'fa-solid fa-lock', 'host/change-password.html'],
+        ] : user.role === 'customer'
+        ? [
+            ['info', 'Thông tin cá nhân', 'fa-solid fa-user', 'profile.html'],
+            ['bookings', 'Lịch sử đặt sân', 'fa-solid fa-calendar-days', 'booking-history.html'],
+            ['wishlist', 'Địa điểm yêu thích', 'fa-solid fa-heart', 'profile.html?view=wishlist'],
+            ['password', 'Đổi mật khẩu', 'fa-solid fa-lock', 'change-password.html'],
         ]
         : [
             ['info', 'Thông tin cá nhân', 'fa-solid fa-user', 'profile.html'],
-            ['bookings', 'Lịch sử đặt sân', 'fa-solid fa-calendar-days', 'booking-history.html'],
             ['password', 'Đổi mật khẩu', 'fa-solid fa-lock', 'change-password.html'],
         ];
     for (const [key, label, icon, href] of entries) {

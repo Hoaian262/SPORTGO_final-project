@@ -23,11 +23,11 @@
           href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
 
     <link rel="stylesheet" href="CSS/style.css">
-    <link rel="stylesheet" href="CSS/live-pages.css">
+    <link rel="stylesheet" href="CSS/live-pages.css?v=2">
     <link rel="stylesheet" href="CSS/design-system.css">
     <link rel="stylesheet" href="CSS/catalog-ui.css?v=5">
     <link rel="stylesheet" href="CSS/booking-flow.css?v=3">
-    <link rel="stylesheet" href="CSS/responsive.css?v=4">
+    <link rel="stylesheet" href="CSS/responsive.css?v=5">
 </head>
 
 <body>
@@ -69,9 +69,10 @@
                             <i class="fa-solid fa-share-nodes"></i>
                         </button>
 
-                        <button type="button" aria-label="Yêu thích sân">
+                        <button type="button" id="venue-favorite-button" aria-label="Lưu sân vào địa điểm yêu thích" aria-pressed="false">
                             <i class="fa-regular fa-heart"></i>
                         </button>
+                        <span id="venue-favorite-status" class="visually-hidden" role="status" aria-live="polite"></span>
                     </div>
                 </div>
                 <p class="court-profile-address">
@@ -354,7 +355,7 @@
     <div data-layout="footer"></div>
     <script src="JS/api.js?v=2"></script>
     <script src="JS/courts-data.js?v=2"></script>
-    <script src="JS/court-detail.js?v=4"></script>
+    <script src="JS/court-detail.js?v=5"></script>
     <script type="module" src="JS/layout.js"></script>
 </body>
 </html>
