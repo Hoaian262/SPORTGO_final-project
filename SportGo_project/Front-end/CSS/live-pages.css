@@ -283,3 +283,25 @@
     .account-booking-table td { display: table-cell; position: static; }
     .account-booking-table td::before { display: none; }
 }
+.registration-success {
+    margin: auto;
+    width: min(90vw, 26rem);
+    padding: 2rem 1.5rem;
+    border: 0;
+    border-radius: 1.25rem;
+    background: white;
+    color: #123c32;
+    text-align: center;
+}
+.registration-success::before {
+    content: "✓";
+    display: block;
+    margin: 0 auto 1rem;
+    width: 3rem;
+    border-radius: 50%;
+    background: #daf4db;
+    font: bold 1.6rem/3rem sans-serif;
+}
+.registration-success h2 { font-size: 1.3rem; }
+.registration-success p { margin-top: .75rem; line-height: 1.5; }
+.registration-success::backdrop { background: #082d2570; }

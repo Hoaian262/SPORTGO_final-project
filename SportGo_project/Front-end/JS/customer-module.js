@@ -16,8 +16,7 @@ async function registrationSuccess(status, signedIn) {
         : 'Đang chuyển về trang chủ. Hãy đăng nhập để nhận ưu đãi dành cho thành viên mới.'));
     document.body.append(dialog);
     dialog.showModal();
-    if (!signedIn || !api.session()) sessionStorage.setItem('sportgoWelcome', 'login');
-    else sessionStorage.setItem('sportgoWelcome', 'ready');
+    sessionStorage.setItem('sportgoWelcome', signedIn ? 'ready' : 'login');
     await new Promise(resolve => {
         const timer = setTimeout(resolve, signedIn ? 2000 : 3500);
         dialog.addEventListener('close', () => {
@@ -180,11 +179,8 @@ async function profile() {
             if (session?.access_token) {
                 api.save(session);
                 if (method === 'register') return registrationSuccess(status, true);
-                if (method === 'login' && sessionStorage.getItem('sportgoWelcome') === 'login') {
-                    sessionStorage.setItem('sportgoWelcome', 'ready');
-                    location.replace('index.html');
-                    return;
-                }
+                const afterVerification = sessionStorage.getItem('sportgoWelcome') === 'login';
+                sessionStorage.removeItem('sportgoWelcome');
 
                 const target = query.get('return') || '';
 
@@ -195,6 +191,11 @@ async function profile() {
                 }
 
                 const user = await api.request('auth/me', secured);
+                if (afterVerification && user.role === 'customer') {
+                    sessionStorage.setItem('sportgoWelcome', 'ready');
+                    location.replace('index.html');
+                    return;
+                }
                 const destination = user.role === 'admin'
                     ? 'admin/'
                     : user.role === 'host'
