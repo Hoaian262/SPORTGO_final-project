@@ -1,0 +1,188 @@
+# Nhật ký sử dụng AI
+
+## 14/12/2026 — Popup ưu đãi theo thời gian truy cập
+
+- **Công cụ** Codex.
+- **Yêu cầu** Không bật popup khi đăng ký; chờ người dùng duyệt web khoảng 3–5 giây, hiển thị trên trang đang mở và áp dụng thiết kế preview mới nhất.
+- **Thay đổi** Dùng mốc 3,5 giây liên tục qua điều hướng trang; không chạy hoặc giữ bộ đếm trong màn đăng nhập/đăng ký; áp dụng tiêu đề Barlow Condensed, chữ nảy, đếm phần trăm, vé voucher và minh họa sân luân phiên. Khách chưa đăng nhập lấy chiến dịch đang hoạt động qua endpoint công khai; khách đã đăng nhập chỉ thấy ưu đãi nếu tài khoản đủ điều kiện. Thêm endpoint chỉ đọc, ẩn ưu đãi hết hạn/hết lượt.
+- **Xác minh** Kiểm tra cú pháp các module JavaScript, `git diff --check` và build Release API thành công. Chưa kiểm tra popup trực quan trên trình duyệt.
+
+## 13/12/2026 — Demo phân tích kinh doanh riêng từng Host
+
+- **Yêu cầu** Thêm tư vấn kinh doanh vào Dashboard, dùng số liệu thật của Host, demo trước khi commit. Người dùng chọn phân tích dữ liệu trước, cấu hình mô hình AI sau.
+- **Thay đổi** Thêm endpoint business-insights yêu cầu policy Host; tổng hợp theo kỳ 7/30/90 ngày và kỳ trước từ database, gợi ý có số liệu làm căn cứ. Giao diện hiển thị rõ bản demo phân tích dữ liệu, chưa gọi mô hình AI; có trạng thái tải/lỗi/thiếu dữ liệu, bộ chọn kỳ và liên kết nghiệp vụ.
+- **Xác minh** 12 ca API thật, 6 đối chiếu SQL độc lập và 5 ca quy tắc đạt. Build, kiểm tra frontend và quét bí mật đạt. Đã đăng nhập Host 01 trên Chrome local, kiểm tra chuyển kỳ và chụp ảnh demo. Không sửa dữ liệu kinh doanh, không gửi dữ liệu tới bên AI thứ ba.
+- **Trạng thái** Người dùng đã duyệt commit và gộp bản phân tích theo điều kiện vào main; không tích hợp mô hình AI. Đã đồng bộ với main 4876f49 và kiểm tra lại build backend/frontend, 12 trang cùng quét bí mật. Chi tiết tại docs/technical/HOST_BUSINESS_ADVISOR_DEMO.md.
+
+## 12/12/2026 — Tinh gọn xuất báo cáo và bổ sung Cài đặt tài khoản Admin
+
+- **Công cụ** Codex.
+- **Yêu cầu** Chỉ giữ một nút xuất báo cáo mở lựa chọn định dạng; xây dựng màn cài đặt tài khoản theo mẫu quản trị thực tế.
+- **Thay đổi** Đưa CSV/Excel/PDF vào menu Xuất dữ liệu ở đầu báo cáo. Thêm màn Admin gồm hồ sơ (tên/điện thoại/URL avatar HTTPS), email và vai trò chỉ đọc, đổi mật khẩu có xác nhận, trạng thái phiên hiện tại và đăng xuất; API lưu URL avatar vào `profiles.avatar_url`. Ghi chú rõ phiên khác và tùy chỉnh thông báo/giao diện chưa được API hỗ trợ.
+- **Xác minh** `node --check` cho các module báo cáo, cài đặt Admin, Staff và portal layout thành công; API build thành công (cảnh báo NU1903 dependency đã tồn tại); chưa kiểm thử trình duyệt.
+
+## 12/12/2026 — Xây dựng Báo cáo & đối soát Admin
+
+- **Công cụ** Codex.
+- **Yêu cầu** Báo cáo theo khoảng thời gian/cơ sở/môn/trạng thái/voucher, đối soát tài chính, bảng hiệu suất và xuất CSV/Excel/PDF.
+- **Thay đổi** Thêm endpoint `admin/reports`, truy vấn tổng giá trị đơn/giảm giá/hoàn tiền/thực nhận/tỷ lệ hủy-hết hạn, top cơ sở theo doanh thu/lấp đầy, giờ đặt cao điểm và hiệu quả voucher. Tách giao diện báo cáo Admin với kỳ tùy chọn/tháng/quý và xuất CSV, Excel-compatible XLS, PDF qua hộp thoại in.
+- **Xác minh** `node --check` cho module báo cáo và module Admin thành công; `dotnet build` thành công (còn cảnh báo NU1903 đã có trên dependency Microsoft.Bcl.Cryptography 10.0.2); chưa truy vấn trực tiếp dữ liệu database.
+
+## 12/12/2026 — Điều chỉnh Tổng quan Admin thành dashboard vận hành
+
+- **Công cụ** Codex.
+- **Yêu cầu** Thêm KPI doanh thu/đơn/sân/người dùng/hàng đợi, xu hướng ngắn hạn, cơ cấu thể thao và danh sách việc cần xử lý.
+- **Thay đổi** Bổ sung API `admin/overview` lấy số liệu thật từ bookings/payments/profiles/courts/refunds/venues/reviews; dashboard có KPI theo ngày/tháng, biểu đồ 7/14/30 ngày chuyển giữa doanh thu và đơn, tỷ lệ đơn theo môn, cùng danh sách đơn mới, hoàn tiền, sân chờ duyệt và đánh giá chưa hiển thị; nút mở các màn xử lý tương ứng.
+- **Xác minh** Kiểm tra cú pháp JavaScript, build API và diff.
+
+## 12/12/2026 — Hoàn thiện luồng Host đăng ký và Admin duyệt địa điểm
+
+- **Công cụ** Codex.
+- **Yêu cầu** Host gửi địa điểm mới để Admin xem đầy đủ hồ sơ, duyệt công khai hoặc gửi lý do yêu cầu bổ sung; Host chỉnh sửa và gửi lại.
+- **Thay đổi** Bổ sung API hồ sơ duyệt gồm thông tin địa điểm/chủ sân/ảnh/tiện ích/dịch vụ/tất cả sân con; thông báo yêu cầu duyệt mới trên Tổng quan Admin và mở bộ lọc trạng thái chờ duyệt; yêu cầu Admin mở hồ sơ trước khi quyết định; chỉ duyệt khi có ít nhất một sân và môn thể thao đang hoạt động; sửa thứ tự ánh xạ Dapper của danh sách và dùng DTO đúng số trường cho API tạo/gửi duyệt/cập nhật để tránh lỗi 500; nút gửi yêu cầu bổ sung lưu lý do; Host nhận lý do trong thông báo/hồ sơ, chỉnh sửa tên/địa chỉ/mô tả/ảnh và gửi xét duyệt lại; địa điểm được duyệt tiếp tục hiển thị qua quy tắc danh mục công khai hiện có.
+- **Xác minh** Kiểm tra cú pháp JavaScript, biên dịch API và rà soát diff.
+
+## 11/12/2026 — Luồng hoàn tiền đơn đặt sân Admin
+
+- **Công cụ** Codex.
+- **Yêu cầu** Xây dựng luồng để Admin rà soát đơn đã hủy nhưng đã thanh toán, gửi hoàn tiền và chỉ chuyển trạng thái sang đã hoàn tiền khi gateway xác nhận.
+- **Thay đổi** Bổ sung lời gọi VNPay Refund Sandbox có xác minh chữ ký response; API Admin chỉ cho xử lý đơn cancelled/payment success/provider VNPay, hoàn toàn bộ theo refund record; khi gateway báo đang xử lý giữ nguyên trạng thái, khi xác nhận thành công cập nhật refund/payment/booking; thêm thao tác xác nhận trong chi tiết đơn và cập nhật hợp đồng API.
+- **Giới hạn** Chưa triển khai truy vấn tình trạng yêu cầu refund đang xử lý; cần cấu hình `VNP_API_URL` trỏ merchant transaction API VNPay Sandbox.
+- **Xác minh** Biên dịch API và rà soát diff.
+
+## 10/12/2026 — Duy trì phiên Admin trên header trang chủ
+
+- **Công cụ** Codex.
+- **Yêu cầu** Giữ trạng thái đăng nhập khi điều hướng về trang chủ và thêm lối vào Quản trị SportGo trong menu Tài khoản.
+- **Thay đổi** Header trang chủ xác minh phiên hiện có và hiển thị menu tài khoản theo vai trò; menu xổ xuống của dashboard Admin có liên kết Quản trị SportGo.
+- **Xác minh** Kiểm tra cú pháp JavaScript và `git diff --check`.
+
+## 10/12/2026 — Bổ sung dữ liệu và cảnh báo Tổng quan Admin
+
+- **Công cụ** Codex.
+- **Yêu cầu** Hiển thị chủ sân cùng sân thể thao, bỏ mục chủ sân riêng, thêm biểu đồ doanh thu và lối tắt thông báo đơn hủy/yêu cầu hoàn tiền.
+- **Thay đổi** Bổ sung tên chủ sân vào API danh sách địa điểm; thêm biểu đồ doanh thu sáu tháng và endpoint tổng hợp đơn hủy/yêu cầu hoàn tiền đang cần chú ý; các thông báo mở đúng danh sách Admin, đơn hủy mở chi tiết đơn.
+- **Xác minh** Kiểm tra cú pháp JavaScript, build API và `git diff --check`.
+
+## 10/12/2026 — Hoàn thiện dashboard Admin
+
+- **Công cụ** Codex.
+- **Yêu cầu** Gộp quản lý sân vào mục địa điểm, đổi tên thành “Sân thể thao”, bổ sung xem chi tiết đơn đặt sân và bỏ mục Thanh toán, Đối soát.
+- **Thay đổi** Danh sách sân theo từng địa điểm có thể mở rộng; thêm API và hộp thoại chi tiết đơn gồm thông tin khách, khung giờ, dịch vụ, tổng tiền và giao dịch liên quan; gỡ Thanh toán và Đối soát khỏi menu và bộ chọn dữ liệu Admin.
+- **Xác minh** Cú pháp các module JavaScript hợp lệ, `dotnet msbuild /t:Compile` thành công, `git diff --check` sạch trên các tệp của tác vụ.
+
+## 08/12/2026 — Ổn định Foundation và bàn giao
+
+- **Công cụ** Codex.
+- **Thay đổi** Khôi phục OpenAPI, tách JavaScript theo chủ module, kiểm tra TLS, quyền DB, CORS, Release và chuẩn hóa tài liệu nhóm.
+- **Xác minh** Xem `docs/technical/TEST_REPORT.md`. Nhánh tích hợp, clean clone và deployment chờ Leader.
+
+## 08/12/2026 — Backend và kiểm thử SportGo
+
+- **Công cụ** Codex.
+- **Thay đổi** Cấu hình Npgsql VerifyFull, TC16, Supabase Auth, danh mục và API Customer.
+- **Xác minh** Kết quả build, health, concurrency, Auth và Catalog ghi trong `docs/technical/TEST_REPORT.md`.
+
+## 27/11/2026 — Tích hợp hero trang chủ
+
+- **Công cụ** Codex.
+- **Yêu cầu** Tích hợp bốn tệp hero do người dùng cung cấp vào SportGo.
+- **Thay đổi** Gắn đoạn HTML vào trang chủ, thêm tài nguyên CSS và JavaScript, lấy số địa điểm và số môn từ dữ liệu sân mẫu.
+- **Xác minh** Kiểm tra cú pháp JavaScript và vị trí nạp tài nguyên. Thành viên dự án xác nhận giao diện trước khi gộp.
+## 10/12/2026 — Quản lý tài khoản Admin
+
+- **Công cụ** Codex.
+- **Yêu cầu** Bổ sung chức năng thêm và xóa tài khoản trong quản trị Admin.
+- **Thay đổi** Thêm form tạo tài khoản khách hàng/chủ sân, nút xóa có xác nhận, endpoint Admin dùng Supabase Auth Admin API và ghi hồ sơ tương ứng; tài khoản quản trị bị bảo vệ, tài khoản còn liên kết dữ liệu được báo không thể xóa.
+- **Xác minh** Kiểm tra cú pháp JavaScript, build API và diff sau khi hoàn tất.
+
+## 10/12/2026 — Điều chỉnh luồng thêm tài khoản
+
+- **Công cụ** Codex.
+- **Yêu cầu** Chỉ hiện nút Thêm tài khoản ở danh sách; mở giao diện nhập riêng và quay lại danh sách sau khi tạo thành công.
+- **Thay đổi** Tách biểu mẫu khỏi danh sách, xếp các trường theo chiều dọc, thêm nút quay lại; sau khi tạo xong tải lại danh sách tài khoản.
+- **Xác minh** Kiểm tra cú pháp JavaScript và `git diff --check`.
+
+## 10/12/2026 — Bổ sung luồng thêm voucher Admin
+
+- **Công cụ** Codex.
+- **Yêu cầu** Thêm nút voucher, chỉ mở biểu mẫu khi Admin chọn thêm.
+- **Thay đổi** Thêm nút Thêm voucher và biểu mẫu riêng theo chiều dọc, gồm phạm vi áp dụng, điều kiện giảm, giới hạn dùng và thời hạn; tạo xong tải lại danh sách.
+- **Xác minh** Kiểm tra cú pháp JavaScript và `git diff --check`.
+
+## 10/12/2026 — Rà soát lưu dữ liệu Admin
+
+- **Công cụ** Codex.
+- **Yêu cầu** Xác nhận dữ liệu tài khoản và voucher do Admin tạo được lưu bền vững vào cơ sở dữ liệu.
+- **Thay đổi** Rà soát luồng ghi/đọc: hồ sơ tài khoản vào `public.profiles`, tài khoản xác thực vào Supabase Auth, voucher vào `public.vouchers`; ghi nhận môi trường local chưa cấu hình `SUPABASE_SERVICE_ROLE_KEY` nên tạo tài khoản cần biến này.
+- **Xác minh** Rà soát endpoint và repository, biên dịch mã nguồn API thành công.
+
+## 11/12/2026 — Sửa đóng gói và đường dẫn đăng nhập Host
+
+- **Công cụ** Codex.
+- **Yêu cầu** Rà soát lỗi đăng nhập và truy cập giao diện Host.
+- **Thay đổi** Sao chép tài nguyên trong các thư mục con khi build frontend. Tạo đường dẫn quay về Host tương đối với thư mục frontend.
+- **Xác minh** Bản Production trả 404 cho JS/host/host-layout.js. API health trả 200, CORS preflight cho origin Production trả 204 với origin đúng. Build sửa chứa đủ bảy file JS Host. Chrome với API mô phỏng đi qua trang đăng nhập và trở về host/bookings.html?status=paid ở cả root và đường dẫn thư mục con. Kiểm tra cú pháp và git diff --check đạt.
+- **Giới hạn** Đã đăng nhập tài khoản Host thật thành công trên cloud browser. Chưa triển khai bản sửa đóng gói.
+
+### Kiểm thử tài khoản thật trên cloud browser
+
+- Đã đăng nhập thành công bằng tài khoản Host kiểm thử được nhóm cấp.
+- Trang hồ sơ hiển thị SportGo Host 01 và liên kết Quản lý chủ sân.
+- Đã chuyển đến /host/ sau đăng nhập. Dashboard hiện tại vẫn cần bản sửa đóng gói để tải các tệp logic Host.
+- Không ghi mật khẩu, khóa API hoặc token vào nhật ký.
+
+## 11/12/2026 — Khắc phục lỗi kiểm tra triển khai
+
+- **Công cụ** Codex.
+- **Yêu cầu** Kiểm tra lỗi triển khai trên PR sửa đăng nhập Host.
+- **Thay đổi** Loại bin/obj khỏi Docker context để kết quả build trên runner không ghi đè tệp restore trong image. Đóng gói CSS/JS đặt cạnh trang Host/Admin. Kiểm tra tài nguyên CSS và JavaScript đệ quy để bao phủ thư mục con.
+- **Xác minh** Tái hiện lỗi thiếu admin/admin.css trước khi sửa. Sau sửa, build frontend và kiểm tra 12 trang, liên kết tài nguyên, cú pháp JavaScript, quét thông tin bí mật và git diff --check đều đạt trên máy. Cần GitHub Actions xác minh Docker do máy chưa có Docker.
+- **Giới hạn** Nhật ký Vercel yêu cầu đăng nhập và quyền dự án; chưa xác nhận nguyên nhân lỗi riêng của Vercel. Không thay đổi quyền truy cập hoặc cấu hình Production.
+
+## 11/12/2026 — Chạy local và kiểm thử Host với Supabase của nhóm
+
+- **Công cụ** Codex.
+- **Yêu cầu** Cấu hình môi trường local, đăng nhập tài khoản thật và kiểm thử chức năng Host.
+- **Thay đổi** Tạo cấu hình riêng được Git bỏ qua; bổ sung constructor cho ManagedVenue để Dapper đọc được danh sách và kết quả tạo/sửa địa điểm. Tăng thời gian chờ xác thực lên 30 giây, xử lý lỗi mạng và timeout bằng HTTP 502/504.
+- **Xác minh** Backend build thành công; health database kết nối 23 bảng. 27/27 ca kiểm thử HTTP/API thật đạt, gồm đăng nhập, đọc dữ liệu Host, tạo/sửa và dọn địa điểm/dịch vụ QA, chặn Customer và ngăn Host sửa địa điểm Host khác. Không ghi token hoặc mật khẩu vào kết quả kiểm thử.
+- **Giới hạn** Chưa xác minh toàn bộ thao tác giao diện do điều khiển Chrome bị ngắt khi phát hiện thao tác người dùng. Bản sửa mới chỉ ở local, cần review phần Auth và repository dùng chung trước khi tích hợp.
+
+## 12/12/2026 — Tích hợp bản sửa Host với main mới nhất
+
+- **Yêu cầu** Đưa bản sửa local vào fix/host-login, kiểm thử và gộp main theo yêu cầu trực tiếp của thành viên.
+- **Thay đổi** Giữ các cập nhật Host/Admin mới của nhóm. Lỗi ánh xạ địa điểm đã được main sửa bằng thứ tự cột và VenueMutationResult, nên giữ nguyên cách sửa đó thay vì bổ sung constructor local. Bổ sung thời gian chờ xác thực 30 giây và thông báo HTTP 502/504 khi dịch vụ xác thực chậm/lỗi mạng.
+- **Xác minh** Build backend và frontend đạt; kiểm tra 12 trang, liên kết tài nguyên, cú pháp JavaScript và quét bí mật đạt. Chạy lại 27/27 ca API thật thành công, gồm CRUD dữ liệu QA và phân quyền Host/Customer; dữ liệu thử đã dọn. Ba ca mô phỏng timeout, lỗi mạng và hủy yêu cầu đều đạt. File .env không được theo dõi trong Git.
+- **Giới hạn** Cảnh báo dependency NU1903 hiện có chưa nằm trong bản sửa này. Website Production cần được kiểm tra sau khi quy trình triển khai từ main hoàn tất.
+
+## 11/12/2026 — Cải tiến tác vụ đơn đặt sân Admin
+
+- **Công cụ** Codex.
+- **Yêu cầu** Hiển thị voucher/trạng thái giao dịch trong danh sách và chi tiết đơn; đưa tra cứu hủy/hoàn tiền về đơn đặt sân, bỏ mục Hoàn tiền bên trái.
+- **Thay đổi** Bổ sung mã voucher và trạng thái thanh toán vào danh sách; chi tiết gồm thời điểm/lý do hủy, voucher, thanh toán và yêu cầu hoàn tiền; thông báo mở đúng đơn; gỡ mục Hoàn tiền khỏi menu. Giao diện nêu rõ API hiện chưa hỗ trợ thực hiện hoàn tiền/đối soát.
+- **Xác minh** Kiểm tra cú pháp JavaScript, biên dịch API và `git diff --check`.
+
+## 13/12/2026 — Rà soát và dọn mã nguồn
+
+- **Công cụ** Codex trên nhánh refactor/codebase-cleanup, nền ab45a40.
+- **Thay đổi** Dọn phụ thuộc Node và mã UI chết, xử lý phiên đăng nhập và lịch sân, tách lựa chọn dịch vụ email, kiểm tra cấu hình Compose và khởi động lại dịch vụ phụ thuộc.
+- **Xác minh** Build Release, kiểm tra site tĩnh, ESLint, kiểm thử phiên, Chrome local ở hai chiều rộng, Mailpit, pgAdmin, phân quyền, hai khách đặt trùng giờ và dữ liệu sau restart. Chưa giao dịch VNPay thực hoặc gửi mail ra ngoài.
+
+## 13/12/2026 — Header và footer dùng chung
+
+- Codex tách hai thành phần vào Front-end/components, giữ hero riêng và menu Host. JS/layout.js tải khi chạy local, build.mjs ghép sẵn HTML khi xuất dist.
+- Xác minh bằng Chrome local trên 18 trang và kiểm tra bản build 22 trang.
+
+## 14/12/2026 — Responsive danh sách sân
+
+- Codex chỉnh lưới sân, giá và nút chi tiết, danh mục môn, sắp xếp, phân trang và thông tin liên hệ ở chân trang. Kiểm tra bằng Chrome headless từ 320 đến 1440 px.
+- Codex căn phải nút xem chi tiết và tách giá thành dòng riêng trên thẻ rộng tối đa 18rem.
+
+
+## 14/12/2026 — Tổ chức thư mục dự án
+
+- Codex chuyển Front-end và Back-end lên thư mục gốc, gộp tài liệu, cập nhật đường dẫn Docker, Render và CI. Đã kiểm tra build, phiên đăng nhập, đường dẫn tài liệu và dịch vụ local.
+
+## 14/12/2026 — Favicon SportGo
+
+- Codex chuyển logo do nhóm cung cấp sang ICO nhiều kích thước và liên kết trên các trang khách hàng, host và admin.

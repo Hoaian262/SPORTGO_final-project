@@ -2,35 +2,35 @@
 
 ## Chạy bản tích hợp
 
-Để phát triển và kiểm thử độc lập với Production, dùng [Docker Development](docs/DOCKER_SETUP_VI.md). Từ thư mục gốc trên Windows, chạy các lệnh dưới đây. Chỉ chạy `init.ps1` khi chưa có `dev/.env`.
+Để phát triển và kiểm thử độc lập với Production, dùng [Docker Development](docs/technical/DOCKER_SETUP_VI.md). Từ thư mục gốc trên Windows, chạy các lệnh dưới đây. Chỉ chạy `init.ps1` khi chưa có `docker/.env`.
 
 ```powershell
-Set-Location dev
+Set-Location docker
 powershell -NoProfile -ExecutionPolicy Bypass -File .\init.ps1
 docker compose up -d --build --wait --wait-timeout 180
 ```
 
-Mở [SportGo local](http://localhost:18080). Dùng Node 22 trở lên để chạy `node --test api-session.test.mjs`, `node check-pgadmin.mjs` và `node smoke.mjs` trong thư mục dev. Smoke test tạo và hủy đơn trong database Docker. Các script trong Back-end/tests đọc cấu hình khác, cần xác minh đích kết nối trước khi chạy.
+Mở [SportGo local](http://localhost:18080). Dùng Node 22 trở lên để chạy `node --test api-session.test.mjs`, `node check-pgadmin.mjs` và `node smoke.mjs` trong thư mục docker. Smoke test tạo và hủy đơn trong database Docker. Các script trong Back-end/tests đọc cấu hình khác, cần xác minh đích kết nối trước khi chạy.
 
 | Thư mục | Nội dung |
 |---|---|
-| SportGo_project/Front-end | HTML, CSS, JS, images và build.mjs |
-| SportGo_project/Back-end/SportGo.Api | API .NET, controller, dịch vụ, repository và Dockerfile triển khai |
-| SportGo_project/Back-end/db/migrations | Lịch sử migration |
-| dev | Compose, PostgreSQL, GoTrue, Mailpit, dữ liệu mẫu và kiểm thử local |
-| deployment | Kiểm tra CI và tài liệu triển khai |
-| docs và SportGo_project/docs | Hướng dẫn Docker, tài liệu nhóm và bằng chứng học tập |
+| Front-end | HTML, CSS, JS, images và build.mjs |
+| Back-end/SportGo.Api | API .NET, controller, dịch vụ, repository và Dockerfile triển khai |
+| Back-end/db/migrations | Lịch sử migration |
+| docker | Compose, PostgreSQL, GoTrue, Mailpit, dữ liệu mẫu và kiểm thử local |
+| scripts và docs/deployment | Kiểm tra CI và tài liệu triển khai |
+| docs | Hướng dẫn Docker, tài liệu nhóm và bằng chứng học tập |
 
-Xem [bàn giao Foundation](SportGo_project/docs/TEAM_HANDOVER.md), [thiết lập local](SportGo_project/docs/DEVELOPMENT_GUIDE.md), [phân module](SportGo_project/docs/MODULE_OWNERSHIP.md) và [Git workflow](SportGo_project/docs/GIT_WORKFLOW.md).
+Xem [bàn giao Foundation](docs/technical/TEAM_HANDOVER.md), [thiết lập local](docs/technical/DEVELOPMENT_GUIDE.md), [phân module](docs/technical/MODULE_OWNERSHIP.md) và [Git workflow](docs/technical/GIT_WORKFLOW.md).
 
 ### Chạy trực tiếp ngoài Docker
 
 Backend sử dụng ASP.NET Core 10, Dapper và Supabase PostgreSQL. Frontend chạy dưới dạng website tĩnh. Các phần bên dưới ghi lại phạm vi các buổi dự án trước khi tích hợp.
 
-- Backend local mặc định ở `http://localhost:5292`. Chạy từ repo với `dotnet run --project SportGo_project/Back-end/SportGo.Api --launch-profile http`.
-- Mở `SportGo_project/Front-end` bằng một HTTP static server ở cổng 5500. Dữ liệu sân và đơn đặt được đọc từ API.
-- Cấu hình local và hosting nằm trong [hướng dẫn triển khai](SportGo_project/docs/DEPLOYMENT_GUIDE.md).
-- Xem [tiến độ triển khai](SportGo_project/docs/IMPLEMENTATION_STATUS.md), [hợp đồng API](SportGo_project/docs/API_CONTRACT.md) và [kết quả kiểm thử](SportGo_project/docs/TEST_REPORT.md).
+- Backend local mặc định ở `http://localhost:5292`. Chạy từ repo với `dotnet run --project Back-end/SportGo.Api --launch-profile http`.
+- Mở `Front-end` bằng một HTTP static server ở cổng 5500. Dữ liệu sân và đơn đặt được đọc từ API.
+- Cấu hình local và hosting nằm trong [hướng dẫn triển khai](docs/technical/DEPLOYMENT_GUIDE.md).
+- Xem [tiến độ triển khai](docs/technical/IMPLEMENTATION_STATUS.md), [hợp đồng API](docs/technical/API_CONTRACT.md) và [kết quả kiểm thử](docs/technical/TEST_REPORT.md).
 
 ## 1. Giới thiệu
 
@@ -85,8 +85,8 @@ Công nghệ cụ thể sẽ được nhóm thống nhất và cập nhật sau 
 - Kế hoạch dự án: `PROJECT_PLAN.md`
 - Hướng dẫn sử dụng AI: `AGENTS.md`
 - Nhật ký sử dụng AI: `AI_USAGE_LOG.md`
-- Phân tích website đối thủ: `docs/competitor-analysis.md`
-- Quy trình nghiệp vụ: `docs/business-workflow.md`
+- Phân tích website đối thủ: `docs/business/competitor-analysis.md`
+- Quy trình nghiệp vụ: `docs/business/business-workflow.md`
 
 ## 8. Phạm vi MVP
 
@@ -104,7 +104,9 @@ Dự án được thực hiện trong khuôn khổ học phần **Phát triển 
 ## 2. Cấu trúc thư mục
 
 ```text
-SportGo_project/
+SPORTGO_final-project/
+├── docker/
+├── scripts/
 │
 ├── Front-end/
 │   │
@@ -171,7 +173,7 @@ Website được xây dựng bằng HTML5 và CSS3, vì vậy có thể mở tr�
 
 **Các bước thực hiện:**
 
-1. Tải hoặc giải nén thư mục `SportGo_project` về máy tính.
+1. Tải hoặc giải nén thư mục `SPORTGO_final-project` về máy tính.
 2. Mở thư mục dự án bằng **Visual Studio Code**.
 3. Truy cập thư mục `Front-end`.
 4. Mở tệp `index.html` bằng trình duyệt web để xem website.
@@ -261,36 +263,38 @@ Dự án được tổ chức tách biệt giữa thư mục tài liệu (`docs`
 
 ```text
 SPORTGO_final-project/
-└── SportGo_project/
-    ├── docs/                            # Thư mục lưu trữ tài liệu, báo cáo của dự án
-    ├── Front-end/                       # Thư mục chứa toàn bộ mã nguồn Website
-    │   ├── CSS/
-    │   │   └── style.css                # Tệp định dạng giao diện chung cho toàn bộ website
-    │   ├── images/                      # Thư mục chứa hình ảnh logo và ảnh các sân thể thao
-    │   ├── JS/
-    │   │   ├── booking-history.js       # Hiển thị lịch đã đặt, gộp khung giờ, sửa & xóa lịch
-    │   │   ├── checkout.js              # Đếm ngược giữ sân 10 phút, validate form & lưu đơn
-    │   │   ├── court-detail.js          # Hiển thị chi tiết sân theo ID, tạo lưới chọn giờ & giữ sân
-    │   │   ├── court-filter.js          # Xử lý lọc (Địa điểm, Giá, Tiện ích, Đánh giá) & Sắp xếp
-    │   │   ├── court-search.js          # Xử lý tìm kiếm từ khóa, lọc danh mục môn & URL params
-    │   │   ├── courts-data.js           # Nguồn dữ liệu 9 sân thể thao dùng chung (window.courts)
-    │   │   └── courts-page.js           # Render danh sách thẻ sân ra giao diện courts.html
-    │   ├── about.html                   # Trang giới thiệu về SportGo
-    │   ├── booking-history.html         # Trang quản lý lịch sử đặt sân (Xem, Sửa khung giờ, Xóa)
-    │   ├── change-password.html         # Trang đổi mật khẩu (Giao diện tĩnh)
-    │   ├── checkout.html                # Trang hóa đơn, đếm ngược giữ sân và thanh toán
-    │   ├── courts-details.html          # Trang chi tiết sân và bảng chọn khung giờ đặt sân
-    │   ├── courts.html                  # Trang danh sách sân, bộ lọc đa tiêu chí và sắp xếp
-    │   ├── index.html                   # Trang chủ (Tìm kiếm nhanh, danh mục môn, sân nổi bật)
-    │   └── profile.html                 # Trang thông tin tài khoản (Giao diện tĩnh)
-    ├── .gitignore                       # Cấu hình các tệp/thư mục bỏ qua khi đẩy lên Git
-    ├── AGENTS.md                        # Tài liệu cấu hình quy tắc làm việc cho AI Agent
-    ├── AI_USAGE.md                      # Nhật ký & minh chứng các phần sử dụng AI hỗ trợ
-    ├── PROJECT_PLAN.md                  # Kế hoạch thực hiện và phân công công việc của nhóm
-    ├── README.md                        # Tài liệu tổng quan và hướng dẫn sử dụng dự án
-    └── REQUIREMENTS.md                  # Tài liệu đặc tả yêu cầu chức năng của hệ thống
+├── docker/
+├── scripts/
+├── docs/                            # Thư mục lưu trữ tài liệu, báo cáo của dự án
+├── Front-end/                       # Thư mục chứa toàn bộ mã nguồn Website
+│   ├── CSS/
+│   │   └── style.css                # Tệp định dạng giao diện chung cho toàn bộ website
+│   ├── images/                      # Thư mục chứa hình ảnh logo và ảnh các sân thể thao
+│   ├── JS/
+│   │   ├── booking-history.js       # Hiển thị lịch đã đặt, gộp khung giờ, sửa & xóa lịch
+│   │   ├── checkout.js              # Đếm ngược giữ sân 10 phút, validate form & lưu đơn
+│   │   ├── court-detail.js          # Hiển thị chi tiết sân theo ID, tạo lưới chọn giờ & giữ sân
+│   │   ├── court-filter.js          # Xử lý lọc (Địa điểm, Giá, Tiện ích, Đánh giá) & Sắp xếp
+│   │   ├── court-search.js          # Xử lý tìm kiếm từ khóa, lọc danh mục môn & URL params
+│   │   ├── courts-data.js           # Nguồn dữ liệu 9 sân thể thao dùng chung (window.courts)
+│   │   └── courts-page.js           # Render danh sách thẻ sân ra giao diện courts.html
+│   ├── about.html                   # Trang giới thiệu về SportGo
+│   ├── booking-history.html         # Trang quản lý lịch sử đặt sân (Xem, Sửa khung giờ, Xóa)
+│   ├── change-password.html         # Trang đổi mật khẩu (Giao diện tĩnh)
+│   ├── checkout.html                # Trang hóa đơn, đếm ngược giữ sân và thanh toán
+│   ├── courts-details.html          # Trang chi tiết sân và bảng chọn khung giờ đặt sân
+│   ├── courts.html                  # Trang danh sách sân, bộ lọc đa tiêu chí và sắp xếp
+│   ├── index.html                   # Trang chủ (Tìm kiếm nhanh, danh mục môn, sân nổi bật)
+│   └── profile.html                 # Trang thông tin tài khoản (Giao diện tĩnh)
+├── .gitignore                       # Cấu hình các tệp/thư mục bỏ qua khi đẩy lên Git
+├── AGENTS.md                        # Tài liệu cấu hình quy tắc làm việc cho AI Agent
+├── AI_USAGE.md                      # Nhật ký & minh chứng các phần sử dụng AI hỗ trợ
+├── PROJECT_PLAN.md                  # Kế hoạch thực hiện và phân công công việc của nhóm
+├── README.md                        # Tài liệu tổng quan và hướng dẫn sử dụng dự án
+└── REQUIREMENTS.md                  # Tài liệu đặc tả yêu cầu chức năng của hệ thống
+```
+
 ---
-   ```
 ## 5. Các chức năng đã hoàn thành (Và giới hạn thực tế)
 
 ### 5.1. Các chức năng đã hoàn thành (Có mã nguồn hoạt động)
@@ -334,8 +338,8 @@ Dự án sử dụng HTML5, CSS3 và Vanilla JavaScript thuần nên không cầ
    git clone 
 
 2. Mở thư mục `SPORTGO_final-project` bằng **Visual Studio Code**.
-3. Truy cập vào thư mục chứa mã nguồn giao diện: `SportGo_project/Front-end/`.
-4. **Cách chạy khuyến nghị:** Nhấn chuột phải vào tệp `SportGo_project/Front-end/index.html` $\rightarrow$ chọn **Open with Live Server** (hoặc mở trực tiếp tệp `index.html` bằng trình duyệt Chrome, Edge, Firefox).
+3. Truy cập vào thư mục chứa mã nguồn giao diện: `Front-end/`.
+4. **Cách chạy khuyến nghị:** Nhấn chuột phải vào tệp `Front-end/index.html` $\rightarrow$ chọn **Open with Live Server** (hoặc mở trực tiếp tệp `index.html` bằng trình duyệt Chrome, Edge, Firefox).
 
 ---
 
@@ -368,7 +372,7 @@ Dự án sử dụng HTML5, CSS3 và Vanilla JavaScript thuần nên không cầ
 
 ## 9. Đường dẫn Repository GitHub
 * **GitHub Repository:** https://github.com/Hoaian262/SPORTGO_final-project
-* **GitHub Pages:** https://hoaian262.github.io/SPORTGO_final-project/SportGo_project/Front-end/
+* **GitHub Pages:** https://hoaian262.github.io/SPORTGO_final-project/Front-end/
 
 ---
 
