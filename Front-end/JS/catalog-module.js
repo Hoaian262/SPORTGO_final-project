@@ -190,12 +190,8 @@ function venueCard(venue, date, featured = false, favoriteIds = new Set()) {
         document.createTextNode(' ' + (window.sportGoFormatVenueAddress?.(venue, localVenue?.address) || venue.address)));
     content.append(address);
     const rating = node('p', null, { class: 'court-card-rating' });
-    const localRating = localVenue;
-    const apiReviewCount = Number(venue.reviewCount || 0);
-    const reviewCount = apiReviewCount || Number(localRating?.reviews || 0);
-    const averageRating = apiReviewCount
-        ? Number(venue.averageRating)
-        : Number(localRating?.rating);
+    const reviewCount = Number(venue.reviewCount || 0);
+    const averageRating = Number(venue.averageRating);
     const ratingText = Number.isFinite(averageRating) && reviewCount > 0
         ? `${new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 1 }).format(averageRating)} (${reviewCount} đánh giá)`
         : 'Chưa có đánh giá';
@@ -568,10 +564,8 @@ async function catalog() {
 
                 const filtered = venues.filter(venue => {
                     const apiReviewCount = Number(venue.reviewCount || 0);
-                    const localVenue = legacyVenueFor(venue);
-                    const rating = apiReviewCount > 0
-                        ? Number(venue.averageRating) : Number(localVenue?.rating);
-                    if (!Number.isFinite(rating) || (apiReviewCount <= 0 && !localVenue)) return false;
+                    const rating = Number(venue.averageRating);
+                    if (!apiReviewCount || !Number.isFinite(rating)) return false;
                     return selectedRatings.some(band =>
                         band === '5' ? rating >= 5 : band === '4' ? rating >= 4 && rating < 5 : rating < 4);
                 });
@@ -599,10 +593,8 @@ async function catalog() {
                 if (selectedRatings.length) {
                     matches = matches.filter(venue => {
                         const apiReviewCount = Number(venue.reviewCount || 0);
-                        const localVenue = legacyVenueFor(venue);
-                        const rating = apiReviewCount > 0
-                            ? Number(venue.averageRating) : Number(localVenue?.rating);
-                        if (!Number.isFinite(rating) || (apiReviewCount <= 0 && !localVenue)) return false;
+                        const rating = Number(venue.averageRating);
+                        if (!apiReviewCount || !Number.isFinite(rating)) return false;
                         return selectedRatings.some(band =>
                             band === '5' ? rating >= 5 : band === '4' ? rating >= 4 && rating < 5 : rating < 4);
                     });
