@@ -99,6 +99,9 @@ async function profile() {
     };
 
     const view = query.get('view');
+    if (api.session() || view === 'reset' || view === 'verify') {
+        document.body.classList.remove('auth-page');
+    }
     if (view === 'reset' || view === 'verify') return emailAction(view === 'reset');
     const mode = Object.hasOwn(modes, view) ? view : 'login';
 
