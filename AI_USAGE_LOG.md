@@ -281,3 +281,9 @@
 
 - Codex xóa câu hướng dẫn lưu sân khỏi trạng thái danh sách yêu thích đang trống; giữ biểu tượng, tiêu đề và nút khám phá sân. Tăng phiên bản cache module trên trang hồ sơ.
 - Chưa chạy kiểm thử; đã rà diff để xác nhận chỉ thay đổi nội dung này.
+
+## 15/12/2026 — Sửa ánh xạ ngày khung giờ Host
+
+- Codex giữ quy ước API/database hiện tại Chủ nhật = 0 đến Thứ 7 = 6, ánh xạ tường minh hai chiều khi đọc, tạo và cập nhật khung giờ. Bản ghi thiếu/sai dayOfWeek giờ hiện “Không xác định”, không bị gán thành Chủ nhật; chặn đổi trạng thái với ngày không hợp lệ.
+- Đã rà controller, repository và schema: API nhận short? dayOfWeek, lưu/đọc nguyên giá trị `pricing_rules.day_of_week`; schema giới hạn 0–6 nhưng cho phép NULL. Không thấy chuyển đổi ngày ở backend.
+- Chưa kiểm tra/chỉnh dữ liệu database hoặc chạy tạo 7 ngày: API/backend và Docker không chạy, Docker CLI và cấu hình `.env` không có trên máy này.
