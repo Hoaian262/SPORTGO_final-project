@@ -434,9 +434,22 @@ function buildHostLikeShell(user) {
     const workspace = node('div', null, { class: 'sg-admin-workspace' });
     const topbar = node('header', null, { class: 'sg-admin-topbar' });
 
+    const leftTop = node('div', null, { style: 'display:flex;align-items:center;gap:8px;' });
+    const mobileMenuBtn = node('button', null, {
+        type: 'button',
+        class: 'sg-mobile-menu-btn',
+        'aria-label': 'Mở menu điều hướng'
+    });
+    mobileMenuBtn.append(node('i', null, { class: 'fa-solid fa-bars' }));
+    mobileMenuBtn.addEventListener('click', e => {
+        e.stopPropagation();
+        shell.classList.toggle('is-mobile-open');
+    });
+
     const crumb = node('div', null, { class: 'sg-topbar-breadcrumb' });
     const currentTabLabel = node('strong', 'Tổng quan');
     crumb.append(node('span', 'Admin'), node('i', null, { class: 'fa-solid fa-chevron-right' }), currentTabLabel);
+    leftTop.append(mobileMenuBtn, crumb);
 
     const topRight = node('div', null, { class: 'sg-topbar-right' });
     const bell = node('a', null, { href: '#notifications', class: 'sg-topbar-bell', title: 'Trung tâm cảnh báo Admin' });
@@ -1173,10 +1186,10 @@ async function renderVenues(container) {
 
         const ratingSelect = field(toolbar, 'Đánh giá', 'rating', {}, 'select');
         for (const [val, txt] of [
-            ['all', 'Mọi đánh giá'],
-            ['4.5', 'Từ 4.5 ★'],
-            ['4', 'Từ 4.0 ★'],
-            ['0', 'Chưa đánh giá']
+            ['all', 'Tất cả đánh giá'],
+            ['5', '5 sao'],
+            ['4-5', '4 - 5 sao'],
+            ['under-4', 'Dưới 4 sao']
         ]) {
             ratingSelect.append(node('option', txt, { value: val }));
         }
@@ -1227,9 +1240,9 @@ async function renderVenues(container) {
                 if (kw && !`${v.name} ${v.address} ${v.district}`.toLowerCase().includes(kw)) return false;
                 if (distVal !== 'all' && v.district !== distVal) return false;
                 if (sportVal !== 'all' && !v.sports.includes(sportVal)) return false;
-                if (ratingVal === '4.5' && v.avgRating < 4.5) return false;
-                if (ratingVal === '4' && v.avgRating < 4.0) return false;
-                if (ratingVal === '0' && v.reviewCount > 0) return false;
+                if (ratingVal === '5' && v.avgRating < 5) return false;
+                if (ratingVal === '4-5' && (v.avgRating < 4 || v.avgRating > 5 || v.reviewCount === 0)) return false;
+                if (ratingVal === 'under-4' && (v.reviewCount === 0 || v.avgRating >= 4)) return false;
                 return true;
             });
 
@@ -1487,7 +1500,7 @@ async function renderBookings(container) {
         if (b.id && b.code) bookingCodeMap.set(String(b.id), b.code);
     }
 
-        // Preload thêm payments để ghép thời điểm thanh toán & mã giao dịch vào chi tiết đơn
+    // Preload thêm payments để ghép thời điểm thanh toán & mã giao dịch vào chi tiết đơn
     const preloadPayments = await fetchAllPages('admin/records/payments');
 
     async function openDetail(row) {
@@ -1552,7 +1565,7 @@ async function renderBookings(container) {
             body.replaceChildren(grid, linkBar);
         });
     }
-    
+
 
     async function showBookings(page = 1) {
         btnBookings.classList.add('active');

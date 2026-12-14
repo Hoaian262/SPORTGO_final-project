@@ -3,7 +3,7 @@ import {
     api, query, venueLink, secured, write, node, field,
     action, message, link, section, wire, requireSession, run
 } from './live-pages.js';
-import { decorateAuth } from './auth-ui.js?v=7';
+import { decorateAuth } from './auth-ui.js?v=9';
 import { createAccountShell, accountHeader, accountMessage } from './account-ui.js?v=3';
 
 async function registrationSuccess(status, signedIn) {
@@ -30,7 +30,11 @@ async function registrationSuccess(status, signedIn) {
 async function emailAction(reset) {
     // Fragments stay out of HTTP logs. Require a user action before consuming the link.
     const tokenHash = new URLSearchParams(location.hash.slice(1)).get('token_hash');
-    history.replaceState(null, '', location.pathname + location.search);
+    const cleanUrl = new URL(location.href);
+    cleanUrl.searchParams.delete('token_hash');
+    cleanUrl.searchParams.delete('type');
+    cleanUrl.hash = '';
+    history.replaceState(null, '', cleanUrl);
     const title = reset ? 'Đặt lại mật khẩu' : 'Xác nhận email';
     const panel = section(title);
     const status = message('');
@@ -62,6 +66,68 @@ async function emailAction(reset) {
         status.textContent = 'Đã đổi mật khẩu. Hãy đăng nhập bằng mật khẩu mới.';
         panel.append(link(api.session() ? 'Về tài khoản' : 'Đăng nhập', 'profile.html?view=login'));
     });
+}
+
+async function confirmRegistrationEmail() {
+    const challengeId = query.get('challenge') || '';
+    const fragment = new URLSearchParams(location.hash.slice(1));
+    let session = {
+        access_token: fragment.get('access_token'),
+        refresh_token: fragment.get('refresh_token'),
+        expires_in: Number(fragment.get('expires_in') || 3600),
+        token_type: fragment.get('token_type') || 'bearer'
+    };
+    const tokenHash = fragment.get('token_hash') || query.get('token_hash');
+    const tokenType = fragment.get('type') || query.get('type') || 'magiclink';
+    const cleanUrl = new URL(location.href);
+    cleanUrl.searchParams.delete('token_hash');
+    cleanUrl.searchParams.delete('type');
+    cleanUrl.hash = '';
+    history.replaceState(null, '', cleanUrl);
+
+    const panel = section('Xác nhận email');
+    const status = message('Đang xác nhận email…');
+    panel.append(status);
+    if (!/^[A-Za-z0-9_-]{43}$/.test(challengeId) || (!session.access_token && !tokenHash)) {
+        status.textContent = 'Liên kết xác nhận không hợp lệ hoặc đã hết hạn. Hãy quay lại trang đăng ký và gửi email mới.';
+        panel.append(link('Về đăng ký', 'profile.html?view=register'));
+        return;
+    }
+
+    try {
+        if (!session.access_token) {
+            session = await api.request('auth/register/verify-link', {
+                method: 'POST',
+                body: { challengeId, tokenHash, type: tokenType }
+            });
+        }
+        const form = node('form', null, { class: 'sg-live-form' });
+        const confirm = action('Xác nhận email');
+        form.append(confirm);
+        panel.append(form);
+        status.textContent = 'Email của bạn đã được xác thực. Bấm nút bên dưới để tiếp tục tạo tài khoản.';
+        wire(form, status, async () => {
+            confirm.disabled = true;
+            api.save(session);
+            try {
+                await api.request('auth/register/confirm', {
+                    method: 'POST',
+                    body: { challengeId, refreshToken: session.refresh_token, expiresIn: session.expires_in },
+                    auth: true
+                });
+                sessionStorage.setItem('sportGoRegistrationChallenge', challengeId);
+                api.save(null);
+                location.replace('profile.html?view=register&challenge=' + encodeURIComponent(challengeId) + '&step=details');
+            } catch (error) {
+                api.save(null);
+                throw error;
+            }
+        });
+    } catch (error) {
+        api.save(null);
+        status.textContent = error.message || 'Chưa xác nhận được email. Hãy thử lại hoặc gửi email xác nhận mới.';
+        panel.append(link('Về đăng ký', 'profile.html?view=register'));
+    }
 }
 
 async function finishSignIn(session) {
@@ -105,6 +171,7 @@ async function profile() {
     };
 
     const view = query.get('view');
+    if (view === 'register-confirm') return confirmRegistrationEmail();
     if (api.session() || view === 'reset' || view === 'verify') {
         document.body.classList.remove('auth-page');
     }
@@ -158,13 +225,14 @@ async function profile() {
         });
 
         if (mode === 'login' || mode === 'register') {
-            field(form, 'Mật khẩu', 'password', {
+            const passwordInput = field(form, 'Mật khẩu', 'password', {
                 type: 'password',
                 required: '',
                 autocomplete: mode === 'register'
                     ? 'new-password'
                     : 'current-password'
             });
+            if (mode === 'register') passwordInput.minLength = 8;
         }
 
         if (mode === 'register') {
@@ -176,6 +244,7 @@ async function profile() {
             field(form, 'Xác nhận mật khẩu', 'confirmPassword', {
                 type: 'password',
                 required: '',
+                minlength: 8,
                 autocomplete: 'new-password'
             });
         }
@@ -187,7 +256,17 @@ async function profile() {
         ));
 
         panel.append(form);
-        decorateAuth({ panel, form, status, tabs, mode, query, finishSignIn });
+        const registration = mode === 'register' ? {
+            start: email => api.request('auth/register/start', { method: 'POST', body: { email } }),
+            status: challengeId => api.request('auth/register/status?challengeId=' + encodeURIComponent(challengeId)),
+            complete: async payload => {
+                const session = await api.request('auth/register/complete', { method: 'POST', body: payload });
+                api.save(session);
+                sessionStorage.removeItem('sportgoAfterVerification');
+                location.replace('index.html');
+            }
+        } : null;
+        decorateAuth({ panel, form, status, tabs, mode, query, finishSignIn, registration });
 
         wire(form, status, async values => {
             const method = mode;

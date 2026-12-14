@@ -13,8 +13,139 @@ namespace SportGo.Api.Controllers;
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
 public sealed class AuthController(
     SupabaseAuthService auth,
-    ProfileRepository profiles) : ControllerBase
+    ProfileRepository profiles,
+    RegistrationFlowStore registrationFlows,
+    IConfiguration configuration,
+    IWebHostEnvironment environment) : ControllerBase
 {
+    [HttpPost("register/start")]
+    public async Task<IActionResult> StartRegistration(
+        RegistrationEmail request,
+        CancellationToken cancellationToken)
+    {
+        var flowId = registrationFlows.Create(request.Email.Trim());
+        var configuredBase = configuration["Frontend:BaseUrl"];
+        var frontendBase = configuredBase ?? (environment.IsDevelopment()
+            ? configuration.GetValue<bool>("SportGo:DockerDevelopment")
+                ? "http://localhost:18080"
+                : "http://localhost:5500"
+            : "https://sportgo-five.vercel.app");
+        if (!Uri.TryCreate(frontendBase.TrimEnd('/') + "/", UriKind.Absolute, out var baseUri) ||
+            (baseUri.Scheme != Uri.UriSchemeHttps && !(environment.IsDevelopment() && baseUri.IsLoopback && baseUri.Scheme == Uri.UriSchemeHttp)))
+        {
+            registrationFlows.Remove(flowId);
+            return Problem(statusCode: 500, title: "Địa chỉ website chưa được cấu hình hợp lệ.");
+        }
+
+        var callback = new Uri(baseUri,
+            "profile.html?view=register-confirm&challenge=" + Uri.EscapeDataString(flowId));
+        var (status, _) = await auth.SendAsync(
+            "otp?redirect_to=" + Uri.EscapeDataString(callback.AbsoluteUri),
+            new { email = request.Email.Trim(), create_user = true },
+            null,
+            readSession: false,
+            cancellationToken);
+        if (status >= 400)
+        {
+            registrationFlows.Remove(flowId);
+            return Problem(statusCode: status, title: status switch
+            {
+                429 => "Bạn vừa yêu cầu email xác nhận. Vui lòng chờ một chút rồi thử lại.",
+                502 or 504 => "Chưa gửi được email xác nhận. Vui lòng thử lại sau.",
+                _ => "Không thể gửi email xác nhận đến địa chỉ này. Vui lòng kiểm tra lại email."
+            });
+        }
+
+        return Accepted(new { challengeId = flowId });
+    }
+
+    [HttpGet("register/status")]
+    public IActionResult RegistrationStatus(
+        [FromQuery, Required, RegularExpression("^[A-Za-z0-9_-]{43}$")] string challengeId)
+    {
+        var status = registrationFlows.Status(challengeId);
+        return status is null ? NotFound() : Ok(status);
+    }
+
+    [HttpPost("register/verify-link")]
+    public async Task<IActionResult> VerifyRegistrationLink(
+        RegistrationLinkVerification request,
+        CancellationToken cancellationToken)
+    {
+        if (registrationFlows.Find(request.ChallengeId) is null) return NotFound();
+        var (status, session) = await auth.SendAsync("verify", new
+        {
+            type = request.Type,
+            token_hash = request.TokenHash
+        }, null, readSession: true, cancellationToken);
+        if (status >= 400 || session is null)
+            return Problem(statusCode: status is >= 400 and < 600 ? status : 400,
+                title: "Liên kết xác nhận không hợp lệ hoặc đã hết hạn.");
+        return Ok(session.Value);
+    }
+
+    [Authorize]
+    [HttpPost("register/confirm")]
+    public IActionResult ConfirmRegistrationEmail(
+        RegistrationConfirmation request)
+    {
+        var flow = registrationFlows.Find(request.ChallengeId);
+        if (flow is null) return NotFound();
+        var profile = CurrentProfile();
+        if (!string.Equals(flow.Email, User.FindFirst("email")?.Value, StringComparison.OrdinalIgnoreCase))
+            return Forbid();
+        if (!string.IsNullOrWhiteSpace(profile.FullName))
+        {
+            registrationFlows.Fail(request.ChallengeId, "Email này đã có tài khoản. Hãy đăng nhập.");
+            return Conflict(new { title = "Email này đã có tài khoản. Hãy đăng nhập." });
+        }
+
+        var accessToken = AccessToken()!;
+        if (!registrationFlows.MarkVerified(request.ChallengeId, flow.Email, accessToken,
+                request.RefreshToken, request.ExpiresIn, profile.Id))
+            return BadRequest();
+        return Ok(new { state = "verified" });
+    }
+
+    [HttpPost("register/complete")]
+    public async Task<IActionResult> CompleteRegistration(
+        CompleteRegistrationRequest request,
+        CancellationToken cancellationToken)
+    {
+        if (!registrationFlows.TryBeginCompletion(request.ChallengeId, out var flow) || flow is null ||
+            string.IsNullOrWhiteSpace(flow.AccessToken))
+            return Conflict(new { title = "Email chưa được xác nhận hoặc phiên đăng ký đã hết hạn." });
+
+        var fullName = request.FullName.Trim();
+        var (authStatus, _) = await auth.SendAsync("user", new
+        {
+            password = request.Password,
+            data = new { full_name = fullName }
+        }, flow.AccessToken, readSession: false, cancellationToken);
+        if (authStatus >= 400)
+        {
+            registrationFlows.RetryCompletion(request.ChallengeId);
+            return Problem(statusCode: authStatus, title: "Không thể lưu thông tin tài khoản. Vui lòng thử lại.");
+        }
+
+        var profile = await profiles.UpdateAsync(flow.UserId, fullName, null, null, cancellationToken);
+        if (profile is null)
+        {
+            registrationFlows.RetryCompletion(request.ChallengeId);
+            return Problem(statusCode: 500, title: "Không thể hoàn tất hồ sơ tài khoản.");
+        }
+
+        var session = new
+        {
+            access_token = flow.AccessToken,
+            refresh_token = flow.RefreshToken,
+            expires_in = flow.ExpiresIn,
+            token_type = "bearer"
+        };
+        registrationFlows.Remove(request.ChallengeId);
+        return Ok(session);
+    }
+
     [HttpPost("register")]
     public Task<IActionResult> Register(
         RegisterRequest request,
@@ -335,4 +466,22 @@ public sealed class AuthController(
 
     public sealed record RecoveryRequest(
         [Required, EmailAddress, StringLength(254)] string Email);
+
+    public sealed record RegistrationEmail(
+        [Required, EmailAddress, StringLength(254)] string Email);
+
+    public sealed record RegistrationConfirmation(
+        [Required, RegularExpression("^[A-Za-z0-9_-]{43}$")] string ChallengeId,
+        [StringLength(4096)] string? RefreshToken,
+        [Range(60, 86400)] int ExpiresIn);
+
+    public sealed record RegistrationLinkVerification(
+        [Required, RegularExpression("^[A-Za-z0-9_-]{43}$")] string ChallengeId,
+        [Required, RegularExpression("^[A-Za-z0-9_-]{32,256}$")] string TokenHash,
+        [Required, RegularExpression("^(email|signup|magiclink)$")] string Type);
+
+    public sealed record CompleteRegistrationRequest(
+        [Required, RegularExpression("^[A-Za-z0-9_-]{43}$")] string ChallengeId,
+        [Required, StringLength(120)] string FullName,
+        [Required, StringLength(256, MinimumLength = 8)] string Password);
 }

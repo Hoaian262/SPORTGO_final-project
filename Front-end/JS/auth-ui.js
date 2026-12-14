@@ -76,7 +76,7 @@ function decorateField(input, mode, returnQuery) {
     return wrapper;
 }
 
-function prepareRegistrationSteps(form, fields, status, intro) {
+function prepareRegistrationSteps(form, fields, status, intro, query, registration) {
     const emailField = fields.email;
     const nameField = fields.fullName;
     const passwordField = fields.password;
@@ -86,46 +86,97 @@ function prepareRegistrationSteps(form, fields, status, intro) {
     const passwordInput = passwordField.querySelector('input');
     const confirmPasswordInput = confirmPasswordField.querySelector('input');
     const submit = form.querySelector('.court-card-button');
+    const waitForNextPoll = () => new Promise(resolve => setTimeout(resolve, 2500));
 
     form.prepend(emailField);
     for (const [wrapper, input] of [[nameField, nameInput], [passwordField, passwordInput], [confirmPasswordField, confirmPasswordInput]]) {
         wrapper.hidden = true;
         input.disabled = true;
     }
-
-    const otpInput = node('input', null, {
-        id: 'auth-registration-otp',
-        name: 'registrationOtp',
-        type: 'text',
-        inputmode: 'numeric',
-        autocomplete: 'one-time-code',
-        maxlength: '6',
-        pattern: '[0-9]{6}',
-        placeholder: 'Nhập mã OTP',
-        required: ''
-    });
-    const otpLabel = node('div', null, { class: 'sg-auth-label' });
-    otpLabel.append(node('label', 'Mã OTP', { for: otpInput.id }));
-    const otpBox = node('div', null, { class: 'sg-auth-input' });
-    otpBox.innerHTML = ICONS.otp;
-    otpBox.append(otpInput);
-    const otpField = node('div', null, { class: 'sg-auth-field', hidden: '' });
-    otpField.append(otpLabel, otpBox);
-    otpInput.disabled = true;
-
-    const resendRow = node('p', null, { class: 'sg-auth-resend', hidden: '' });
-    const resendLink = node('a', 'Gửi lại', { href: '#resend-otp' });
-    resendRow.append(document.createTextNode('Chưa nhận được OTP? '), resendLink);
-    resendLink.addEventListener('click', event => {
-        event.preventDefault();
-        status.textContent = 'Giao diện xem trước: chức năng gửi lại OTP chưa được kết nối.';
-    });
-
-    form.insertBefore(otpField, submit);
-    form.insertBefore(resendRow, submit);
-    submit.textContent = 'Nhận OTP';
-
     let step = 'email';
+    let challengeId = '';
+
+    const setLoading = (text, loading) => {
+        status.textContent = text;
+        if (loading) status.dataset.loading = 'true';
+        else delete status.dataset.loading;
+    };
+
+    const returnToEmail = text => {
+        step = 'email';
+        emailField.hidden = false;
+        emailInput.disabled = false;
+        emailInput.readOnly = false;
+        submit.hidden = false;
+        submit.disabled = false;
+        submit.textContent = 'Xác nhận email';
+        intro.textContent = 'Chỉ cần xác nhận email để bắt đầu tạo tài khoản.';
+        setLoading(text, false);
+        const next = new URL(location.href);
+        next.searchParams.delete('challenge');
+        next.searchParams.delete('step');
+        history.replaceState(null, '', next);
+    };
+
+    const showDetails = email => {
+        step = 'details';
+        emailField.hidden = false;
+        emailInput.disabled = false;
+        if (email) emailInput.value = email;
+        emailInput.readOnly = true;
+        for (const [wrapper, input] of [[nameField, nameInput], [passwordField, passwordInput], [confirmPasswordField, confirmPasswordInput]]) {
+            wrapper.hidden = false;
+            input.disabled = false;
+        }
+        submit.hidden = false;
+        submit.disabled = false;
+        submit.textContent = 'Tạo tài khoản';
+        intro.textContent = 'Email đã xác nhận. Nhập thông tin để hoàn tất tạo tài khoản.';
+        setLoading('', false);
+        nameInput.focus();
+        const next = new URL(location.href);
+        next.searchParams.set('step', 'details');
+        next.searchParams.set('challenge', challengeId);
+        history.replaceState(null, '', next);
+    };
+
+    const pollUntilVerified = async () => {
+        step = 'waiting';
+        emailField.hidden = true;
+        submit.hidden = true;
+        intro.textContent = 'Mở email SportGo đã gửi và bấm Xác nhận để tiếp tục.';
+        setLoading('Chờ xác nhận email…\nTrang này sẽ tự chuyển khi bạn xác nhận.', true);
+        while (step === 'waiting') {
+            try {
+                const current = await registration.status(challengeId);
+                if (current.state === 'verified') {
+                    showDetails(current.email);
+                    return;
+                }
+                if (current.state === 'failed') {
+                    returnToEmail(current.message || 'Không thể xác nhận email này.');
+                    return;
+                }
+            } catch (error) {
+                if (error.status === 404) {
+                    returnToEmail('Yêu cầu xác nhận đã hết hạn. Vui lòng gửi email xác nhận mới.');
+                    return;
+                }
+                setLoading(error.message || 'Đang kiểm tra xác nhận email…', true);
+            }
+            await waitForNextPoll();
+        }
+    };
+
+    const existingChallenge = query.get('challenge');
+    if (existingChallenge) {
+        challengeId = existingChallenge;
+        emailInput.value = sessionStorage.getItem('sportGoRegistrationEmail') || '';
+        pollUntilVerified();
+    } else {
+        submit.textContent = 'Xác nhận email';
+    }
+
     form.addEventListener('submit', event => {
         if (step === 'details') {
             event.preventDefault();
@@ -137,42 +188,37 @@ function prepareRegistrationSteps(form, fields, status, intro) {
                 confirmPasswordInput.addEventListener('input', () => confirmPasswordInput.setCustomValidity(''), { once: true });
                 return;
             }
-            status.textContent = 'Giao diện xem trước: đăng ký chưa được kết nối với dịch vụ OTP.';
+            submit.disabled = true;
+            setLoading('Đang tạo tài khoản…', true);
+            registration.complete({
+                challengeId,
+                fullName: nameInput.value.trim(),
+                password: passwordInput.value
+            }).catch(error => {
+                submit.disabled = false;
+                setLoading(error.message || 'Chưa tạo được tài khoản. Vui lòng thử lại.', false);
+            });
             return;
         }
 
         event.preventDefault();
         event.stopImmediatePropagation();
-
-        if (step === 'email') {
-            if (!emailInput.reportValidity()) return;
-            step = 'otp';
-            otpField.hidden = false;
-            otpInput.disabled = false;
-            resendRow.hidden = false;
-            submit.textContent = 'Xác thực';
-            intro.textContent = 'Nhập mã OTP để xác minh email của bạn.';
-            status.textContent = 'Giao diện xem trước: mã OTP chưa được gửi thật.';
-            otpInput.focus();
-            return;
-        }
-
-        if (!otpInput.reportValidity()) return;
-        step = 'details';
-        otpField.hidden = true;
-        otpInput.disabled = true;
-        resendRow.hidden = true;
-        nameField.hidden = false;
-        nameInput.disabled = false;
-        passwordField.hidden = false;
-        passwordInput.disabled = false;
-        confirmPasswordField.hidden = false;
-        confirmPasswordInput.disabled = false;
-        emailInput.readOnly = true;
-        submit.textContent = 'Đăng ký';
-        intro.textContent = 'Nhập họ tên và mật khẩu để hoàn tất tạo tài khoản.';
-        status.textContent = 'Giao diện xem trước: mã OTP chưa được xác thực với máy chủ.';
-        nameInput.focus();
+        if (step !== 'email' || !emailInput.reportValidity()) return;
+        submit.disabled = true;
+        setLoading('Đang gửi email xác nhận…', true);
+        registration.start(emailInput.value.trim()).then(result => {
+            challengeId = result.challengeId;
+            sessionStorage.setItem('sportGoRegistrationChallenge', challengeId);
+            sessionStorage.setItem('sportGoRegistrationEmail', emailInput.value.trim());
+            const next = new URL(location.href);
+            next.searchParams.set('challenge', challengeId);
+            history.replaceState(null, '', next);
+            submit.disabled = false;
+            pollUntilVerified();
+        }).catch(error => {
+            submit.disabled = false;
+            setLoading(error.message || 'Chưa gửi được email xác nhận. Vui lòng thử lại.', false);
+        });
     });
 }
 
@@ -235,7 +281,7 @@ async function social(main, form, status, returnQuery) {
     if (row.childElementCount) form.after(block);
 }
 
-export function decorateAuth({ panel, form, status, tabs, mode, query, finishSignIn }) {
+export function decorateAuth({ panel, form, status, tabs, mode, query, finishSignIn, registration }) {
     const options = query.has('return') ? '&' + new URLSearchParams({ return: query.get('return') }) : '';
     const [title, intro] = TEXT[mode];
 
@@ -261,7 +307,7 @@ export function decorateAuth({ panel, form, status, tabs, mode, query, finishSig
         foot.append(mode === 'login' ? switchTo('register', 'Đăng ký') : switchTo('login', 'Đăng nhập'));
         main.append(form, foot);
         if (mode === 'register') {
-            prepareRegistrationSteps(form, fields, status, main.querySelector('.sg-auth-intro'));
+            prepareRegistrationSteps(form, fields, status, main.querySelector('.sg-auth-intro'), query, registration);
         }
         if (!query.has('code') && mode === 'login') social(main, form, status, options);
     } else {
