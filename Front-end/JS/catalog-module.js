@@ -545,10 +545,26 @@ async function catalog() {
             if (!result.items.length) empty.textContent = 'Không tìm thấy sân phù hợp với bộ lọc.';
             pagination?.replaceChildren();
             const pageCount = Math.ceil(result.total / result.pageSize);
+            if (pageNumber > 1) {
+                const previous = node('button', '‹', {
+                    type: 'button', class: 'pagination-link pagination-arrow',
+                    'aria-label': 'Trang trước'
+                });
+                previous.addEventListener('click', () => load(pageNumber - 1));
+                pagination?.append(previous);
+            }
             for (let page = 1; page <= pageCount; page++) {
                 const button = node('button', String(page), { type: 'button', class: `pagination-link${page === pageNumber ? ' pagination-link--active' : ''}`, 'aria-current': page === pageNumber ? 'page' : 'false' });
                 button.addEventListener('click', () => load(page));
                 pagination?.append(button);
+            }
+            if (pageNumber < pageCount) {
+                const next = node('button', '›', {
+                    type: 'button', class: 'pagination-link pagination-arrow',
+                    'aria-label': 'Trang tiếp theo'
+                });
+                next.addEventListener('click', () => load(pageNumber + 1));
+                pagination?.append(next);
             }
         } catch (error) {
             const text = error instanceof TypeError && /fetch/i.test(error.message)
