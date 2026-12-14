@@ -34,13 +34,9 @@
 .site-header[data-hero-3d] .hero-content {
     position: relative;
     z-index: 2;
-    pointer-events: none;
     transform: translateY(var(--hero-offset, 0px));
     opacity: var(--hero-opacity, 1);
 }
-
-.site-header[data-hero-3d] .hero-content .hero-cta,
-.site-header[data-hero-3d] .hero-content .hero-cta * { pointer-events: auto; }
 
 .site-header[data-hero-3d] .hero-content:focus-within {
     transform: none;
