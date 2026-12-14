@@ -18,7 +18,7 @@ export async function management(role, setup) {
         } catch (error) {
             if (error.status === 401) {
                 api.save(null);
-                location.replace('../profile.html?return=admin/');
+                location.replace('/profile.html?return=/admin/');
                 return;
             }
             throw error;

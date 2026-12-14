@@ -3,7 +3,7 @@ import {
     api, query, venueLink, secured, write, node, field,
     action, message, link, section, wire, requireSession, run
 } from './live-pages.js';
-import { decorateAuth } from './auth-ui.js?v=5';
+import { decorateAuth } from './auth-ui.js?v=6';
 import { createAccountShell, accountHeader, accountMessage } from './account-ui.js?v=3';
 
 async function registrationSuccess(status, signedIn) {
@@ -73,7 +73,7 @@ async function finishSignIn(session) {
 
     const allowedReturn = /^(?:\/?(?:host|admin)\/|(?:checkout|booking-history|change-password|courts-details)\.html(?:\?|$))/.test(target);
     if (allowedReturn) {
-        location.replace(target);
+        location.replace(target.startsWith('/') ? target : '/' + target);
         return;
     }
 
@@ -83,9 +83,9 @@ async function finishSignIn(session) {
         return;
     }
     const destination = user.role === 'admin'
-        ? 'admin/'
+        ? '/admin/'
         : user.role === 'host'
-            ? 'host/'
+            ? '/host/'
             : 'profile.html';
     location.replace(destination);
 }

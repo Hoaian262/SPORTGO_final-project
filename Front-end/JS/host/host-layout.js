@@ -4,9 +4,9 @@ document.addEventListener("DOMContentLoaded", () => {
     window.hostReady = authorizeHost();
 
     async function authorizeHost() {
-        const returnTo = encodeURIComponent("host/" + location.pathname.split("/").pop() + location.search);
+        const returnTo = encodeURIComponent((location.pathname === "/host" ? "/host/" : location.pathname) + location.search);
         if (!api?.session()) {
-            location.replace(`../profile.html?return=${returnTo}`);
+            location.replace(`/profile.html?return=${returnTo}`);
             return false;
         }
 
@@ -20,7 +20,7 @@ document.addEventListener("DOMContentLoaded", () => {
             return true;
         } catch {
             api.save(null);
-            location.replace(`../profile.html?return=${returnTo}`);
+            location.replace(`/profile.html?return=${returnTo}`);
             return false;
         }
     }
@@ -112,8 +112,8 @@ document.addEventListener("DOMContentLoaded", () => {
         button.addEventListener("click", event => {
             event.preventDefault();
             const action = button.dataset.profileAction;
-            if (action === "profile") window.location.href = "profile.html";
-            else if (action === "password") window.location.href = "change-password.html";
+            if (action === "profile") window.location.href = "/host/profile.html";
+            else if (action === "password") window.location.href = "/host/change-password.html";
             else profileDropdown?.classList.remove("show");
         });
     });
@@ -123,7 +123,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     if (notificationBtn) {
         notificationBtn.addEventListener("click", () => {
-            window.location.href = "notifications.html";
+            window.location.href = "/host/notifications.html";
         });
     }
 

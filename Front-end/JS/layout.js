@@ -20,6 +20,10 @@ async function mount(placeholder) {
     const html = await response.text();
     const host = location.pathname.includes('/host/');
     const page = location.pathname.split('/').pop() || 'index.html';
+    // Scripts inserted with outerHTML do not run on the local server.
+    if (name === 'header' && !host && window.sportGoApi?.session()?.access_token) {
+        document.documentElement.classList.add('account-pending');
+    }
     placeholder.outerHTML = name === 'header' ? headerFor(html, page, host) : html;
     if (name === 'header' && !host) await import('./home-header.js');
 }

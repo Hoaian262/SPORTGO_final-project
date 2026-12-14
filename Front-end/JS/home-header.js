@@ -1,7 +1,8 @@
 ﻿(() => {
     const api = window.sportGoApi;
     const actions = document.querySelector('.header-actions');
-    if (!api || !actions || !api.session()) return;
+    const finishPending = () => document.documentElement.classList.remove('account-pending');
+    if (!api || !actions || !api.session()) return finishPending();
     const guestActions = [...actions.childNodes];
 
     const element = (tag, text, className) => {
@@ -32,11 +33,11 @@
             menu.append(profileLink);
             if (user.role === 'admin') {
                 const adminLink = element('a', 'Quản trị SportGo', 'home-account-admin');
-                adminLink.href = 'admin/';
+                adminLink.href = '/admin/';
                 menu.append(adminLink);
             } else if (user.role === 'host') {
                 const hostLink = element('a', 'Quản lý chủ sân', 'home-account-admin');
-                hostLink.href = 'host/';
+                hostLink.href = '/host/';
                 menu.append(hostLink);
             }
 
@@ -67,6 +68,8 @@
             actions.replaceChildren(details);
         } catch (error) {
             if (error.status === 401) api.save(null);
+        } finally {
+            finishPending();
         }
     }
 

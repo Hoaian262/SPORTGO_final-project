@@ -5,7 +5,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     try {
         if (!api?.session()) {
-            location.replace(`../profile.html?return=${encodeURIComponent('host/change-password.html')}`);
+            location.replace(`/profile.html?return=${encodeURIComponent('/host/change-password.html')}`);
             return;
         }
         const user = await api.request('auth/me', { auth: true });

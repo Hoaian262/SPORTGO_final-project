@@ -75,6 +75,10 @@ main .sg-live-panel.sg-auth {
 .sg-auth-label label { display: block; margin: 0; font-weight: 600; font-size: .9rem; color: #082d25; }
 .sg-auth-label a, .sg-auth-foot a, .sg-auth-forgot a { color: #096047; font-weight: 600; font-size: .85rem; }
 .sg-auth-forgot { margin: .45rem 0 0; color: #5b6b64; font-size: .85rem; line-height: 1.4; text-align: right; }
+.sg-auth-field[hidden], .sg-auth-resend[hidden] { display: none !important; }
+.sg-auth-resend { margin: -.55rem 0 0; color: #5b6b64; font-size: .85rem; line-height: 1.4; text-align: right; }
+.sg-auth-resend a { color: #096047; font-weight: 700; text-decoration: underline; text-underline-offset: 2px; }
+.sg-auth .sg-auth-input input[name="registrationOtp"] { text-align: center; letter-spacing: .35em; font-weight: 700; }
 .sg-auth-input {
     display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 0 6px 0 14px;
     border: 1.5px solid #d5e0d9; border-radius: 12px; background: #fbfdfb; transition: border-color .2s, box-shadow .2s;
