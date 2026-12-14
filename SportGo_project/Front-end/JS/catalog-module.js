@@ -68,11 +68,17 @@ async function catalog() {
     const sort = document.querySelector('#sort-courts');
     const categories = [...document.querySelectorAll('.sport-category')];
     const empty = document.querySelector('#empty-message');
+    const filtersPanel = document.querySelector('#court-filters');
+    const filtersToggle = document.querySelector('#filters-toggle');
+    const filterCount = document.querySelector('#filter-active-count');
+    const activeFilters = document.querySelector('#active-filters');
     if (!grid || !count) return;
 
     if (searchInput) searchInput.value = query.get('keyword') || query.get('search') || '';
     if (dateInput) dateInput.value = query.get('date') || '';
     if (district && query.has('district')) district.value = query.get('district');
+    if (minPrice && query.has('minPrice')) minPrice.value = query.get('minPrice');
+    if (maxPrice && query.has('maxPrice')) maxPrice.value = query.get('maxPrice');
     // The initial load reads the latest input even if submitted during setup.
     let ready = false;
     searchForm?.addEventListener('submit', event => {
@@ -127,13 +133,98 @@ async function catalog() {
         });
     }
 
+    const filterChips = [];
+    const addFilterChip = (label, clear) => {
+        const chip = node('button', null, {
+            type: 'button',
+            class: 'active-filter-chip',
+            title: 'Bỏ lọc: ' + label,
+            'aria-label': 'Bỏ lọc ' + label,
+        });
+        chip.append(node('span', label), node('i', null, { class: 'fa-solid fa-xmark', 'aria-hidden': 'true' }));
+        chip.addEventListener('click', () => { clear(); renderFilterControls(); load(1); });
+        filterChips.push(chip);
+    };
+    const renderFilterControls = () => {
+        filterChips.length = 0;
+        if (searchInput?.value.trim()) addFilterChip('Từ khóa: ' + searchInput.value.trim(), () => { searchInput.value = ''; });
+        if (dateInput?.value) addFilterChip('Ngày: ' + dateInput.value, () => { dateInput.value = ''; });
+        if (city?.value) addFilterChip(city.selectedOptions[0]?.textContent.trim() || 'Thành phố', () => { city.value = ''; });
+        if (district?.value) addFilterChip(district.selectedOptions[0]?.textContent.trim() || district.value, () => { district.value = ''; });
+        if (minPrice?.value || maxPrice?.value) {
+            const minLabel = minPrice?.value ? currency.format(Number(minPrice.value)) : '0đ';
+            const maxLabel = maxPrice?.value ? currency.format(Number(maxPrice.value)) : 'không giới hạn';
+            addFilterChip('Giá: ' + minLabel + ' – ' + maxLabel, () => {
+                if (minPrice) minPrice.value = '';
+                if (maxPrice) maxPrice.value = '';
+            });
+        }
+        for (const input of document.querySelectorAll('input[name="amenities"]:checked')) {
+            addFilterChip(input.closest('label')?.textContent.trim() || input.value, () => { input.checked = false; });
+        }
+        const ratingLabels = { '5': '5 sao', '4': '4 – dưới 5 sao', '3': 'Dưới 4 sao' };
+        for (const input of document.querySelectorAll('input[name="rating"]:checked')) {
+            addFilterChip(ratingLabels[input.value] || input.value, () => { input.checked = false; });
+        }
+        if (selectedSport) {
+            const selectedCategory = categories.find(item => item.dataset.sportId === selectedSport);
+            addFilterChip('Môn: ' + (selectedCategory?.textContent.trim() || 'Đang chọn'), () => {
+                selectedSport = '';
+                categories.forEach(item => item.classList.toggle('sport-category--active', item === allLink));
+            });
+        }
+
+        const total = filterChips.length;
+        if (filterCount) {
+            filterCount.hidden = total === 0;
+            filterCount.textContent = String(total);
+        }
+        if (activeFilters) {
+            activeFilters.hidden = total === 0;
+            activeFilters.replaceChildren(...filterChips);
+        }
+    };
+    const setFiltersOpen = open => {
+        filtersPanel?.classList.toggle('is-open', open);
+        filtersToggle?.setAttribute('aria-expanded', String(open));
+    };
+    filtersToggle?.addEventListener('click', () => {
+        const open = filtersToggle.getAttribute('aria-expanded') !== 'true';
+        setFiltersOpen(open);
+        if (open && window.matchMedia('(max-width: 768px)').matches) {
+            filtersPanel?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+    });
+    for (const control of document.querySelectorAll('#court-filters input, #court-filters select, #home-search, #booking-date')) {
+        control.addEventListener('input', renderFilterControls);
+        control.addEventListener('change', renderFilterControls);
+    }
+    document.querySelector('#filter-reset')?.addEventListener('click', () => {
+        if (searchInput) searchInput.value = '';
+        if (dateInput) dateInput.value = '';
+        if (city) city.value = '';
+        if (district) district.value = '';
+        if (minPrice) minPrice.value = '';
+        if (maxPrice) maxPrice.value = '';
+        if (sort) sort.value = 'name';
+        document.querySelectorAll('input[name="amenities"], input[name="rating"]').forEach(input => { input.checked = false; });
+        selectedSport = '';
+        categories.forEach(item => item.classList.toggle('sport-category--active', item === allLink));
+        renderFilterControls();
+        load(1);
+    });
+    document.querySelector('.filter-submit')?.addEventListener('click', async () => {
+        await load(1);
+        if (window.matchMedia('(max-width: 768px)').matches) setFiltersOpen(false);
+    });
+
     ready = true;
     if (sort) sort.addEventListener('change', () => load(1));
-    document.querySelector('.filter-submit')?.addEventListener('click', () => load(1));
 
     async function load(pageNumber) {
         count.textContent = 'Đang tải sân…';
         empty.hidden = true;
+        renderFilterControls();
         const selectedRatings = [...document.querySelectorAll('input[name="rating"]:checked')]
             .map(input => input.value);
         const pageSize = selectedRatings.length ? 100 : 9;
