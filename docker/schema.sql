@@ -173,13 +173,8 @@ BEGIN
             'BOOKING_CANNOT_BE_CANCELLED';
     END IF;
 
-    -- Only Admin can cancel paid bookings
-    IF v_booking.status = 'confirmed'
-       AND v_actor.role <> 'admin'
-    THEN
-        RAISE EXCEPTION
-            'ADMIN_APPROVAL_REQUIRED';
-    END IF;
+    -- A customer may request cancellation and refund for a paid booking.
+    -- The refund remains pending until an admin confirms it.
 
     -- Lock related slots
     PERFORM cs.id

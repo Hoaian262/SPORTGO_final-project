@@ -181,16 +181,20 @@ async function checkout() {
         contact.append(cancelAction);
         wire(cancelForm, status, async values => {
             if (!await confirmAction('Bạn có muốn hủy đơn này?')) return;
-            await write('bookings/' + bookingId + '/cancel', 'POST', { reason: values.get('reason') });
+            const cancellation = await write('bookings/' + bookingId + '/cancel', 'POST', { reason: values.get('reason') });
             booking.status = 'cancelled';
-            statusLabel.textContent = 'Trạng thái: Đã hủy';
+            statusLabel.textContent = cancellation?.refundRequired
+                ? 'Trạng thái: Đã hủy · Đang chờ Admin xử lý hoàn tiền'
+                : 'Trạng thái: Đã hủy';
             cancelAction.remove();
             if (timerId) clearInterval(timerId);
             holdBanner.classList.add('checkout-hold-banner--inactive');
             holdLabel.textContent = 'Trạng thái giữ sân:';
             holdClock.textContent = 'Đã hủy';
             for (const control of paymentForm.querySelectorAll('input, button')) control.disabled = true;
-            status.textContent = 'Đã hủy đơn đặt sân.';
+            status.textContent = cancellation?.refundRequired
+                ? 'Đã hủy đơn. Yêu cầu hoàn tiền đã được gửi đến Admin.'
+                : 'Đã hủy đơn đặt sân.';
         });
     }
 

@@ -244,3 +244,14 @@
 
 - Codex đổi các đường dẫn Admin từ `/admin/` sang `/admin/index.html` để tương thích với bản triển khai static.
 - Xác minh build frontend, 27 trang, liên kết nội bộ và cú pháp JavaScript đều đạt.
+
+## 15/12/2026 — Điều kiện nút kiểm duyệt sân Admin
+
+- Codex cập nhật `Front-end/JS/admin-module.js`: chỉ hiển thị nút Duyệt cho địa điểm có trạng thái `pending`; địa điểm đã duyệt không còn nút Duyệt và vẫn có nút Từ chối.
+- Kiểm tra cú pháp JavaScript bằng `node --check`.
+
+## 15/12/2026 — Luồng yêu cầu và xác nhận hoàn tiền Admin
+
+- Codex nối giao diện quản lý đơn với API hoàn tiền VNPay: lọc đơn đã hủy đang chờ hoàn, xem lý do/số tiền và xác nhận hoàn tiền từ modal chi tiết.
+- Codex chuẩn hóa trạng thái theo schema: booking giữ `cancelled`, refund dùng `pending/processing/success/failed`, payment chuyển `refunded` chỉ sau khi gateway xác nhận thành công; bổ sung migration cho khách hàng gửi yêu cầu hủy đơn đã thanh toán.
+- Đã kiểm tra cú pháp JavaScript và `git diff --check`; build .NET bị chặn do tiến trình API đang khóa file output.

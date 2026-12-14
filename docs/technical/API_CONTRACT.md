@@ -22,7 +22,7 @@ URL phát triển là `http://localhost:5292`. OpenAPI hiển thị tại `/swag
 | GET /api/bookings/{id} | Customer | Chi tiết đơn, slot, dịch vụ và trạng thái thanh toán |
 | POST /api/bookings | Customer | Nhận venueId, slotIds, contactName, contactPhone, contactEmail và note. Trả 201 |
 | PUT /api/bookings/{id}/checkout | Customer | Nhận services gồm serviceId và quantity, cùng voucherCode tùy chọn |
-| POST /api/bookings/{id}/cancel | Customer | Nhận reason, áp dụng chính sách hủy của PostgreSQL |
+| POST /api/bookings/{id}/cancel | Customer | Nhận reason; đơn đã thanh toán hợp lệ sẽ chuyển `cancelled` và tạo refund `pending` để Admin xử lý |
 | GET /api/customer/wishlist | Customer | Địa điểm yêu thích đang công khai |
 | PUT, DELETE /api/customer/wishlist/{venueId} | Customer | Lưu hoặc bỏ lưu |
 | POST /api/customer/reviews/{bookingId} | Customer | Nhận rating và comment. Chỉ dành cho đơn đã hoàn thành của người gọi |
@@ -61,7 +61,7 @@ URL phát triển là `http://localhost:5292`. OpenAPI hiển thị tại `/swag
 | POST /api/admin/venues/{id}/review | Admin | approve cần ít nhất một sân con và môn thể thao đang hoạt động; từ chối nhận reason bắt buộc để Host bổ sung |
 | GET /api/admin/records/{resource} | Admin | Trang dữ liệu users, courts, sports, bookings, payments, reconciliation, vouchers, reviews hoặc refunds |
 | GET /api/admin/bookings/{id} | Admin | Chi tiết đơn gồm địa điểm, voucher, slot, dịch vụ, trạng thái thanh toán và yêu cầu hoàn tiền |
-| POST /api/admin/bookings/{bookingId}/refunds/{refundId}/process | Admin | Gửi yêu cầu hoàn toàn bộ qua VNPay; chỉ chữ ký hợp lệ với responseCode=00 và transactionStatus=00 mới đổi booking/payment sang refunded; trạng thái đang xử lý trả 202 |
+| POST /api/admin/bookings/{bookingId}/refunds/{refundId}/process | Admin | Gửi yêu cầu hoàn toàn bộ qua VNPay; chỉ responseCode=00 và transactionStatus=00 mới chuyển refund sang `success` và payment sang `refunded`; trạng thái đang xử lý trả 202 |
 | PUT /api/admin/users/{id}/active | Admin | Bật hoặc tắt tài khoản Customer và Host |
 | PUT /api/admin/reviews/{id}/visibility | Admin | Ẩn hoặc hiện đánh giá |
 | GET, POST /api/host/vouchers | Host | Danh sách và tạo voucher của địa điểm sở hữu |
@@ -94,4 +94,4 @@ Các route trên đều hiện diện trong source. OpenAPI JSON là nguồn ki�
 
 Status chung cho route bảo vệ là 401 khi thiếu hoặc sai token và 403 khi sai role. Validation trả 400. Tài nguyên không thấy hoặc ngoài phạm vi thường trả 404 hoặc mảng rỗng cho danh sách. Xung đột slot, mã trùng và booking hết hạn có thể trả 409. Voucher không hợp lệ khi checkout trả 422. Lỗi RPC nghiệp vụ đã ánh xạ dùng mã trong `ProblemDetails.title`, ví dụ `SLOT_NOT_AVAILABLE`, `BOOKING_EXPIRED` và `INVALID_VOUCHER`. IPN dùng mã riêng của VNPay.
 
-Refund toàn bộ qua VNPay Sandbox dùng endpoint Admin ở trên. Hoàn tiền chỉ chuyển booking/payment sang refunded khi response có chữ ký hợp lệ và VNPay trả responseCode=00, transactionStatus=00; trạng thái đang xử lý không được coi là hoàn tất. Cần cấu hình `VNP_API_URL` thành `https://sandbox.vnpayment.vn/merchant_webapi/api/transaction`. Hoàn từng phần và truy vấn trạng thái refund đang xử lý chưa được triển khai. [Module Ownership](MODULE_OWNERSHIP.md)
+Refund toàn bộ qua VNPay Sandbox dùng endpoint Admin ở trên. Hủy đơn đã thanh toán giữ booking ở trạng thái `cancelled`; refund chỉ chuyển `pending` sang `success` và payment sang `refunded` khi phản hồi có chữ ký hợp lệ, `responseCode=00` và `transactionStatus=00`. Trạng thái đang xử lý không được coi là hoàn tất. Cần cấu hình `VNP_API_URL` thành `https://sandbox.vnpayment.vn/merchant_webapi/api/transaction`. Hoàn từng phần và truy vấn trạng thái refund đang xử lý chưa được triển khai. [Module Ownership](MODULE_OWNERSHIP.md)
