@@ -151,15 +151,33 @@ public sealed class CatalogRepository(DbConnectionFactory database)
     {
         await using var connection = await database.CreateConnectionAsync(cancellationToken);
         return await connection.QueryAsync<Slot>(new CommandDefinition("""
-            SELECT cs.id, cs.start_at AS StartAt, cs.end_at AS EndAt, cs.price, cs.status AS Status
-            FROM public.court_slots cs
-            JOIN public.courts c ON c.id = cs.court_id
+            WITH slot_availability AS (
+                SELECT cs.id, cs.court_id, cs.start_at, cs.end_at, cs.price,
+                       CASE
+                           WHEN cs.status::text = 'available' AND EXISTS (
+                               SELECT 1
+                               FROM public.booking_items bi
+                               JOIN public.bookings b ON b.id = bi.booking_id
+                               WHERE bi.slot_id = cs.id
+                                 AND (
+                                     b.status::text IN ('confirmed', 'completed')
+                                     OR (b.status::text = 'pending_payment' AND b.expires_at > now())
+                                 )
+                           ) THEN 'booked'
+                           ELSE cs.status::text
+                       END AS status
+                FROM public.court_slots cs
+            )
+            SELECT slot.id, slot.start_at AS StartAt, slot.end_at AS EndAt,
+                   slot.price, slot.status AS Status
+            FROM slot_availability slot
+            JOIN public.courts c ON c.id = slot.court_id
             JOIN public.sports s ON s.id = c.sport_id
             WHERE c.id = @id AND c.is_active AND s.is_active AND public.is_public_venue(c.venue_id)
-              AND (@includeUnavailable OR cs.status = 'available') AND cs.start_at > now()
-              AND cs.start_at >= (@date::timestamp AT TIME ZONE 'Asia/Ho_Chi_Minh')
-              AND cs.start_at < ((@date::date + 1)::timestamp AT TIME ZONE 'Asia/Ho_Chi_Minh')
-            ORDER BY cs.start_at, cs.id
+              AND (@includeUnavailable OR slot.status = 'available') AND slot.start_at > now()
+              AND slot.start_at >= (@date::timestamp AT TIME ZONE 'Asia/Ho_Chi_Minh')
+              AND slot.start_at < ((@date::date + 1)::timestamp AT TIME ZONE 'Asia/Ho_Chi_Minh')
+            ORDER BY slot.start_at, slot.id
             """, new { id, date = date.ToDateTime(TimeOnly.MinValue), includeUnavailable },
             cancellationToken: cancellationToken));
     }

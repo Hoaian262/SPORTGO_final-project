@@ -249,3 +249,7 @@
 
 - Codex sửa cách đọc discountType và discountValue. Kiểm tra Chrome local với SPORTGO10, tải lại sau khi đóng và voucher cố định giả lập 50.000 đồng. Build và kiểm tra 27 trang thành công.
 
+## 15/12/2026 — Đánh dấu khung giờ đã có đặt sân
+
+- Codex cập nhật truy vấn lịch sân để đánh dấu `booked` khi slot còn bị trả về `available` nhưng có booking đang chờ thanh toán còn hạn hoặc booking đã xác nhận gắn với slot đó. Khi dữ liệu có nhiều dòng cùng sân/giờ, giao diện ưu tiên trạng thái đã giữ/đặt để không chọn nhầm dòng `available`; cập nhật cache-bust trang chi tiết.
+- Chưa chạy kiểm thử theo yêu cầu tác vụ; cần khởi động lại API và kiểm tra một booking thực tế.
