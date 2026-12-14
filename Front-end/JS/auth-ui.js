@@ -340,7 +340,9 @@ export function decorateAuth({ panel, form, status, tabs, mode, query, finishSig
     form.append(status);
 
     const main = node('div', null, { class: 'sg-auth-main' });
-    main.append(panel.querySelector('h1'), node('p', intro, { class: 'sg-auth-intro' }));
+    const introText = node('p', intro, { class: 'sg-auth-intro' });
+    if (mode === 'login' || mode === 'register') introText.classList.add('sg-auth-intro-centered');
+    main.append(panel.querySelector('h1'), introText);
 
     tabs.remove(); // thay bằng liên kết chuyển đổi ở cuối biểu mẫu
     const switchTo = (view, text) => node('a', text, { href: 'profile.html?view=' + view + options });
