@@ -93,9 +93,15 @@ main .sg-live-panel.sg-auth {
 .sg-auth-input button svg { width: 20px; height: 20px; }
 .sg-auth form .court-card-button {
     width: 100%; min-height: 52px; margin: 4px 0 0; border: 0; border-radius: 12px;
-    background: #096047; color: #fff; font-size: 1rem; font-weight: 700; cursor: pointer; transition: background-color .2s;
+    background: #096047; color: #fff; font-size: 1rem; font-weight: 700; cursor: pointer;
+    transition: background-color .2s, box-shadow .2s, transform .2s;
 }
-.sg-auth form .court-card-button:hover { background: #082d25; }
+.sg-auth form .court-card-button:is(:hover, :active, :focus-visible) {
+    background: #0b805f;
+    font-weight: 800;
+    box-shadow: 0 0 0 4px #b7ed6266;
+    transform: translateY(-1px);
+}
 .sg-auth form .court-card-button:disabled { opacity: .65; cursor: wait; }
 .sg-auth .sg-auth-status { margin: 0; padding: 10px 14px; border-radius: 10px; background: #eef4f0; color: #082d25; font-size: .9rem; line-height: 1.5; }
 .sg-auth .sg-auth-status:empty { padding: 0; margin-top: -18px; }
