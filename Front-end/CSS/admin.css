@@ -1176,6 +1176,126 @@ textarea:focus {
     background: var(--admin-primary);
 }
 
+.sg-voucher-form-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 2000;
+    align-items: flex-start;
+    justify-content: center;
+    padding: clamp(18px, 4vw, 56px);
+    overflow-y: auto;
+    background: rgba(9, 35, 27, .62);
+}
+
+.sg-voucher-form-overlay.is-open {
+    display: flex;
+}
+
+.sg-voucher-form-panel {
+    width: min(100%, 980px);
+    margin: auto;
+    padding: clamp(20px, 4vw, 40px);
+    border: 1px solid var(--admin-border);
+    border-radius: 18px;
+    background: var(--admin-surface, #fff);
+    box-shadow: 0 24px 80px rgba(0, 0, 0, .25);
+}
+
+.sg-voucher-form-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 24px;
+}
+
+.sg-voucher-form-header h2 {
+    margin: 0;
+}
+
+.sg-voucher-form {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+    align-items: end;
+}
+
+.sg-voucher-form > label {
+    min-width: 0;
+    margin: 0;
+}
+
+.sg-voucher-form > label > input,
+.sg-voucher-form > label > select {
+    width: 100%;
+    min-height: 42px;
+    box-sizing: border-box;
+}
+
+.sg-voucher-form-actions {
+    display: flex;
+    justify-content: flex-end;
+    grid-column: 1 / -1;
+    margin-top: 8px;
+}
+
+body.sg-voucher-modal-open {
+    overflow: hidden;
+}
+
+@media (max-width: 640px) {
+    .sg-voucher-form-overlay {
+        padding: 12px;
+    }
+
+    .sg-voucher-form {
+        grid-template-columns: 1fr;
+    }
+
+    .sg-voucher-form-actions {
+        grid-column: auto;
+    }
+}
+
+.sg-export-menu {
+    position: relative;
+    display: inline-flex;
+}
+
+.sg-export-menu-list {
+    position: absolute;
+    top: calc(100% + 6px);
+    right: 0;
+    z-index: 30;
+    min-width: 170px;
+    padding: 6px;
+    border: 1px solid var(--admin-border);
+    border-radius: 10px;
+    background: var(--admin-surface, #fff);
+    box-shadow: 0 12px 28px rgba(16, 61, 50, .16);
+}
+
+.sg-export-menu-item {
+    display: block;
+    width: 100%;
+    padding: 9px 11px;
+    border: 0;
+    border-radius: 7px;
+    background: transparent;
+    color: var(--admin-text);
+    text-align: left;
+    cursor: pointer;
+    font: inherit;
+    font-size: 13px;
+}
+
+.sg-export-menu-item:hover,
+.sg-export-menu-item:focus-visible {
+    background: var(--admin-soft, #eef6f1);
+    outline: none;
+}
+
 /* =====================================================
    RESPONSIVE CHO MÀN HÌNH NHỎ & IN BÁO CÁO
 ===================================================== */
