@@ -70,17 +70,18 @@ async function catalog() {
     const empty = document.querySelector('#empty-message');
     if (!grid || !count) return;
 
-    let sports = [];
-    let amenities = [];
-    try {
-        sports = await api.request('catalog/sports');
-    } catch (error) {
+    const [sportsResult, amenitiesResult] = await Promise.allSettled([
+        api.request('catalog/sports'),
+        api.request('catalog/amenities')
+    ]);
+    const sports = sportsResult.status === 'fulfilled' ? sportsResult.value : [];
+    const amenities = amenitiesResult.status === 'fulfilled' ? amenitiesResult.value : [];
+    if (sportsResult.status === 'rejected') {
+        const error = sportsResult.reason;
         count.textContent = error instanceof TypeError && /fetch/i.test(error.message)
             ? 'Không kết nối được máy chủ. Danh mục môn thể thao chưa tải được.'
             : error.message;
     }
-    try { amenities = await api.request('catalog/amenities'); }
-    catch { amenities = []; }
 
     const normalize = value => String(value || '').normalize('NFD')
         .replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D')

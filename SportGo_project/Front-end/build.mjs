@@ -43,6 +43,22 @@ for (const [directory, allowed] of Object.entries(assets)) {
     copyAssets(source, target, allowed);
 }
 
+function resourceHints(page) {
+    const hints = new Set();
+    if (page.includes('JS/api.js')) {
+        hints.add(`<link rel="preconnect" href="${apiUrl.origin}" crossorigin>`);
+    }
+    // Start fetching entry points without changing execution order.
+    for (const [, module, src] of page.matchAll(/<script (type="module" )?src="((?:\.\.\/)?JS\/[\w/-]+\.js(?:\?v=\d+)?)"/g)) {
+        if (module) {
+            hints.add(`<link rel="modulepreload" href="${src}">`);
+        } else if (/\/(api|host-layout)\.js/.test(src)) {
+            hints.add(`<link rel="preload" as="script" href="${src}">`);
+        }
+    }
+    return [...hints].join('\n    ');
+}
+
 for (const directory of ['', 'host', 'admin']) {
     const source = join(root, directory);
     const destination = join(output, directory);
@@ -63,6 +79,8 @@ for (const directory of ['', 'host', 'admin']) {
                     host ? '' : '<script src="JS/home-header.js"></script>');
         }
 
+        const hints = resourceHints(page);
+        if (hints) page = page.replace('</head>', `    ${hints}\n</head>`);
         writeFileSync(join(destination, entry.name), page);
     }
 }
