@@ -217,6 +217,11 @@ async function catalog() {
     const district = document.querySelector('#filter-district');
     const minPrice = document.querySelector('[name="min-price"]');
     const maxPrice = document.querySelector('[name="max-price"]');
+    const minPriceSlider = document.querySelector('#price-range-min');
+    const maxPriceSlider = document.querySelector('#price-range-max');
+    const priceRangeSlider = document.querySelector('#price-range-slider');
+    const priceRangeLabel = document.querySelector('#price-range-label');
+    const MAX_PRICE = 1_000_000;
     const sort = document.querySelector('#sort-courts');
     const categories = [...document.querySelectorAll('.sport-category')];
     const empty = document.querySelector('#empty-message');
@@ -229,8 +234,53 @@ async function catalog() {
     if (searchInput) searchInput.value = query.get('keyword') || query.get('search') || '';
     if (dateInput) dateInput.value = query.get('date') || '';
     if (district && query.has('district')) district.value = query.get('district');
-    if (minPrice && query.has('minPrice')) minPrice.value = query.get('minPrice');
-    if (maxPrice && query.has('maxPrice')) maxPrice.value = query.get('maxPrice');
+    if (minPrice) minPrice.value = query.has('minPrice') ? query.get('minPrice') : '0';
+    if (maxPrice) maxPrice.value = query.has('maxPrice') ? query.get('maxPrice') : String(MAX_PRICE);
+    const readPriceBound = (input, fallback) => input?.value === '' || !input
+        ? fallback
+        : Math.max(0, Math.min(MAX_PRICE, Number(input.value) || 0));
+    if (minPrice) minPrice.value = String(readPriceBound(minPrice, 0));
+    if (maxPrice) maxPrice.value = String(readPriceBound(maxPrice, MAX_PRICE));
+    if (minPrice && maxPrice && Number(minPrice.value) > Number(maxPrice.value)) {
+        minPrice.value = maxPrice.value;
+    }
+    const syncPriceRange = source => {
+        let minimum = readPriceBound(minPrice, 0);
+        let maximum = readPriceBound(maxPrice, MAX_PRICE);
+        if (source === 'minimum-slider') {
+            minimum = Number(minPriceSlider.value);
+            if (minimum > maximum) minimum = maximum;
+            if (minPrice) minPrice.value = String(minimum);
+        } else if (source === 'maximum-slider') {
+            maximum = Number(maxPriceSlider.value);
+            if (maximum < minimum) maximum = minimum;
+            if (maxPrice) maxPrice.value = String(maximum);
+        } else if (source === 'minimum-input') {
+            if (minPrice.value !== '' && Number(minPrice.value) !== minimum) minPrice.value = String(minimum);
+            if (minimum > maximum) {
+                minimum = maximum;
+                minPrice.value = String(minimum);
+            }
+        } else if (source === 'maximum-input') {
+            if (maxPrice.value !== '' && Number(maxPrice.value) !== maximum) maxPrice.value = String(maximum);
+            if (maximum < minimum) {
+                maximum = minimum;
+                maxPrice.value = String(maximum);
+            }
+        }
+        minimum = Math.min(minimum, maximum);
+        if (minPriceSlider) minPriceSlider.value = String(minimum);
+        if (maxPriceSlider) maxPriceSlider.value = String(maximum);
+        if (priceRangeSlider) {
+            priceRangeSlider.style.setProperty('--price-range-start', `${minimum / MAX_PRICE * 100}%`);
+            priceRangeSlider.style.setProperty('--price-range-end', `${maximum / MAX_PRICE * 100}%`);
+        }
+        if (priceRangeLabel) {
+            const format = value => `${value.toLocaleString('vi-VN')}đ`;
+            priceRangeLabel.textContent = `${format(minimum)} đến ${format(maximum)}`;
+        }
+    };
+    syncPriceRange();
     // The initial load reads the latest input even if submitted during setup.
     let ready = false;
     searchForm?.addEventListener('submit', event => {
@@ -386,12 +436,15 @@ async function catalog() {
             district.value = '';
             district.dispatchEvent(new Event('change', { bubbles: true }));
         });
-        if (minPrice?.value || maxPrice?.value) {
+        const selectedMinimum = Number(minPrice?.value || 0);
+        const selectedMaximum = Number(maxPrice?.value || MAX_PRICE);
+        if (selectedMinimum > 0 || selectedMaximum < MAX_PRICE) {
             const minLabel = minPrice?.value ? currency.format(Number(minPrice.value)) : '0đ';
             const maxLabel = maxPrice?.value ? currency.format(Number(maxPrice.value)) : 'không giới hạn';
             addFilterChip('Giá: ' + minLabel + ' – ' + maxLabel, () => {
-                if (minPrice) minPrice.value = '';
-                if (maxPrice) maxPrice.value = '';
+                if (minPrice) minPrice.value = '0';
+                if (maxPrice) maxPrice.value = String(MAX_PRICE);
+                syncPriceRange();
             });
         }
         for (const input of document.querySelectorAll('input[name="amenities"]:checked')) {
@@ -430,6 +483,12 @@ async function catalog() {
             filtersPanel?.scrollIntoView({ behavior: 'smooth', block: 'start' });
         }
     });
+    minPrice?.addEventListener('input', () => syncPriceRange('minimum-input'));
+    minPrice?.addEventListener('change', () => syncPriceRange('minimum-input'));
+    maxPrice?.addEventListener('input', () => syncPriceRange('maximum-input'));
+    maxPrice?.addEventListener('change', () => syncPriceRange('maximum-input'));
+    minPriceSlider?.addEventListener('input', () => syncPriceRange('minimum-slider'));
+    maxPriceSlider?.addEventListener('input', () => syncPriceRange('maximum-slider'));
     for (const control of document.querySelectorAll('#court-filters input, #court-filters select, #home-search, #booking-date')) {
         control.addEventListener('input', renderFilterControls);
         control.addEventListener('change', renderFilterControls);
@@ -442,8 +501,9 @@ async function catalog() {
             district.value = '';
             district.dispatchEvent(new Event('change', { bubbles: true }));
         }
-        if (minPrice) minPrice.value = '';
-        if (maxPrice) maxPrice.value = '';
+        if (minPrice) minPrice.value = '0';
+        if (maxPrice) maxPrice.value = String(MAX_PRICE);
+        syncPriceRange();
         if (sort) sort.value = 'name';
         document.querySelectorAll('input[name="amenities"], input[name="rating"]').forEach(input => { input.checked = false; });
         selectedSport = '';
@@ -471,8 +531,8 @@ async function catalog() {
             search: searchInput?.value.trim(),
             city: city?.value,
             district: district?.value,
-            minPrice: minPrice?.value,
-            maxPrice: maxPrice?.value,
+            minPrice: Number(minPrice?.value || 0) > 0 ? minPrice.value : '',
+            maxPrice: Number(maxPrice?.value || MAX_PRICE) < MAX_PRICE ? maxPrice.value : '',
             sportId: selectedSport,
             sort: sort?.value === 'price-low' ? 'price-asc' : sort?.value === 'price-high' ? 'price-desc' : (sort?.value || 'name')
         };
