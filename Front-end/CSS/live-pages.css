@@ -145,6 +145,12 @@
 .account-favorite-remove { position: absolute; top: .65rem; right: .65rem; display: grid; width: 2.4rem; height: 2.4rem; place-items: center; border: 0; border-radius: 50%; background: #fff; color: #b8444d; box-shadow: 0 2px 10px #102f2420; cursor: pointer; }
 .account-favorite-remove:hover { transform: scale(1.05); background: #fff3f3; }
 .account-favorite-remove:disabled { opacity: .55; cursor: wait; }
+.venue-favorite-toggle { position: absolute; z-index: 2; top: .65rem; right: .65rem; display: grid; width: 2.4rem; height: 2.4rem; place-items: center; border: 0; border-radius: 50%; background: #fff; color: #66766d; box-shadow: 0 2px 10px #102f2420; cursor: pointer; }
+.venue-favorite-toggle:hover { transform: scale(1.05); background: #fff3f3; color: #b8444d; }
+.venue-favorite-toggle.is-favorite { color: #b8444d; }
+.venue-favorite-toggle:disabled { opacity: .6; cursor: wait; }
+.venue-favorite-status { position: absolute; z-index: 2; top: 3.35rem; right: .65rem; max-width: calc(100% - 1.3rem); padding: .35rem .5rem; border-radius: .4rem; background: #fff; color: #8f343a; box-shadow: 0 2px 10px #102f2420; font-size: .68rem; }
+.venue-favorite-status:empty { display: none; }
 .account-favorite-body { display: grid; gap: .45rem; padding: .85rem; }
 .account-favorite-body h3 { margin: 0; color: #123b2e; font-size: 1rem; }
 .account-favorite-address { display: -webkit-box; min-height: 2.6em; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; margin: 0; color: #66776e; font-size: .82rem; line-height: 1.4; }

@@ -71,13 +71,55 @@ function legacyVenueFor(venue) {
         : null;
 }
 
-function venueCard(venue, date, featured = false) {
+function venueCard(venue, date, featured = false, favoriteIds = new Set()) {
     const card = node('article', null, { class: featured ? 'home-court-card' : 'court-card' });
     const image = node('div', null, { class: featured ? 'home-court-image' : 'court-card-image' });
     const imageUrl = imageSource(venue.coverImage) ?? 'images/court-header.jpeg';
     const photo = node('img', null, { src: imageUrl, alt: venue.name, loading: 'lazy' });
     photo.addEventListener('error', () => { photo.src = 'images/court-header.jpeg'; }, { once: true });
-    image.append(photo);
+    const venueId = String(venue.id);
+    const isFavorite = favoriteIds.has(venueId);
+    const favorite = node('button', null, {
+        type: 'button',
+        class: `venue-favorite-toggle${isFavorite ? ' is-favorite' : ''}`,
+        'aria-label': `${isFavorite ? 'Bỏ' : 'Thêm'} ${venue.name} ${isFavorite ? 'khỏi' : 'vào'} danh sách yêu thích`,
+        'aria-pressed': String(isFavorite),
+        title: isFavorite ? 'Bỏ yêu thích' : 'Thêm vào yêu thích'
+    });
+    const heart = node('i', null, {
+        class: `${isFavorite ? 'fa-solid' : 'fa-regular'} fa-heart`,
+        'aria-hidden': 'true'
+    });
+    favorite.append(heart);
+    const favoriteStatus = node('span', null, { class: 'venue-favorite-status', role: 'status', 'aria-live': 'polite' });
+    favorite.addEventListener('click', async event => {
+        event.preventDefault();
+        event.stopPropagation();
+        if (!api.session()) {
+            const returnTo = `courts-details.html?id=${encodeURIComponent(venueId)}&source=api`;
+            location.assign('profile.html?view=login&return=' + encodeURIComponent(returnTo));
+            return;
+        }
+        favorite.disabled = true;
+        favoriteStatus.textContent = '';
+        const removing = favoriteIds.has(venueId);
+        try {
+            await write(`customer/wishlist/${encodeURIComponent(venueId)}`, removing ? 'DELETE' : 'PUT');
+            if (removing) favoriteIds.delete(venueId);
+            else favoriteIds.add(venueId);
+            const saved = favoriteIds.has(venueId);
+            favorite.classList.toggle('is-favorite', saved);
+            favorite.setAttribute('aria-pressed', String(saved));
+            favorite.setAttribute('aria-label', `${saved ? 'Bỏ' : 'Thêm'} ${venue.name} ${saved ? 'khỏi' : 'vào'} danh sách yêu thích`);
+            favorite.title = saved ? 'Bỏ yêu thích' : 'Thêm vào yêu thích';
+            heart.className = `${saved ? 'fa-solid' : 'fa-regular'} fa-heart`;
+        } catch (error) {
+            favoriteStatus.textContent = error.message || 'Không thể cập nhật yêu thích lúc này.';
+        } finally {
+            favorite.disabled = false;
+        }
+    });
+    image.append(photo, favorite, favoriteStatus);
     const content = node('div', null, { class: featured ? 'home-court-content' : 'court-card-content' });
     const details = link('Xem chi tiết', venueLink(venue.id) + (date ? '&date=' + encodeURIComponent(date) : ''));
     if (featured) details.className = 'home-court-button';
@@ -139,12 +181,15 @@ async function catalog() {
         if (ready) load(1);
     });
 
-    const [sportsResult, amenitiesResult] = await Promise.allSettled([
+    const [sportsResult, amenitiesResult, favoritesResult] = await Promise.allSettled([
         api.request('catalog/sports'),
-        api.request('catalog/amenities')
+        api.request('catalog/amenities'),
+        api.session() ? api.request('customer/wishlist', { auth: true }) : Promise.resolve([])
     ]);
     const sports = sportsResult.status === 'fulfilled' ? sportsResult.value : [];
     const amenities = amenitiesResult.status === 'fulfilled' ? amenitiesResult.value : [];
+    const favoriteIds = new Set(favoritesResult.status === 'fulfilled'
+        ? favoritesResult.value.map(venue => String(venue.id)) : []);
     if (sportsResult.status === 'rejected') {
         const error = sportsResult.reason;
         count.textContent = error instanceof TypeError && /fetch/i.test(error.message)
@@ -419,7 +464,7 @@ async function catalog() {
                     pageSize: 9,
                 };
             }
-            grid.replaceChildren(...result.items.map(venue => venueCard(venue, dateInput?.value)));
+            grid.replaceChildren(...result.items.map(venue => venueCard(venue, dateInput?.value, false, favoriteIds)));
             count.textContent = `Hiển thị ${result.total} sân thể thao`;
             empty.hidden = result.items.length > 0;
             if (!result.items.length) empty.textContent = 'Không tìm thấy sân phù hợp với bộ lọc.';
@@ -524,12 +569,15 @@ async function home() {
     animateSearchPlaceholder(document.querySelector('#home-search'));
     grid.replaceChildren(message('Đang tải danh mục…'));
     try {
-        const [venues, sports] = await Promise.all([
-            api.request('catalog/venues?pageSize=6'), api.request('catalog/sports')
+        const [venues, sports, favorites] = await Promise.all([
+            api.request('catalog/venues?pageSize=6'),
+            api.request('catalog/sports'),
+            api.session() ? api.request('customer/wishlist', { auth: true }).catch(() => []) : Promise.resolve([])
         ]);
         document.querySelector('[data-live-count="venues"]').textContent = venues.total;
         document.querySelector('[data-live-count="sports"]').textContent = sports.length;
-        grid.replaceChildren(...venues.items.map(venue => venueCard(venue, null, true)));
+        const favoriteIds = new Set(favorites.map(venue => String(venue.id)));
+        grid.replaceChildren(...venues.items.map(venue => venueCard(venue, null, true, favoriteIds)));
     } catch (error) {
         const text = error instanceof TypeError && /fetch/i.test(error.message)
             ? 'Không thể kết nối đến máy chủ SportGo. Kiểm tra API đang chạy rồi thử lại.'
