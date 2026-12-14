@@ -1238,3 +1238,33 @@ textarea:focus {
     color: var(--admin-text);
     font-size: 13.5px;
 }
+/* Sửa topbar trên màn hình nhỏ */
+@media (max-width: 768px) {
+    .sg-admin-topbar {
+        padding: 0 12px;
+        gap: 8px;
+    }
+
+    .sg-topbar-breadcrumb {
+        min-width: 0;
+        gap: 6px;
+        font-size: 13px;
+        white-space: nowrap;
+        overflow: hidden;
+    }
+
+    .sg-topbar-right {
+        gap: 8px;
+        flex-shrink: 0;
+    }
+
+    /* Ẩn tên và chức vụ, chỉ giữ avatar */
+    .sg-user-meta {
+        display: none;
+    }
+
+    .sg-topbar-user-trigger {
+        gap: 6px;
+        padding: 4px;
+    }
+}
