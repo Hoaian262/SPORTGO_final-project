@@ -327,6 +327,9 @@ export function decorateAuth({ panel, form, status, tabs, mode, query, finishSig
 
     panel.classList.add('sg-auth');
     panel.querySelector('h1').textContent = title;
+    if (mode === 'login' || mode === 'register') {
+        panel.querySelector('h1').classList.add('sg-auth-display-title');
+    }
 
     const fields = Object.fromEntries(
         [...form.querySelectorAll('input')].map(input => [input.name, decorateField(input, mode, options)])
