@@ -278,7 +278,14 @@ async function loadApiVenue() {
             const byTime = new Map();
             for (const slot of slots) {
                 const time = clock.format(new Date(slot.startAt));
-                if (!byTime.has(time)) byTime.set(time, slot);
+                const current = byTime.get(time);
+                const slotStatus = String(slot.status ?? slot.Status ?? '').toLowerCase();
+                const currentStatus = String(current?.status ?? current?.Status ?? '').toLowerCase();
+                // If duplicate rows exist for the same court/time, an occupied
+                // row must win so an available duplicate cannot paint it green.
+                if (!current || (currentStatus === 'available' && slotStatus !== 'available')) {
+                    byTime.set(time, slot);
+                }
             }
             const row = body.insertRow();
             const name = element('th', court.name);
@@ -286,13 +293,14 @@ async function loadApiVenue() {
             row.append(name);
             for (const time of timeSlots) {
                 const slot = byTime.get(time);
-                const isAvailable = slot?.status === 'available';
+                const status = String(slot?.status ?? slot?.Status ?? '').toLowerCase();
+                const isAvailable = status === 'available';
                 const control = element(isAvailable ? 'button' : 'span');
                 control.className = 'booking-slot booking-slot--' + (isAvailable ? 'available' : 'booked');
                 const endTime = slot?.endAt ? clock.format(new Date(slot.endAt)) : null;
                 const slotTime = slot && endTime ? `${time}–${endTime}` : time;
-                const stateLabel = !slot ? 'Không có lịch' : slot.status === 'held' ? 'Đang được giữ' :
-                    slot.status === 'booked' ? 'Đã được đặt' : 'Không khả dụng';
+                const stateLabel = !slot ? 'Không có lịch' : status === 'held' ? 'Đang được giữ' :
+                    status === 'booked' ? 'Đã được đặt' : 'Không khả dụng';
                 control.setAttribute('aria-label', court.name + ', ' + slotTime + ', ' +
                     (isAvailable ? 'Còn trống' : stateLabel));
                 if (isAvailable) {
