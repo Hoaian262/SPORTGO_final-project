@@ -159,7 +159,7 @@ function logAdminAction(actionText, targetText) {
             }).format(new Date())
         });
         sessionStorage.setItem(AUDIT_KEY, JSON.stringify(logs.slice(0, 15)));
-    } catch {}
+    } catch { }
 }
 
 function getAdminLogs() {
@@ -268,7 +268,7 @@ async function refreshAdminBellDot(bellDot) {
         const readSet = getReadNotifIds();
         const unreadCount = notifications.filter(n => !readSet.has(n.id)).length;
         bellDot.hidden = unreadCount === 0;
-    } catch {}
+    } catch { }
 }
 
 /* =====================================================
@@ -293,7 +293,7 @@ function exportToCsv(filename, headers, rows) {
 
 async function logoutAdmin() {
     if (!window.confirm('Bạn có chắc chắn muốn đăng xuất không?')) return;
-    try { await write('auth/logout', 'POST'); } catch {}
+    try { await write('auth/logout', 'POST'); } catch { }
     api.save(null);
     location.replace('../profile.html?view=login');
 }
@@ -434,19 +434,9 @@ function buildHostLikeShell(user) {
     const workspace = node('div', null, { class: 'sg-admin-workspace' });
     const topbar = node('header', null, { class: 'sg-admin-topbar' });
 
-    const leftTop = node('div', null, { style: 'display:flex;align-items:center;gap:10px;' });
-    const mobileMenuBtn = node('button', null, {
-        type: 'button',
-        class: 'sg-mobile-menu-btn',
-        'aria-label': 'Mở menu điều hướng'
-    });
-    mobileMenuBtn.append(node('i', null, { class: 'fa-solid fa-bars' }));
-    mobileMenuBtn.addEventListener('click', () => shell.classList.toggle('is-mobile-open'));
-
     const crumb = node('div', null, { class: 'sg-topbar-breadcrumb' });
     const currentTabLabel = node('strong', 'Tổng quan');
     crumb.append(node('span', 'Admin'), node('i', null, { class: 'fa-solid fa-chevron-right' }), currentTabLabel);
-    leftTop.append(mobileMenuBtn, crumb);
 
     const topRight = node('div', null, { class: 'sg-topbar-right' });
     const bell = node('a', null, { href: '#notifications', class: 'sg-topbar-bell', title: 'Trung tâm cảnh báo Admin' });
@@ -495,8 +485,7 @@ function buildHostLikeShell(user) {
 
     userMenu.append(trigger, dropdown);
     topRight.append(bell, userMenu);
-    topbar.append(leftTop, topRight);
-
+    topbar.append(crumb, topRight);
     const main = document.querySelector('main') || node('main');
     main.className = 'sg-admin-main';
     workspace.append(topbar, main);
@@ -1072,7 +1061,7 @@ async function renderVenues(container) {
             body.append(message('Đang tải thông tin chi tiết cơ sở...'));
             let detail = null;
             if (v.slug) {
-                try { detail = await api.request('venues/' + encodeURIComponent(v.slug)); } catch {}
+                try { detail = await api.request('venues/' + encodeURIComponent(v.slug)); } catch { }
             }
 
             const infoGrid = node('dl', null, { class: 'sg-booking-detail-grid' });
