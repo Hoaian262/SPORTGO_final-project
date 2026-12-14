@@ -1,5 +1,19 @@
 # Nhật ký sử dụng AI
 
+## 14/12/2026 — Trạng thái nhấn nút đăng nhập và đăng ký ở header
+
+- **Công cụ** Codex.
+- **Yêu cầu** Làm nổi bật hai liên kết Đăng nhập và Đăng ký trên thanh đầu trang khi tương tác; nút Đăng nhập trong biểu mẫu không thuộc yêu cầu này.
+- **Thay đổi** Thêm nền xanh sáng, chữ đậm, viền và hiệu ứng nhấc nhẹ cho trạng thái hover, nhấn và focus của `.auth-link`.
+- **Xác minh** Chưa kiểm tra trực quan trên trình duyệt.
+
+## 14/12/2026 — Thêm ô xác nhận mật khẩu cho bước đăng ký
+
+- **Công cụ** Codex.
+- **Yêu cầu** Sau bước nhập OTP của giao diện xem trước, hiển thị họ tên, mật khẩu và xác nhận mật khẩu.
+- **Thay đổi** Thêm trường xác nhận mật khẩu với nút hiện/ẩn; chỉ hiện cùng bước thông tin sau OTP và kiểm tra hai mật khẩu khớp.
+- **Xác minh** Chưa kiểm tra trực quan trên trình duyệt; OTP/đăng ký vẫn là giao diện xem trước, chưa kết nối backend.
+
 ## 14/12/2026 — Popup ưu đãi theo thời gian truy cập
 
 - **Công cụ** Codex.

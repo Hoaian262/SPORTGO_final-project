@@ -12,6 +12,7 @@ const svg = path => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" 
 const ICONS = {
     email: svg('<rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 7 8 6 8-6"/>'),
     password: svg('<rect x="4" y="10" width="16" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/>'),
+    confirmPassword: svg('<rect x="4" y="10" width="16" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/>'),
     fullName: svg('<circle cx="12" cy="8" r="4"/><path d="M4 21c1-5 15-5 16 0"/>'),
     otp: svg('<circle cx="6" cy="6" r="1"/><circle cx="12" cy="6" r="1"/><circle cx="18" cy="6" r="1"/><circle cx="6" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="18" cy="12" r="1"/><path d="M5 18h14"/>'),
     eye: svg('<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>'),
@@ -38,7 +39,12 @@ function decorateField(input, mode, returnQuery) {
     const old = input.parentElement;
     const name = input.name;
     input.id = 'auth-' + name;
-    input.placeholder = { email: 'ban@example.com', fullName: 'Nguyễn Văn A', password: 'Nhập mật khẩu' }[name];
+    input.placeholder = {
+        email: 'ban@example.com',
+        fullName: 'Nguyễn Văn A',
+        password: 'Nhập mật khẩu',
+        confirmPassword: 'Nhập lại mật khẩu'
+    }[name];
 
     const wrapper = node('div', null, { class: 'sg-auth-field', 'data-field': name });
     const top = node('div', null, { class: 'sg-auth-label' });
@@ -52,7 +58,7 @@ function decorateField(input, mode, returnQuery) {
     box.innerHTML = ICONS[name];
     box.append(input);
 
-    if (name === 'password') {
+    if (name === 'password' || name === 'confirmPassword') {
         const toggle = node('button', null, { type: 'button', 'aria-label': 'Hiện mật khẩu', 'aria-pressed': 'false' });
         toggle.innerHTML = ICONS.eye;
         toggle.addEventListener('click', () => {
@@ -74,13 +80,15 @@ function prepareRegistrationSteps(form, fields, status, intro) {
     const emailField = fields.email;
     const nameField = fields.fullName;
     const passwordField = fields.password;
+    const confirmPasswordField = fields.confirmPassword;
     const emailInput = emailField.querySelector('input');
     const nameInput = nameField.querySelector('input');
     const passwordInput = passwordField.querySelector('input');
+    const confirmPasswordInput = confirmPasswordField.querySelector('input');
     const submit = form.querySelector('.court-card-button');
 
     form.prepend(emailField);
-    for (const [wrapper, input] of [[nameField, nameInput], [passwordField, passwordInput]]) {
+    for (const [wrapper, input] of [[nameField, nameInput], [passwordField, passwordInput], [confirmPasswordField, confirmPasswordInput]]) {
         wrapper.hidden = true;
         input.disabled = true;
     }
@@ -122,6 +130,13 @@ function prepareRegistrationSteps(form, fields, status, intro) {
         if (step === 'details') {
             event.preventDefault();
             event.stopImmediatePropagation();
+            if (!nameInput.reportValidity() || !passwordInput.reportValidity() || !confirmPasswordInput.reportValidity()) return;
+            if (passwordInput.value !== confirmPasswordInput.value) {
+                confirmPasswordInput.setCustomValidity('Mật khẩu xác nhận chưa khớp.');
+                confirmPasswordInput.reportValidity();
+                confirmPasswordInput.addEventListener('input', () => confirmPasswordInput.setCustomValidity(''), { once: true });
+                return;
+            }
             status.textContent = 'Giao diện xem trước: đăng ký chưa được kết nối với dịch vụ OTP.';
             return;
         }
@@ -151,6 +166,8 @@ function prepareRegistrationSteps(form, fields, status, intro) {
         nameInput.disabled = false;
         passwordField.hidden = false;
         passwordInput.disabled = false;
+        confirmPasswordField.hidden = false;
+        confirmPasswordInput.disabled = false;
         emailInput.readOnly = true;
         submit.textContent = 'Đăng ký';
         intro.textContent = 'Nhập họ tên và mật khẩu để hoàn tất tạo tài khoản.';
