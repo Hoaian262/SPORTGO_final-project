@@ -385,28 +385,42 @@ async function password() {
         class: 'sg-live-form account-password-form'
     });
 
-    field(form, 'Mật khẩu hiện tại', 'currentPassword', {
-        type: 'password',
-        required: '',
-        maxlength: 256,
-        autocomplete: 'current-password'
-    });
+    const addPasswordField = (label, name, autocomplete, minlength) => {
+        const input = field(form, label, name, {
+            type: 'password',
+            required: '',
+            maxlength: 256,
+            autocomplete,
+            ...(minlength ? { minlength } : {})
+        });
+        const wrapper = node('span', null, { class: 'password-input-wrap' });
+        input.parentElement.replaceChild(wrapper, input);
+        wrapper.append(input);
 
-    field(form, 'Mật khẩu mới', 'newPassword', {
-        type: 'password',
-        required: '',
-        minlength: 8,
-        maxlength: 256,
-        autocomplete: 'new-password'
-    });
+        const toggle = node('button', null, {
+            type: 'button',
+            class: 'password-visibility-toggle',
+            'aria-label': `Hiện ${label.toLowerCase()}`,
+            'aria-pressed': 'false'
+        });
+        const icon = node('i', null, { class: 'fa-solid fa-eye-slash', 'aria-hidden': 'true' });
+        toggle.append(icon);
+        toggle.addEventListener('click', () => {
+            const visible = input.type === 'password';
+            input.type = visible ? 'text' : 'password';
+            icon.className = `fa-solid ${visible ? 'fa-eye' : 'fa-eye-slash'}`;
+            toggle.setAttribute('aria-label', `${visible ? 'Ẩn' : 'Hiện'} ${label.toLowerCase()}`);
+            toggle.setAttribute('aria-pressed', String(visible));
+            input.focus({ preventScroll: true });
+        });
+        wrapper.append(toggle);
+    };
 
-    field(form, 'Xác nhận mật khẩu mới', 'confirmPassword', {
-        type: 'password',
-        required: '',
-        minlength: 8,
-        maxlength: 256,
-        autocomplete: 'new-password'
-    });
+    addPasswordField('Mật khẩu hiện tại', 'currentPassword', 'current-password');
+
+    addPasswordField('Mật khẩu mới', 'newPassword', 'new-password', 8);
+
+    addPasswordField('Xác nhận mật khẩu mới', 'confirmPassword', 'new-password', 8);
 
     const formActions = node('div', null, { class: 'account-form-actions' });
     const cancel = node('button', 'Hủy', { type: 'reset', class: 'edit-profile-btn' });
