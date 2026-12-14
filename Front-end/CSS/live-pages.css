@@ -303,6 +303,9 @@
 .checkout-review-cta:hover { transform: translateY(-1px); background: #084d3a; box-shadow: 0 8px 18px #0b604840; }
 .checkout-review-cta:focus-visible { outline: 3px solid #a8e85c; outline-offset: 3px; }
 .checkout-review-cta[hidden] { display: none; }
+.checkout-review-cta.is-complete,
+.checkout-review-cta.is-complete:hover { transform: none; background: #e9f5ed; color: #176448; cursor: default; box-shadow: none; }
+.checkout-review-cta.is-complete i { color: #176448; }
 .checkout-rating-picker { display: grid; gap: .45rem; margin: 0; padding: 0; border: 0; }
 .checkout-rating-picker legend { margin-bottom: .2rem; color: #173d32; font-size: .84rem; font-weight: 700; }
 .checkout-rating-stars { display: flex; align-items: center; gap: .2rem; }
