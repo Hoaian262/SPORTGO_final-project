@@ -511,7 +511,13 @@ function buildHostLikeShell(user) {
 
     document.querySelector('body > header')?.remove();
     document.body.prepend(shell);
-
+    document.addEventListener('click', e => {
+        if (window.innerWidth > 900) return;
+        if (!shell.classList.contains('is-mobile-open')) return;
+        if (!sidebar.contains(e.target) && !mobileMenuBtn.contains(e.target)) {
+            shell.classList.remove('is-mobile-open');
+        }
+    });
     return { nav, main, currentTabLabel, bellDot };
 }
 

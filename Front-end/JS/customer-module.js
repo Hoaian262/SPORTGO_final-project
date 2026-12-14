@@ -3,7 +3,7 @@ import {
     api, query, venueLink, secured, write, node, field,
     action, message, link, section, wire, requireSession, run
 } from './live-pages.js';
-import { decorateAuth } from './auth-ui.js?v=9';
+import { decorateAuth } from './auth-ui.js?v=11';
 import { createAccountShell, accountHeader, accountMessage } from './account-ui.js?v=3';
 
 async function registrationSuccess(status, signedIn) {
@@ -232,7 +232,8 @@ async function profile() {
                     ? 'new-password'
                     : 'current-password'
             });
-            if (mode === 'register') passwordInput.minLength = 8;
+            passwordInput.minLength = 8;
+            passwordInput.pattern = '(?=.*[A-Z])(?=.*[a-z])(?=.*[0-9]).+';
         }
 
         if (mode === 'register') {
@@ -290,11 +291,22 @@ async function profile() {
                 }
             }
 
-            const session = await write(
-                'auth/' + method,
-                'POST',
-                body
-            );
+            let session;
+            try {
+                session = await write('auth/' + method, 'POST', body);
+            } catch (error) {
+                if (method === 'login' && [400, 401].includes(error.status)) {
+                    status.textContent = 'Tài khoản không tồn tại hoặc sai mật khẩu.';
+                    status.dataset.state = 'error';
+                    for (const name of ['email', 'password']) {
+                        const wrapper = fields[name];
+                        wrapper.querySelector('input').setAttribute('aria-invalid', 'true');
+                        wrapper.querySelector('.sg-auth-input').classList.add('is-invalid');
+                    }
+                    return;
+                }
+                throw error;
+            }
 
             if (session?.access_token) {
                 if (method === 'register') {

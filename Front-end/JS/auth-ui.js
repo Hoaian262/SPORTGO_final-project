@@ -18,6 +18,21 @@ const ICONS = {
     eye: svg('<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>'),
     eyeOff: svg('<path d="M3 3l18 18M10 5.2A10 10 0 0 1 12 5c6 0 10 7 10 7a17 17 0 0 1-3 3.7M6 6.5A17 17 0 0 0 2 12s4 7 10 7a10 10 0 0 0 4-.8"/>')
 };
+const PASSWORD_GUIDANCE = 'Vui lòng nhập mật khẩu có ít nhất 8 ký tự, ít nhất 1 ký tự hoa, 1 ký tự thường và 1 số!';
+
+function setFieldError(wrapper, text) {
+    const input = wrapper.querySelector('input');
+    const box = wrapper.querySelector('.sg-auth-input');
+    const error = wrapper.querySelector('.sg-auth-error');
+    const invalid = Boolean(text);
+    input.setAttribute('aria-invalid', String(invalid));
+    input.setCustomValidity(text || '');
+    box.classList.toggle('is-invalid', invalid);
+    if (error) {
+        error.textContent = text || '';
+        error.hidden = !text;
+    }
+}
 
 const BRAND = `
     <div class="sg-auth-brand">
@@ -45,7 +60,6 @@ function decorateField(input, mode, returnQuery) {
         password: 'Nhập mật khẩu',
         confirmPassword: 'Nhập lại mật khẩu'
     }[name];
-
     const wrapper = node('div', null, { class: 'sg-auth-field', 'data-field': name });
     const top = node('div', null, { class: 'sg-auth-label' });
     top.append(node('label', old.firstChild.textContent, { for: input.id }));
@@ -57,6 +71,32 @@ function decorateField(input, mode, returnQuery) {
     const box = node('div', null, { class: 'sg-auth-input' });
     box.innerHTML = ICONS[name];
     box.append(input);
+    const error = node('p', null, { id: input.id + '-error', class: 'sg-auth-error', hidden: '' });
+    input.setAttribute('aria-describedby', error.id);
+    input.setAttribute('aria-invalid', 'false');
+    input.addEventListener('input', () => setFieldError(wrapper, ''));
+    input.addEventListener('invalid', event => {
+        event.preventDefault();
+        if (input.validity.customError) {
+            setFieldError(wrapper, input.validationMessage);
+            return;
+        }
+        let text = '';
+        if (name === 'email') {
+            text = input.validity.valueMissing
+                ? 'Vui lòng nhập email.'
+                : 'Email không đúng định dạng';
+        } else if (name === 'password') {
+            text = PASSWORD_GUIDANCE;
+        } else if (name === 'confirmPassword') {
+            text = input.validity.valueMissing
+                ? 'Vui lòng xác nhận mật khẩu.'
+                : 'Mật khẩu xác nhận chưa đúng định dạng.';
+        } else if (name === 'fullName') {
+            text = 'Vui lòng nhập họ và tên.';
+        }
+        setFieldError(wrapper, text || 'Thông tin chưa hợp lệ.');
+    });
 
     if (name === 'password' || name === 'confirmPassword') {
         const toggle = node('button', null, { type: 'button', 'aria-label': 'Hiện mật khẩu', 'aria-pressed': 'false' });
@@ -70,7 +110,7 @@ function decorateField(input, mode, returnQuery) {
         });
         box.append(toggle);
     }
-    wrapper.append(top, box);
+    wrapper.append(top, box, error);
     if (forgot) wrapper.append(forgot);
     old.replaceWith(wrapper);
     return wrapper;
@@ -303,9 +343,15 @@ export function decorateAuth({ panel, form, status, tabs, mode, query, finishSig
     const switchTo = (view, text) => node('a', text, { href: 'profile.html?view=' + view + options });
 
     if (mode === 'login' || mode === 'register') {
+        if (mode === 'login') {
+            form.addEventListener('input', () => {
+                status.textContent = '';
+                delete status.dataset.state;
+            });
+        }
         const foot = node('p', mode === 'login' ? 'Chưa có tài khoản? ' : 'Đã có tài khoản? ', { class: 'sg-auth-foot' });
         foot.append(mode === 'login' ? switchTo('register', 'Đăng ký') : switchTo('login', 'Đăng nhập'));
-        main.append(form, foot);
+        main.append(status, form, foot);
         if (mode === 'register') {
             prepareRegistrationSteps(form, fields, status, main.querySelector('.sg-auth-intro'), query, registration);
         }
