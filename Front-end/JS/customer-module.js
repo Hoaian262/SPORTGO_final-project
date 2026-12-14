@@ -256,7 +256,8 @@ async function profile() {
             complete: async payload => {
                 const session = await api.request('auth/register/complete', { method: 'POST', body: payload });
                 api.save(session);
-                await registrationSuccess(status, true);
+                sessionStorage.removeItem('sportgoAfterVerification');
+                location.replace('index.html');
             }
         } : null;
         decorateAuth({ panel, form, status, tabs, mode, query, finishSignIn, registration });

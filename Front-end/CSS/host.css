@@ -77,11 +77,14 @@ a {
 .logo {
     display: flex;
     align-items: center;
-    gap: 11px;
-    font-family: 'Montserrat', sans-serif;
-    font-size: 23px;
-    font-weight: 800;
-    color: white;
+    min-width: 0;
+}
+
+.logo-image {
+    display: block;
+    width: 166px;
+    height: auto;
+    max-width: 100%;
 }
 
 .logo-icon {
@@ -231,6 +234,13 @@ a {
 .sidebar.collapsed .menu-item span,
 .sidebar.collapsed .sidebar-footer-content {
     display: none;
+}
+
+.sidebar.collapsed .logo-image {
+    width: 42px;
+    height: 42px;
+    object-fit: cover;
+    object-position: left center;
 }
 
 .sidebar.collapsed .sidebar-logo {
