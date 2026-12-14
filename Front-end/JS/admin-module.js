@@ -1487,24 +1487,72 @@ async function renderBookings(container) {
         if (b.id && b.code) bookingCodeMap.set(String(b.id), b.code);
     }
 
-    function openDetail(row) {
+        // Preload thêm payments để ghép thời điểm thanh toán & mã giao dịch vào chi tiết đơn
+    const preloadPayments = await fetchAllPages('admin/records/payments');
+
+    async function openDetail(row) {
         const shortOrder = formatShortCode(row.code || row.id, 'SG-');
-        openQuickModal(`Chi tiết đơn đặt sân ${shortOrder}`, body => {
+        const fullCode = row.code || row.id || '';
+
+        openQuickModal(`Chi tiết đơn đặt sân ${shortOrder}`, async (body, close) => {
+            body.append(message('Đang tải chi tiết đơn đặt sân...'));
+
+            // Thử lấy chi tiết đầy đủ từ API (nếu Backend hỗ trợ admin hoặc endpoint chi tiết)
+            let detail = null;
+            if (row.id) {
+                detail = await api.request(`admin/bookings/${row.id}`, secured)
+                    .catch(() => api.request(`bookings/${row.id}`, secured))
+                    .catch(() => null);
+            }
+
+            const merged = { ...row, ...(detail || {}) };
+            // Tìm giao dịch thanh toán khớp với đơn này để lấy thêm ngày giờ & mã GD
+            const matchedPay = preloadPayments.find(p =>
+                String(p.booking || p.bookingId || '') === String(row.id) ||
+                String(p.booking || '') === String(fullCode)
+            );
+
+            const customerText = merged.customer?.fullName || merged.customerName || merged.customer || merged.userName || merged.userEmail || 'Chưa có thông tin từ API';
+            const timeText = formatRowDateTime(merged) !== '—'
+                ? formatRowDateTime(merged)
+                : (matchedPay ? formatRowDateTime(matchedPay) : 'Chưa có từ API');
+
             const grid = node('dl', null, { class: 'sg-booking-detail-grid' });
             for (const [k, v] of [
                 ['Mã đơn rút gọn', shortOrder],
-                ['Mã đơn hệ thống đầy đủ', row.code || row.id || '—'],
-                ['Địa điểm', row.venue || row.venueName || '—'],
-                ['Khách hàng', row.customer || row.customerName || '—'],
-                ['Trạng thái đơn', labelStatus(row.status)],
-                ['Tổng tiền thanh toán', currency.format(row.amount || row.totalAmount || 0)],
-                ['Thời điểm ghi nhận', formatRowDateTime(row)]
+                ['Mã đơn hệ thống đầy đủ', fullCode || '—'],
+                ['Địa điểm', merged.venue?.name || merged.venueName || merged.venue || '—'],
+                ['Sân con', merged.court?.name || merged.courtName || merged.court || 'Theo cấu hình đơn'],
+                ['Khách hàng', customerText],
+                ['Trạng thái đơn', labelStatus(merged.status)],
+                ['Tổng tiền thanh toán', currency.format(merged.amount || merged.totalAmount || 0)],
+                ['Giao dịch thanh toán', matchedPay ? `${formatShortCode(matchedPay.reference, 'GD-')} (${labelStatus(matchedPay.status)})` : 'Chưa ghi nhận giao dịch'],
+                ['Thời điểm ghi nhận', timeText]
             ]) {
                 grid.append(node('dt', k), node('dd', v || '—'));
             }
-            body.replaceChildren(grid);
+
+            // Các nút liên kết sang tab Thanh toán / Quản lý sân
+            const linkBar = node('div', null, { style: 'display:flex;flex-wrap:wrap;gap:8px;margin-top:16px;' });
+
+            const toPayBtn = action('Xem lịch sử thanh toán →', 'button');
+            toPayBtn.addEventListener('click', () => {
+                close();
+                showPayments(1);
+            });
+
+            const toVenueBtn = action('Tới quản lý địa điểm →', 'button');
+            toVenueBtn.className = 'sg-button-secondary';
+            toVenueBtn.addEventListener('click', () => {
+                close();
+                location.hash = '#venues';
+            });
+
+            linkBar.append(toPayBtn, toVenueBtn);
+            body.replaceChildren(grid, linkBar);
         });
     }
+    
 
     async function showBookings(page = 1) {
         btnBookings.classList.add('active');
