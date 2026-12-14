@@ -1,0 +1,182 @@
+
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="SportGo - Hóa đơn và thanh toán đặt sân">
+    <title>SportGo | Thanh toán đặt sân</title>
+
+    <link rel="icon" type="image/x-icon" href="images/favicon-sportgo.ico">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+    <link rel="stylesheet" href="CSS/style.css">
+    <link rel="stylesheet" href="CSS/live-pages.css?v=3">
+    <link rel="stylesheet" href="CSS/design-system.css">
+<link rel="stylesheet" href="CSS/booking-flow.css?v=3">
+    <link rel="stylesheet" href="CSS/responsive.css?v=4">
+</head>
+
+<body>
+
+    <!-- HEADER -->
+    <header class="site-header">
+        <div data-layout="header"></div>
+        <div class="hero-content">
+            <h1>THANH TOÁN ĐẶT SÂN</h1>
+        </div>
+    </header>
+
+    <!-- MAIN -->
+    <main id="main-content" class="checkout-page">
+        <div class="checkout-container">
+
+            <!-- THÔNG TIN ĐẶT SÂN -->
+            <section class="checkout-card" aria-labelledby="invoice-title">
+
+                <h2 id="invoice-title">Thông tin đặt sân</h2>
+
+                <p class="checkout-timer" role="timer" aria-live="off">
+                    Sân được giữ trong:
+                    <strong id="hold-countdown">10:00</strong>
+                </p>
+
+                <div id="invoice-info"></div>
+
+                <table class="checkout-table">
+                    <thead>
+                        <tr>
+                            <th>Sân</th>
+                            <th>Khung giờ</th>
+                            <th>Giá</th>
+                        </tr>
+                    </thead>
+
+                    <tbody id="invoice-body"></tbody>
+                </table>
+
+                <p class="checkout-total">
+                    Tổng cộng:
+                    <strong id="invoice-total">0đ</strong>
+                </p>
+
+            </section>
+
+            <!-- THÔNG TIN NGƯỜI ĐẶT VÀ THANH TOÁN -->
+            <section class="checkout-card" aria-labelledby="customer-title">
+
+                <h2 id="customer-title">Thông tin người đặt</h2>
+
+                <form id="checkout-form" novalidate>
+
+                    <div class="checkout-field">
+                        <label for="customer-name">Họ và tên</label>
+                        <input type="text" id="customer-name"
+                               name="customerName" required>
+                    </div>
+
+                    <div class="checkout-field">
+                        <label for="customer-phone">Số điện thoại</label>
+                        <input type="tel" id="customer-phone"
+                               name="customerPhone"
+                               placeholder="0901234567" required>
+                    </div>
+
+                    <div class="checkout-field">
+                        <label for="customer-email">Email</label>
+                        <input type="email" id="customer-email"
+                               name="customerEmail" required>
+                    </div>
+
+                    <div class="checkout-field">
+                        <label for="customer-note">Ghi chú (không bắt buộc)</label>
+                        <textarea id="customer-note"
+                                  name="note" rows="2"></textarea>
+                    </div>
+
+                    <!-- PHƯƠNG THỨC THANH TOÁN -->
+                    <fieldset class="checkout-payment">
+
+                        <legend>Phương thức thanh toán online</legend>
+
+                        <label>
+                            <input type="radio"
+                                   name="payment"
+                                   value="Chuyển khoản ngân hàng"
+                                   checked>
+                            <i class="fa-solid fa-building-columns"></i>
+                            Chuyển khoản ngân hàng
+                        </label>
+
+                        <label>
+                            <input type="radio"
+                                   name="payment"
+                                   value="Ví điện tử">
+                            <i class="fa-solid fa-wallet"></i>
+                            Ví điện tử
+                        </label>
+
+                        <label>
+                            <input type="radio"
+                                   name="payment"
+                                   value="Cổng thanh toán">
+                            <i class="fa-solid fa-credit-card"></i>
+                            Cổng thanh toán trực tuyến
+                        </label>
+
+                    </fieldset>
+
+                    <!-- KHU VỰC HIỂN THỊ HƯỚNG DẪN THANH TOÁN -->
+                    <section class="checkout-payment-info"
+                             id="payment-info"
+                             aria-live="polite"
+                             hidden>
+
+                        <h3>Thông tin thanh toán</h3>
+
+                        <div id="payment-details">
+                            Vui lòng chọn phương thức thanh toán.
+                        </div>
+
+                    </section>
+
+                    <!-- THÔNG BÁO -->
+                    <p id="checkout-message"
+                       class="checkout-message"
+                       role="status"
+                       aria-live="polite"></p>
+
+                    <!-- NÚT THAO TÁC -->
+                    <div class="checkout-actions">
+
+                        <a href="courts.html" class="checkout-back">
+                            Quay lại
+                        </a>
+
+                        <button type="submit" class="checkout-submit">
+                            <i class="fa-solid fa-lock"></i>
+                            Thanh toán ngay
+                        </button>
+
+                    </div>
+
+                </form>
+
+            </section>
+
+        </div>
+    </main>
+
+
+    <!-- FOOTER -->
+    <div data-layout="footer"></div>
+    
+
+
+    <script src="JS/api.js?v=2"></script>
+    <script src="JS/checkout.js?v=2"></script>
+    <script type="module" src="JS/layout.js"></script>
+</body>
+</html>

@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Quản lý thông tin tài khoản chủ sân SportGo.">
+    <title>Thông tin chủ sân | SportGo</title>
+    <link rel="icon" type="image/x-icon" href="../images/favicon-sportgo.ico">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+    <link rel="stylesheet" href="../CSS/style.css">
+    <link rel="stylesheet" href="../CSS/live-pages.css">
+    <link rel="stylesheet" href="../CSS/design-system.css">
+    <link rel="stylesheet" href="../CSS/host-profile.css">
+    <link rel="stylesheet" href="../CSS/responsive.css?v=4">
+</head>
+<body>
+    <header class="site-header">
+        <div data-layout="header"></div>
+        <div class="hero-content"><h1>TÀI KHOẢN CHỦ SÂN</h1></div>
+    </header>
+
+    <main id="main-content" class="host-profile-main">
+        <div class="host-profile-container">
+            <aside class="host-profile-sidebar">
+                <div class="host-profile-identity">
+                    <div class="host-profile-avatar"><i class="fa-solid fa-user-tie"></i></div>
+                    <h2 id="hostName">Đang tải...</h2>
+                    <p id="hostEmail"></p>
+                    <span class="host-role"><i class="fa-solid fa-building-user"></i> Chủ sân SportGo</span>
+                </div>
+                <nav class="host-profile-menu" aria-label="Quản lý tài khoản">
+                    <a class="active" href="profile.html" aria-current="page"><i class="fa-solid fa-user-gear"></i><span>Thông tin cá nhân</span></a>
+                    <a href="change-password.html"><i class="fa-solid fa-lock"></i><span>Đổi mật khẩu</span></a>
+                    <a href="index.html"><i class="fa-solid fa-gauge-high"></i><span>Tổng quan Host</span></a>
+                </nav>
+            </aside>
+
+            <section class="host-profile-content" aria-labelledby="profileTitle">
+                <div class="host-profile-heading">
+                    <div><p class="host-profile-eyebrow">TÀI KHOẢN CHỦ SÂN</p><h2 id="profileTitle">Thông tin cá nhân</h2><p class="host-profile-description">Thông tin này được dùng để nhận diện và liên hệ với tài khoản Host của bạn.</p></div>
+                    <button class="host-edit-button" id="editProfile" type="button" aria-expanded="false"><i class="fa-solid fa-pen"></i><span>Chỉnh sửa</span></button>
+                </div>
+
+                <p class="host-profile-status" id="profileStatus" role="status" aria-live="polite"></p>
+                <div class="host-profile-info" id="profileInfo" aria-live="polite"></div>
+
+                <form class="host-profile-form" id="profileForm" hidden>
+                    <label>Họ và tên<input name="fullName" required maxlength="120" autocomplete="name"></label>
+                    <label>Email<input name="email" type="email" disabled aria-describedby="emailHint"><small id="emailHint">Email đăng nhập không thể chỉnh sửa tại đây.</small></label>
+                    <label>Số điện thoại<input name="phone" type="tel" maxlength="30" autocomplete="tel"></label>
+                    <div class="host-form-actions"><button class="host-cancel-button" type="button" id="cancelEdit">Hủy</button><button class="host-save-button" type="submit"><i class="fa-solid fa-check"></i> Lưu thông tin</button></div>
+                </form>
+            </section>
+        </div>
+    </main>
+
+    <script src="../JS/api.js"></script>
+    <script type="module" src="../JS/host/host-profile.js"></script>
+    <script type="module" src="../JS/layout.js"></script>
+</body>
+</html>
