@@ -434,9 +434,22 @@ function buildHostLikeShell(user) {
     const workspace = node('div', null, { class: 'sg-admin-workspace' });
     const topbar = node('header', null, { class: 'sg-admin-topbar' });
 
+    const leftTop = node('div', null, { style: 'display:flex;align-items:center;gap:8px;' });
+    const mobileMenuBtn = node('button', null, {
+        type: 'button',
+        class: 'sg-mobile-menu-btn',
+        'aria-label': 'Mở menu điều hướng'
+    });
+    mobileMenuBtn.append(node('i', null, { class: 'fa-solid fa-bars' }));
+    mobileMenuBtn.addEventListener('click', e => {
+        e.stopPropagation();
+        shell.classList.toggle('is-mobile-open');
+    });
+
     const crumb = node('div', null, { class: 'sg-topbar-breadcrumb' });
     const currentTabLabel = node('strong', 'Tổng quan');
     crumb.append(node('span', 'Admin'), node('i', null, { class: 'fa-solid fa-chevron-right' }), currentTabLabel);
+    leftTop.append(mobileMenuBtn, crumb);
 
     const topRight = node('div', null, { class: 'sg-topbar-right' });
     const bell = node('a', null, { href: '#notifications', class: 'sg-topbar-bell', title: 'Trung tâm cảnh báo Admin' });
