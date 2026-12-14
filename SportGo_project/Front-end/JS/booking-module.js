@@ -37,13 +37,23 @@ async function history() {
     let bookings = [];
     let pageNumber = 1;
     let activeFilter = 'all';
-    const options = [['all', 'Tất cả'], ...Object.entries(statuses)];
+    const cancelledOrExpired = 'cancelled_or_expired';
+    const options = [
+        ['all', 'Tất cả'],
+        ['pending_payment', statuses.pending_payment],
+        [cancelledOrExpired, 'Đã hủy'],
+        ['confirmed', statuses.confirmed],
+        ['completed', statuses.completed]
+    ];
 
     function render() {
         for (const button of filters.querySelectorAll('button')) {
             button.classList.toggle('is-active', button.dataset.status === activeFilter);
         }
-        const matching = bookings.filter(item => activeFilter === 'all' || item.status === activeFilter);
+        const matching = bookings.filter(item => {
+            if (activeFilter === cancelledOrExpired) return ['cancelled', 'expired'].includes(item.status);
+            return activeFilter === 'all' || item.status === activeFilter;
+        });
         body.replaceChildren();
         foot.replaceChildren();
         if (!matching.length) {
