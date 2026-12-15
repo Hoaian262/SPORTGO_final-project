@@ -17,7 +17,7 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
 
     <!-- CSS -->
-    <link rel="stylesheet" href="../CSS/host.css">
+    <link rel="stylesheet" href="../CSS/host.css?v=5">
     <link rel="stylesheet" href="../CSS/host-support.css">
     <link rel="stylesheet" href="../CSS/host-business-advisor.css">
     <link rel="stylesheet" href="../CSS/responsive.css?v=4">
@@ -348,38 +348,38 @@
 
                             <div class="status-item">
                                 <div class="status-item-info">
-                                    <span class="status-dot confirmed"></span>
-                                    <span>Đã xác nhận</span>
+                                    <span class="status-dot booking-status-dot booking-status--confirmed"></span>
+                                    <span>Đã đặt</span>
                                 </div>
-                                <strong>-</strong>
+                                <strong data-booking-status="confirmed">-</strong>
                             </div>
 
                             <div class="status-item">
                                 <div class="status-item-info">
-                                    <span class="status-dot pending"></span>
+                                    <span class="status-dot booking-status-dot booking-status--pending-payment"></span>
                                     <span>Chờ thanh toán</span>
                                 </div>
-                                <strong>-</strong>
+                                <strong data-booking-status="pending_payment">-</strong>
                             </div>
 
                             <div class="status-item">
                                 <div class="status-item-info">
-                                    <span class="status-dot completed"></span>
-                                    <span>Đã hoàn thành</span>
+                                    <span class="status-dot booking-status-dot booking-status--completed"></span>
+                                    <span>Hoàn tất sử dụng sân</span>
                                 </div>
-                                <strong>-</strong>
+                                <strong data-booking-status="completed">-</strong>
                             </div>
 
                             <div class="status-item">
                                 <div class="status-item-info">
-                                    <span class="status-dot cancelled"></span>
-                                    <span>Đã hủy</span>
+                                    <span class="status-dot booking-status-dot booking-status--cancelled"></span>
+                                    <span>Đã hủy đặt sân</span>
                                 </div>
-                                <strong>-</strong>
+                                <strong data-booking-status="cancelled">-</strong>
                             </div>
 
-                            <div class="status-item"><div class="status-item-info"><span class="status-dot cancelled"></span><span>Đã hết hạn</span></div><strong>-</strong></div>
-                            <div class="status-item"><div class="status-item-info"><span class="status-dot pending"></span><span>Đang diễn ra</span></div><strong>-</strong></div>
+                            <div class="status-item"><div class="status-item-info"><span class="status-dot booking-status-dot booking-status--expired"></span><span>Đã hết hạn</span></div><strong data-booking-status="expired">-</strong></div>
+                            <div class="status-item"><div class="status-item-info"><span class="status-dot booking-status-dot booking-status--in-progress"></span><span>Đang sử dụng sân</span></div><strong data-booking-status="in_progress">-</strong></div>
 
                         </div>
 
@@ -465,9 +465,10 @@
     <script src="../JS/api.js?v=2"></script>
     <script src="../JS/host/host-layout.js"></script>
     <script src="../JS/host/host-support.js"></script>
+    <script src="../JS/host/host-booking-status.js?v=1"></script>
 
     <!-- DASHBOARD JS -->
-    <script src="../JS/host/host-dashboard.js"></script>
+    <script src="../JS/host/host-dashboard.js?v=2"></script>
     <script src="../JS/host/host-business-advisor.js"></script>
 
 </body>

@@ -354,7 +354,8 @@ document.addEventListener("DOMContentLoaded", async () => {
                 " · " + String(Math.floor(actualStart / 60)).padStart(2, "0") + ":" + String(actualStart % 60).padStart(2, "0") +
                 "–" + String(Math.floor(actualEnd / 60)).padStart(2, "0") + ":" + String(actualEnd % 60).padStart(2, "0") + "</strong>";
             if (booking.bookingCode) html += '<span>Mã đơn: #' + escapeHtml(booking.bookingCode) + "</span>";
-            if (booking.bookingStatus) html += '<span>Trạng thái đơn: ' + escapeHtml(booking.bookingStatus) + "</span>";
+            if (booking.bookingStatus) html += '<div class="schedule-booking-status"><span>Trạng thái đơn:</span>' +
+                window.hostBookingStatus.badge(booking.bookingStatus) + "</div>";
             if (booking.customerName) html += '<span>Khách hàng: ' + escapeHtml(booking.customerName) + "</span>";
             if (booking.bookingAmount != null) html += '<span>Giá trị đơn: ' + escapeHtml(money(booking.bookingAmount)) + "</span>";
             if (booking.bookingId) html += '<a class="schedule-booking-link" href="/host/bookings.html?booking=' +

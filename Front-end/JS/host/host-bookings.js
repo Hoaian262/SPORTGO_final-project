@@ -7,10 +7,6 @@ document.addEventListener("DOMContentLoaded", async () => {
     let bookings = [];
 
     const api = window.sportGoApi;
-    const statusNames = {
-        pending_payment: "Chờ thanh toán", confirmed: "Đã đặt", in_progress: "Đang sử dụng sân",
-        completed: "Hoàn tất sử dụng sân", cancelled: "Đã hủy đặt sân", expired: "Đã hết hạn", paid: "Đã xác nhận"
-    };
     const pageSize = 30;
 
     async function load() {
@@ -31,7 +27,7 @@ document.addEventListener("DOMContentLoaded", async () => {
             date: item.startAt ? item.startAt.slice(0, 10) : "",
             time: item.startAt && item.endAt ? `${new Date(item.startAt).toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" })} - ${new Date(item.endAt).toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" })}` : "—",
             total: Number(item.totalAmount || 0),
-            status: statusNames[item.status] || "Không xác định",
+            status: window.hostBookingStatus.label(item.status),
             method: "—"
         }));
         updateVenueFilter();
@@ -60,17 +56,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         return `${day}/${month}/${year}`;
     }
 
-    function statusBadge(status) {
-        const classes = {
-            "Đã xác nhận": "success",
-            "Đang diễn ra": "info",
-            "Chờ thanh toán": "warning",
-            "Đã hoàn thành": "info",
-            "Đã hủy": "danger",
-            "Đã hết hạn": "neutral"
-        };
-        return `<span class="status-badge ${classes[status] || "neutral"}">${escapeHTML(status)}</span>`;
-    }
+    function statusBadge(status) { return window.hostBookingStatus.badge(status); }
 
     function updateStats() {
         document.getElementById("bookingTotal").textContent = bookings.length;
@@ -88,7 +74,7 @@ document.addEventListener("DOMContentLoaded", async () => {
             (String(b.id || "").toLowerCase().includes(keyword) ||
                 String(b.customer || "").toLowerCase().includes(keyword) ||
                 String(b.venue || "").toLowerCase().includes(keyword)) &&
-            (!status || b.rawStatus === status) &&
+            (!status || window.hostBookingStatus.key(b.rawStatus) === window.hostBookingStatus.key(status)) &&
             (!venue || b.venue === venue)
         );
 
@@ -100,7 +86,7 @@ document.addEventListener("DOMContentLoaded", async () => {
                 <td>${formatDate(b.date)}</td>
                 <td>${b.time}</td>
                 <td><strong>${b.total.toLocaleString("vi-VN")}đ</strong></td>
-                <td>${statusBadge(b.status)}</td>
+                <td>${statusBadge(b.rawStatus)}</td>
                 <td><button class="icon-action" data-detail="${b.id}" title="Xem chi tiết"><i class="fa-solid fa-eye"></i></button></td>
             </tr>
         `).join("") : `<tr><td colspan="8"><div class="empty-state"><i class="fa-solid fa-clipboard-list"></i><p>Không tìm thấy lượt đặt sân.</p></div></td></tr>`;
@@ -114,7 +100,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         content.innerHTML = `
             <div class="form-grid">
                 <div class="form-group"><label>Mã đặt sân</label><div class="form-control">#${booking.id}</div></div>
-                <div class="form-group"><label>Trạng thái</label><div>${statusBadge(booking.status)}</div></div>
+                <div class="form-group"><label>Trạng thái</label><div>${statusBadge(booking.rawStatus)}</div></div>
                 <div class="form-group"><label>Khách hàng</label><div class="form-control">${booking.customer}</div></div>
                 <div class="form-group"><label>Số điện thoại</label><div class="form-control">${booking.phone}</div></div>
                 <div class="form-group"><label>Tên sân</label><div class="form-control">${booking.venue}</div></div>

@@ -7,8 +7,6 @@ document.addEventListener("DOMContentLoaded", async () => {
     const setText = (id, value) => document.getElementById(id)?.replaceChildren(String(value));
     const empty = "Chưa có dữ liệu";
     const loading = "-";
-    const statusNames = { paid: "Đã thanh toán", pending_payment: "Chờ thanh toán", completed: "Đã hoàn thành", cancelled: "Đã hủy", expired: "Đã hết hạn", confirmed: "Đã xác nhận", in_progress: "Đang diễn ra" };
-
     ["totalVenues", "activeVenues", "totalBookings", "todayBookings", "chartSummaryValue"].forEach(id => setText(id, loading));
     document.querySelectorAll(".status-item strong").forEach(element => { element.textContent = loading; });
 
@@ -33,7 +31,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         }
         recentBody?.replaceChildren(...bookings.slice(0, 5).map(booking => {
             const row = document.createElement("tr");
-            row.innerHTML = `<td>#${escapeHtml(booking.bookingCode || booking.id || "—")}</td><td>${escapeHtml(booking.venue || "—")}</td><td>${escapeHtml(booking.customer || "—")}</td><td>${formatDate(booking.startAt)}</td><td>${formatTime(booking.startAt)} - ${formatTime(booking.endAt)}</td><td>${formatMoney(booking.totalAmount)}</td><td><span class="status-badge">${escapeHtml(statusNames[booking.status] || "Chưa xác định")}</span></td>`;
+            row.innerHTML = `<td>#${escapeHtml(booking.bookingCode || booking.id || "—")}</td><td>${escapeHtml(booking.venue || "—")}</td><td>${escapeHtml(booking.customer || "—")}</td><td>${formatDate(booking.startAt)}</td><td>${formatTime(booking.startAt)} - ${formatTime(booking.endAt)}</td><td>${formatMoney(booking.totalAmount)}</td><td>${window.hostBookingStatus.badge(booking.status)}</td>`;
             return row;
         }));
         const upcoming = bookings.filter(booking => ["confirmed", "paid"].includes(booking.status) && booking.startAt && Date.parse(booking.startAt) > Date.now()).sort((a, b) => Date.parse(a.startAt) - Date.parse(b.startAt)).slice(0, 5);
@@ -44,7 +42,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         upcomingList?.replaceChildren(...upcoming.map(booking => {
             const start = new Date(booking.startAt);
             const item = document.createElement("div"); item.className = "upcoming-item";
-            item.innerHTML = `<div class="upcoming-date"><strong>${String(start.getDate()).padStart(2, "0")}</strong><span>TH${String(start.getMonth() + 1).padStart(2, "0")}</span></div><div class="upcoming-info"><strong>${escapeHtml(booking.venue || "—")}</strong><span>${escapeHtml(booking.customer || "—")} · ${formatTime(booking.startAt)} - ${formatTime(booking.endAt)}</span></div><span class="status-badge">${escapeHtml(statusNames[booking.status] || "Chưa xác định")}</span>`;
+            item.innerHTML = `<div class="upcoming-date"><strong>${String(start.getDate()).padStart(2, "0")}</strong><span>TH${String(start.getMonth() + 1).padStart(2, "0")}</span></div><div class="upcoming-info"><strong>${escapeHtml(booking.venue || "—")}</strong><span>${escapeHtml(booking.customer || "—")} · ${formatTime(booking.startAt)} - ${formatTime(booking.endAt)}</span></div>${window.hostBookingStatus.badge(booking.status)}`;
             return item;
         }));
     }
@@ -71,9 +69,13 @@ document.addEventListener("DOMContentLoaded", async () => {
 
     function renderStatuses(bookings) {
         const counts = new Map();
-        for (const booking of bookings || []) counts.set(booking.status, (counts.get(booking.status) || 0) + 1);
-        ["confirmed", "pending_payment", "completed", "cancelled", "expired", "in_progress"].forEach((status, index) => {
-            const element = document.querySelectorAll(".status-item strong")[index]; if (element) element.textContent = String((counts.get(status) || 0) + (status === "confirmed" ? counts.get("paid") || 0 : 0));
+        for (const booking of bookings || []) {
+            const key = window.hostBookingStatus.key(booking.status);
+            counts.set(key, (counts.get(key) || 0) + 1);
+        }
+        document.querySelectorAll("[data-booking-status]").forEach(element => {
+            const key = window.hostBookingStatus.key(element.dataset.bookingStatus);
+            element.textContent = String(counts.get(key) || 0);
         });
     }
 
