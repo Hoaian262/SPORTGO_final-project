@@ -293,3 +293,10 @@
 - Codex truy vấn PostgreSQL trong transaction chỉ đọc: 115 quy tắc giá gồm 114 bản ghi `day_of_week = NULL` và 1 bản ghi `day_of_week = 0`; không thấy các giá trị ngày sai khác. `NULL` được API/website khách dùng cho quy tắc áp dụng mọi ngày, nên không sửa các bản ghi này.
 - Cập nhật bảng Host để hiện “Mọi ngày” cho quy tắc NULL, đưa quy tắc đó vào kết quả lọc từng thứ, và cho phép lưu/chỉnh sửa lại quy tắc áp dụng mọi ngày.
 - Chưa chạy tạo 7 khung giờ qua API: không có phiên hoặc token đăng nhập Host trong môi trường được cung cấp. Không tạo bản ghi giả qua SQL.
+
+## 15/12/2026 — Thiết kế lại trang Host Giá & khung giờ theo sân
+
+- Codex thêm bộ lọc sân chính/sân con/ngày/trạng thái giá/trạng thái lịch; chỉ tải dữ liệu trong sân chính đã chọn, xóa dữ liệu cũ khi lọc và khóa thao tác thêm nếu chưa chọn sân con. Danh sách nhóm theo sân con khi chọn tất cả.
+- Bổ sung lọc `venueId`, `courtId`, `dayOfWeek`, trạng thái cho API giá/lịch; thêm API lịch mở cửa theo sân để vẽ trạng thái chưa mở bán. Calendar trả trạng thái slot chuẩn hóa và thông tin đơn tối thiểu cho popup.
+- Thay lịch tuần bằng timeline theo sân chính, sân con, ngày và trục 30 phút, có chú giải trạng thái và modal chi tiết. Cập nhật API_CONTRACT.md.
+- Xác minh `node --check`, `dotnet build --no-restore` (0 lỗi/0 cảnh báo) và `git diff --check` đạt. Chưa chạy kiểm thử HTTP có Host token.

@@ -11,13 +11,19 @@ public sealed class HostOperationsRepository(DbConnectionFactory database)
         WHERE c.id = @courtId AND v.host_id = @hostId
         """;
 
-    public Task<JsonElement> ListCourtsAsync(Guid hostId, Guid venueId, CancellationToken cancellationToken) =>
+    public Task<JsonElement> ListCourtsAsync(Guid hostId, Guid venueId, Guid? courtId,
+        short? dayOfWeek, CancellationToken cancellationToken) =>
         ListAsync("""
             SELECT c.id, c.name, c.sport_id AS "sportId", c.capacity, c.is_indoor AS indoor,
                    c.base_price AS "basePrice", c.is_active AS active
             FROM public.courts c JOIN public.venues v ON v.id = c.venue_id
-            WHERE v.id = @venueId AND v.host_id = @hostId ORDER BY c.name, c.id
-            """, new { hostId, venueId }, cancellationToken);
+            WHERE v.id = @venueId AND v.host_id = @hostId
+              AND (@courtId::uuid IS NULL OR c.id = @courtId)
+              AND (@dayOfWeek::smallint IS NULL OR EXISTS (
+                  SELECT 1 FROM public.court_schedules cs
+                  WHERE cs.court_id = c.id AND cs.day_of_week = @dayOfWeek AND cs.is_active))
+            ORDER BY c.name, c.id
+            """, new { hostId, venueId, courtId, dayOfWeek }, cancellationToken);
 
     public Task<Guid?> SaveCourtAsync(Guid hostId, Guid venueId, Guid? courtId, long sportId,
         string name, int capacity, bool indoor, decimal price, bool active, CancellationToken cancellationToken)
@@ -161,7 +167,8 @@ public sealed class HostOperationsRepository(DbConnectionFactory database)
             FROM public.pricing_rules WHERE court_id IN ({OwnedCourt}) ORDER BY priority DESC, name, id
             """, new { hostId, courtId }, cancellationToken);
 
-    public Task<JsonElement> AllPricingAsync(Guid hostId, CancellationToken cancellationToken) =>
+    public Task<JsonElement> AllPricingAsync(Guid hostId, Guid? venueId, Guid? courtId,
+        short? dayOfWeek, bool? active, CancellationToken cancellationToken) =>
         ListAsync("""
             SELECT p.id, c.id AS "courtId", c.name AS court, v.id AS "venueId", v.name AS venue,
                    p.name, p.day_of_week AS "dayOfWeek", p.start_time AS "startTime",
@@ -171,21 +178,72 @@ public sealed class HostOperationsRepository(DbConnectionFactory database)
             FROM public.pricing_rules p
             JOIN public.courts c ON c.id = p.court_id
             JOIN public.venues v ON v.id = c.venue_id
-            WHERE v.host_id = @hostId ORDER BY v.name, c.name, p.day_of_week, p.start_time, p.id
-            """, new { hostId }, cancellationToken);
+            WHERE v.host_id = @hostId
+              AND (@venueId::uuid IS NULL OR v.id = @venueId)
+              AND (@courtId::uuid IS NULL OR c.id = @courtId)
+              AND (@dayOfWeek::smallint IS NULL OR p.day_of_week IS NULL OR p.day_of_week = @dayOfWeek)
+              AND (@active::boolean IS NULL OR p.is_active = @active)
+            ORDER BY v.name, c.name, p.day_of_week NULLS FIRST, p.start_time, p.id
+            """, new { hostId, venueId, courtId, dayOfWeek, active }, cancellationToken);
+
+    public Task<JsonElement> SchedulesForCalendarAsync(Guid hostId, Guid venueId, Guid? courtId,
+        short? dayOfWeek, CancellationToken cancellationToken) =>
+        ListAsync("""
+            SELECT v.id AS "venueId", v.name AS venue, c.id AS "courtId", c.name AS court,
+                   s.day_of_week AS "dayOfWeek", s.open_time AS "openTime",
+                   s.close_time AS "closeTime", s.slot_duration AS "slotDuration", s.is_active AS active
+            FROM public.court_schedules s
+            JOIN public.courts c ON c.id = s.court_id
+            JOIN public.venues v ON v.id = c.venue_id
+            WHERE v.host_id = @hostId AND v.id = @venueId
+              AND (@courtId::uuid IS NULL OR c.id = @courtId)
+              AND (@dayOfWeek::smallint IS NULL OR s.day_of_week = @dayOfWeek)
+            ORDER BY v.name, c.name, s.day_of_week
+            """, new { hostId, venueId, courtId, dayOfWeek }, cancellationToken);
 
     public Task<JsonElement> CalendarAsync(Guid hostId, DateTimeOffset from, DateTimeOffset to,
+        Guid? venueId, Guid? courtId, short? dayOfWeek, string? status,
         CancellationToken cancellationToken) =>
         ListAsync("""
             SELECT cs.id, cs.court_id AS "courtId", c.name AS court, v.id AS "venueId",
-                   v.name AS venue, cs.start_at AS "startAt", cs.end_at AS "endAt",
-                   cs.price, cs.status::text
+                   v.name AS venue, cs.start_at AS "startAt", cs.end_at AS "endAt", cs.price,
+                   CASE
+                       WHEN cs.status = 'blocked' THEN 'blocked'
+                       WHEN booking.booking_status = 'pending_payment' AND booking.expires_at > now() THEN 'held'
+                       WHEN booking.booking_status IN ('confirmed', 'in_progress', 'completed') THEN 'booked'
+                       WHEN cs.status = 'held' AND cs.held_until <= now() THEN 'available'
+                       ELSE cs.status::text
+                   END AS status,
+                   booking.booking_code AS "bookingCode", booking.booking_status AS "bookingStatus",
+                   booking.customer_name AS "customerName", booking.total_amount AS "bookingAmount"
             FROM public.court_slots cs
             JOIN public.courts c ON c.id = cs.court_id
             JOIN public.venues v ON v.id = c.venue_id
-            WHERE v.host_id = @hostId AND cs.start_at >= @from AND cs.start_at < @to
+            LEFT JOIN LATERAL (
+                SELECT b.booking_code, b.status::text AS booking_status, b.expires_at,
+                       COALESCE(p.full_name, 'Khách hàng') AS customer_name, b.total_amount
+                FROM public.booking_items bi
+                JOIN public.bookings b ON b.id = bi.booking_id
+                LEFT JOIN public.profiles p ON p.id = b.customer_id
+                WHERE bi.slot_id = cs.id AND b.status NOT IN ('cancelled', 'expired')
+                  AND (b.status <> 'pending_payment' OR b.expires_at > now())
+                ORDER BY b.created_at DESC, b.id DESC LIMIT 1
+            ) booking ON true
+            WHERE v.host_id = @hostId AND (@venueId::uuid IS NULL OR v.id = @venueId)
+              AND (@courtId::uuid IS NULL OR c.id = @courtId)
+              AND (@dayOfWeek::smallint IS NULL OR EXTRACT(DOW FROM cs.start_at AT TIME ZONE 'Asia/Ho_Chi_Minh') = @dayOfWeek)
+              AND (@status::text IS NULL OR @status = 'not_open' OR
+                   CASE
+                       WHEN cs.status = 'blocked' THEN 'blocked'
+                       WHEN booking.booking_status = 'pending_payment' AND booking.expires_at > now() THEN 'held'
+                       WHEN booking.booking_status IN ('confirmed', 'in_progress', 'completed') THEN 'booked'
+                       WHEN cs.status = 'held' AND cs.held_until <= now() THEN 'available'
+                       ELSE cs.status::text
+                   END = @status)
+              AND cs.start_at >= @from AND cs.start_at < @to
             ORDER BY cs.start_at, v.name, c.name, cs.id
-            """, new { hostId, from = from.UtcDateTime, to = to.UtcDateTime }, cancellationToken);
+            """, new { hostId, from = from.UtcDateTime, to = to.UtcDateTime,
+                venueId, courtId, dayOfWeek, status }, cancellationToken);
 
     public Task<JsonElement> NotificationsAsync(Guid hostId, CancellationToken cancellationToken) =>
         ListAsync("""
@@ -209,34 +267,44 @@ public sealed class HostOperationsRepository(DbConnectionFactory database)
             ) notifications ORDER BY "createdAt" DESC, id DESC LIMIT 50
             """, new { hostId }, cancellationToken);
 
-    public Task<Guid?> SavePricingAsync(Guid hostId, Guid courtId, Guid? id, string name, short? day,
+    public Task<Guid?> SavePricingAsync(Guid hostId, Guid? venueId, Guid courtId, Guid? id, string name, short? day,
         TimeOnly starts, TimeOnly ends, decimal price, int priority, DateOnly? from, DateOnly? to,
         bool active, CancellationToken cancellationToken)
     {
-        var values = new { hostId, courtId, id, name, day, starts, ends, price, priority, from, to, active };
+        var values = new { hostId, venueId, courtId, id, name, day, starts, ends, price, priority, from, to, active };
         return id is null
             ? ScalarAsync<Guid?>($"""
                 INSERT INTO public.pricing_rules (court_id, name, day_of_week, start_time, end_time,
                     price_per_hour, priority, effective_from, effective_to, is_active)
                 SELECT id, @name, @day, @starts, @ends, @price, @priority, @from, @to, @active FROM ({OwnedCourt}) c
+                WHERE @venueId::uuid IS NULL OR EXISTS (
+                    SELECT 1 FROM public.venues v WHERE v.id = @venueId AND v.host_id = @hostId AND v.id = (
+                        SELECT venue_id FROM public.courts WHERE id = @courtId))
                 RETURNING id
                 """, values, cancellationToken)
             : ScalarAsync<Guid?>($"""
                 UPDATE public.pricing_rules SET name = @name, day_of_week = @day, start_time = @starts,
                     end_time = @ends, price_per_hour = @price, priority = @priority,
                     effective_from = @from, effective_to = @to, is_active = @active
-                WHERE id = @id AND court_id IN ({OwnedCourt}) RETURNING id
+                WHERE id = @id AND court_id IN ({OwnedCourt})
+                  AND (@venueId::uuid IS NULL OR EXISTS (
+                      SELECT 1 FROM public.venues v JOIN public.courts c ON c.venue_id = v.id
+                      WHERE v.id = @venueId AND v.host_id = @hostId AND c.id = @courtId))
+                RETURNING id
                 """, values, cancellationToken);
     }
 
-    public async Task<bool> DeletePricingAsync(Guid hostId, Guid courtId, Guid id,
+    public async Task<bool> DeletePricingAsync(Guid hostId, Guid? venueId, Guid courtId, Guid id,
         CancellationToken cancellationToken)
     {
         await using var connection = await database.CreateConnectionAsync(cancellationToken);
         var affected = await connection.ExecuteAsync(new CommandDefinition($"""
             DELETE FROM public.pricing_rules
             WHERE id = @id AND court_id IN ({OwnedCourt})
-            """, new { hostId, courtId, id }, cancellationToken: cancellationToken));
+              AND (@venueId::uuid IS NULL OR EXISTS (
+                  SELECT 1 FROM public.venues v JOIN public.courts c ON c.venue_id = v.id
+                  WHERE v.id = @venueId AND v.host_id = @hostId AND c.id = @courtId))
+            """, new { hostId, venueId, courtId, id }, cancellationToken: cancellationToken));
         return affected == 1;
     }
 

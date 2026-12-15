@@ -88,6 +88,15 @@ Các route trên đều hiện diện trong source. OpenAPI JSON là nguồn ki�
 | Payment · Member 4 | Checkout nhận services/voucherCode và trả JSON RPC. Start trả paymentUrl/transactionRef/expiresAt. IPN dùng query vnp_* đã ký, trả RspCode/Message | payments, bookings, vouchers, voucher_usages; update_booking_checkout, initiate_payment, confirm_booking_payment |
 | Account · Member 5 | Auth theo bảng trên. Me/profile trả id/fullName/phone/avatarUrl/role/isActive. Wishlist trả mảng hoặc 204. Review nhận rating/comment, tạo trả id | Supabase Auth, profiles, wishlists, reviews, bookings |
 | Host · Member 6 | Venue tạo nhận name/slug/address/district. Sửa nhận name/address/district/description/coverImage. Court nhận name/sportId/capacity/indoor/basePrice/active. Schedule nhận opens/closes/slotDuration/active. Slot nhận starts/ends/price hoặc blocked/reason. Pricing nhận name/dayOfWeek/starts/ends/price/priority/effectiveFrom/effectiveTo/active. Service nhận name/description/price/unit/active. Review reply nhận reply. Các thao tác tài nguyên con trả id; danh sách trả mảng | venues, courts, court_schedules, court_slots, pricing_rules, services, bookings, reviews |
+
+### Bộ lọc trang Host · Giá & khung giờ
+
+- `GET /api/host/venues?page=N` trả các sân chính thuộc Host; `GET /api/host/venues/{venueId}/courts` chỉ trả sân con của sân chính đó.
+- `GET /api/host/pricing` yêu cầu `venueId`; nhận thêm `courtId`, `dayOfWeek` (0 Chủ nhật đến 6 Thứ 7) và `status` (`open` hoặc `closed`). Quy tắc `day_of_week IS NULL` áp dụng mọi ngày và vẫn được đưa vào kết quả khi lọc một thứ cụ thể.
+- `GET /api/host/schedules` yêu cầu `venueId`; nhận thêm `courtId` và `dayOfWeek`, trả giờ mở cửa theo từng sân con để dựng lịch.
+- `GET /api/host/calendar` yêu cầu `from`, `to`, `venueId`; nhận thêm `courtId`, `dayOfWeek` và `status` (`available`, `booked`, `held`, `blocked`, `not_open`). Response bao gồm `venueId`, `courtId`, giờ, giá, trạng thái và thông tin đơn đặt tối thiểu khi có. `not_open` được dựng từ khoảng thời gian không có slot bán trong timeline.
+- POST/PUT/DELETE quy tắc giá tiếp tục nhận `courtId` trên route và `dayOfWeek` trong payload; `venueId` query tùy chọn giúp backend kiểm tra sân con thuộc đúng sân chính.
+- Host UI không gọi danh sách giá hoặc lịch nếu chưa chọn sân chính. Khi chọn một sân con, API nhận `courtId` và chỉ trả dữ liệu sân đó.
 | Admin · Member 7 | Review venue nhận approve/reason và trả venue; review details trả hồ sơ đầy đủ; active/visibility nhận active/visible và trả 204. Records trả mảng theo resource/page. Danh sách venue có pendingOnly/page | profiles, venues, courts, sports, amenities, venue_amenities, venue_images, services, bookings, payments, vouchers, reviews, refunds |
 | Dashboard/revenue · Host/Admin | Dashboard trả venues/courts/bookings/successfulPayments; revenue trả mảng month/revenue/transactions | venues, courts, bookings, payments |
 | Voucher · Host/Admin | Tạo nhận venueId/code/name/discountType/discountValue/startsAt/expiresAt/minOrderAmount/maxDiscount/usageLimit/perUserLimit, trả 201 và id. Toggle nhận active và trả 204 | vouchers, venues |

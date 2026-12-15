@@ -7,8 +7,8 @@
     <link rel="icon" type="image/x-icon" href="../images/favicon-sportgo.ico">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=Montserrat:wght@500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css"><link rel="stylesheet" href="../CSS/host.css"><link rel="stylesheet" href="../CSS/host-support.css">
-    <link rel="stylesheet" href="../CSS/responsive.css?v=4">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css"><link rel="stylesheet" href="../CSS/host.css"><link rel="stylesheet" href="../CSS/host-support.css">
+    <link rel="stylesheet" href="../CSS/responsive.css?v=4"><link rel="stylesheet" href="../CSS/host-schedules.css?v=2">
 </head>
 <body>
 <div class="host-layout">
@@ -36,31 +36,29 @@
         </div>
     </div>
 </header>
-<main class="page-content">
-    <section class="page-heading"><div><p class="welcome-text">THIẾT LẬP LỊCH HOẠT ĐỘNG</p><h1>Giá & khung giờ</h1><p class="page-description">Thiết lập giá thuê và quản lý thời gian cung cấp sân.</p></div></section>
+<main class="page-content host-schedules-page">
+    <section class="page-heading"><div><p class="welcome-text">QUẢN LÝ LỊCH VẬN HÀNH</p><h1>Giá & khung giờ</h1><p class="page-description">Lọc theo cụm sân, theo dõi tình trạng từng sân con và quản lý giá áp dụng theo thứ.</p></div></section>
 
-    <section class="content-card">
-        <div class="card-heading"><div><h3>Thiết lập theo sân</h3><p>Chọn sân để xem và cập nhật khung giờ</p></div></div>
-        <div class="form-group" style="max-width:400px">
-            <label>Chọn sân</label>
-            <select class="form-select" id="scheduleVenue"><option value="">Đang tải dữ liệu…</option></select>
+    <section class="content-card schedule-filter-card" aria-label="Bộ lọc khung giờ">
+        <div class="schedule-filter-grid">
+            <div class="form-group"><label for="scheduleVenue">Sân chính</label><select class="form-select" id="scheduleVenue"><option value="">Đang tải sân chính…</option></select></div>
+            <div class="form-group"><label for="scheduleCourt">Sân con</label><select class="form-select" id="scheduleCourt" disabled><option value="">Chọn sân chính trước</option></select></div>
+            <div class="form-group"><label for="scheduleDay">Ngày trong tuần</label><select class="form-select" id="scheduleDay"><option value="">Tất cả các ngày</option><option value="1">Thứ 2</option><option value="2">Thứ 3</option><option value="3">Thứ 4</option><option value="4">Thứ 5</option><option value="5">Thứ 6</option><option value="6">Thứ 7</option><option value="0">Chủ nhật</option></select></div>
+            <div class="form-group"><label for="scheduleStatus">Trạng thái giá</label><select class="form-select" id="scheduleStatus"><option value="">Tất cả trạng thái</option><option value="open">Đang mở</option><option value="closed">Tạm đóng</option></select></div>
+            <div class="form-group"><label for="calendarStatus">Trạng thái lịch</label><select class="form-select" id="calendarStatus"><option value="">Tất cả trạng thái</option><option value="available">Còn trống</option><option value="booked">Đã đặt</option><option value="held">Đang giữ chỗ</option><option value="blocked">Bị khóa</option><option value="not_open">Chưa mở bán</option></select></div>
         </div>
+        <div class="schedule-filter-footer"><p id="scheduleScope" class="schedule-scope">Chọn sân chính để tải lịch.</p><button class="btn btn-primary" id="addSlotBtn" type="button" disabled><i class="fa-solid fa-plus"></i>Thêm khung giờ</button></div>
     </section>
 
-    <section class="content-card">
-        <div class="card-heading"><div><h3>Danh sách khung giờ</h3><p>Thiết lập mức giá và trạng thái cung cấp</p></div><button class="btn btn-primary" id="addSlotBtn"><i class="fa-solid fa-plus"></i>Thêm khung giờ</button></div>
-        <div class="page-toolbar"><div class="toolbar-left"><select class="form-select filter-select" id="scheduleDay"><option value="Tất cả">Tất cả các ngày</option><option>Thứ 2</option><option>Thứ 3</option><option>Thứ 4</option><option>Thứ 5</option><option>Thứ 6</option><option>Thứ 7</option><option>Chủ nhật</option></select></div></div>
-        <div class="table-responsive">
-            <table class="data-table">
-                <thead><tr><th>NGÀY ÁP DỤNG</th><th>GIỜ BẮT ĐẦU</th><th>GIỜ KẾT THÚC</th><th>GIÁ THUÊ</th><th>TRẠNG THÁI</th><th>THAO TÁC</th></tr></thead>
-                <tbody id="scheduleTableBody"></tbody>
-            </table>
-        </div>
+    <section class="content-card schedule-list-card">
+        <div class="card-heading"><div><h3>Danh sách khung giờ</h3><p>Giá áp dụng theo sân con và ngày trong tuần.</p></div><span id="scheduleCount" class="schedule-count"></span></div>
+        <div class="table-responsive"><table class="data-table schedule-table"><thead><tr id="scheduleTableHead"><th>NGÀY ÁP DỤNG</th><th>GIỜ BẮT ĐẦU</th><th>GIỜ KẾT THÚC</th><th>GIÁ THUÊ</th><th>TRẠNG THÁI</th><th>THAO TÁC</th></tr></thead><tbody id="scheduleTableBody"><tr><td colspan="6"><div class="schedule-state">Chọn sân chính để xem khung giờ.</div></td></tr></tbody></table></div>
     </section>
 
-    <section class="content-card">
-        <div class="card-heading"><div><h3>Lịch sân trực quan</h3><p>Các khung giờ thực tế và trạng thái đặt sân trong tuần.</p></div><input class="form-control calendar-week-picker" id="calendarDate" type="date" aria-label="Chọn tuần"></div>
-        <div id="calendarGrid" class="host-calendar-grid"><div class="empty-state"><p>Đang tải lịch sân...</p></div></div>
+    <section class="content-card schedule-calendar-card">
+        <div class="card-heading schedule-calendar-heading"><div><h3>Lịch sân theo tuần</h3><p>Thời gian theo trục 30 phút; chọn một ô để xem chi tiết.</p></div><label class="calendar-date-label">Tuần bắt đầu từ<input class="form-control calendar-week-picker" id="calendarDate" type="date" aria-label="Chọn tuần"></label></div>
+        <div class="schedule-legend" aria-label="Chú thích trạng thái"><span data-status="available">Còn trống</span><span data-status="booked">Đã đặt</span><span data-status="held">Đang giữ chỗ</span><span data-status="blocked">Bị khóa</span><span data-status="not_open">Chưa mở bán</span></div>
+        <div id="calendarGrid" class="schedule-calendar" aria-live="polite"><div class="schedule-state">Chọn sân chính để xem lịch tuần.</div></div>
     </section>
 </main>
 </div>
@@ -76,12 +74,20 @@
                 <div class="form-group"><label>Giá thuê (VNĐ)</label><input class="form-control" id="slotPrice" type="number" min="0" required></div>
                 <div class="form-group"><label>Giờ bắt đầu</label><input class="form-control" id="slotStart" type="time" required></div>
                 <div class="form-group"><label>Giờ kết thúc</label><input class="form-control" id="slotEnd" type="time" required></div>
-                <div class="form-group full"><label>Trạng thái</label><select class="form-control" id="slotStatus"><option value="Mở">Mở đặt sân</option><option value="Đóng">Tạm đóng</option></select></div>
+                <div class="form-group full"><label>Trạng thái</label><select class="form-control" id="slotStatus"><option value="open">Mở đặt sân</option><option value="closed">Tạm đóng</option></select></div>
             </div>
             <div class="form-actions"><button type="button" class="btn btn-outline" data-close-modal="slotModal">Hủy</button><button type="submit" class="btn btn-primary">Lưu khung giờ</button></div>
         </form>
     </div>
 </div>
-<script src="../JS/api.js?v=2"></script><script src="../JS/host/host-layout.js"></script><script src="../JS/host/host-support.js"></script><script src="../JS/host/host-schedules.js"></script>
+
+<div class="modal-overlay" id="calendarDetailModal">
+    <div class="modal schedule-detail-modal" role="dialog" aria-modal="true" aria-labelledby="calendarDetailTitle">
+        <div class="modal-header"><h3 id="calendarDetailTitle">Chi tiết khung giờ</h3><button class="modal-close" data-close-modal="calendarDetailModal" aria-label="Đóng"><i class="fa-solid fa-xmark"></i></button></div>
+        <div id="calendarDetailContent" class="schedule-detail-content"></div>
+        <div class="form-actions"><button type="button" class="btn btn-outline" data-close-modal="calendarDetailModal">Đóng</button></div>
+    </div>
+</div>
+<script src="../JS/api.js?v=2"></script><script src="../JS/host/host-layout.js"></script><script src="../JS/host/host-support.js"></script><script src="../JS/host/host-schedules.js?v=2"></script>
 </body>
 </html>

@@ -1,0 +1,71 @@
+.host-schedules-page { max-width: 1740px; }
+.schedule-filter-card { border: 1px solid #e3ede6; }
+.schedule-filter-grid { display: grid; grid-template-columns: repeat(5, minmax(150px, 1fr)); gap: 14px; }
+.schedule-filter-grid .form-group { margin: 0; }
+.schedule-filter-grid label, .calendar-date-label { display: block; margin-bottom: 7px; color: #466052; font-size: 12px; font-weight: 700; }
+.schedule-filter-grid select:disabled { color: #8a9990; background: #f4f7f5; cursor: not-allowed; }
+.schedule-filter-footer { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-top: 18px; padding-top: 16px; border-top: 1px solid #edf2ee; }
+.schedule-scope { margin: 0; color: #60746a; font-size: 12px; }
+.schedule-filter-footer .btn:disabled { opacity: .52; cursor: not-allowed; }
+.schedule-count { color: #748279; font-size: 12px; }
+.schedule-table { min-width: 760px; }
+.schedule-table th { white-space: nowrap; }
+.schedule-group-row th { padding: 12px 16px; color: #005b3b; background: #f0f7f2; font-size: 12px; letter-spacing: .04em; text-align: left; }
+.schedule-rule-status { display: inline-flex; align-items: center; border-radius: 99px; padding: 6px 10px; font-size: 11px; font-weight: 700; white-space: nowrap; }
+.schedule-rule-status.open { color: #087044; background: #e0f4e8; }
+.schedule-rule-status.closed { color: #7b5a13; background: #fff4d9; }
+.schedule-state { display: grid; min-height: 76px; place-items: center; padding: 18px; color: #748279; text-align: center; }
+.schedule-state.loading::before { width: 20px; height: 20px; margin-bottom: 9px; border: 2px solid #d7e8dd; border-top-color: #00884f; border-radius: 50%; content: ""; animation: schedule-spin .7s linear infinite; }
+.schedule-state.error { color: #a43a3a; }
+@keyframes schedule-spin { to { transform: rotate(360deg); } }
+.schedule-calendar-heading { align-items: end; }
+.calendar-date-label { width: 190px; margin: 0; }
+.calendar-date-label input { margin-top: 6px; }
+.schedule-legend { display: flex; flex-wrap: wrap; gap: 9px 15px; margin: 4px 0 18px; }
+.schedule-legend span { display: inline-flex; align-items: center; gap: 7px; color: #51645a; font-size: 11px; }
+.schedule-legend span::before { width: 10px; height: 10px; border-radius: 3px; background: #dff3e6; content: ""; }
+.schedule-legend [data-status="booked"]::before { background: #dce9ff; }
+.schedule-legend [data-status="held"]::before { background: #fff0ca; }
+.schedule-legend [data-status="blocked"]::before { background: #fde1e1; }
+.schedule-legend [data-status="not_open"]::before { background: #edf0ee; }
+.schedule-venue-group { display: grid; gap: 14px; }
+.schedule-venue-title { display: flex; align-items: center; gap: 9px; margin: 0; color: #005b3b; font-size: 15px; }
+.schedule-court-panel { min-width: 0; overflow: hidden; border: 1px solid #e5ede7; border-radius: 12px; background: #fff; }
+.schedule-court-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 13px 16px; border-bottom: 1px solid #edf1ee; }
+.schedule-court-heading div span { color: #829087; font-size: 9px; font-weight: 800; letter-spacing: .09em; }
+.schedule-court-heading h5 { margin: 3px 0 0; color: #173e2c; font-size: 14px; }
+.schedule-court-heading > span { color: #718178; font-size: 10px; }
+.schedule-timeline-scroll { overflow-x: auto; padding: 0 12px 12px; }
+.schedule-timeline-row { display: grid; grid-template-columns: 130px minmax(1440px, 1fr); align-items: stretch; }
+.schedule-timeline-day { position: sticky; left: 0; z-index: 2; display: flex; flex-direction: column; justify-content: center; gap: 4px; padding: 8px; border-bottom: 1px solid #edf1ee; background: #fff; }
+.schedule-timeline-day strong { color: #234b36; font-size: 10px; text-transform: capitalize; }
+.schedule-timeline-day span { color: #8b978f; font-size: 9px; }
+.schedule-timeline-track { position: relative; display: grid; grid-template-columns: repeat(48, minmax(28px, 1fr)); min-height: 43px; align-items: stretch; border-bottom: 1px solid #edf1ee; background-image: repeating-linear-gradient(to right, transparent 0, transparent calc(4.166666% - 1px), #eef2ef calc(4.166666% - 1px), #eef2ef 4.166666%); }
+.schedule-timeline-ruler .schedule-timeline-day { color: #64756a; font-size: 10px; font-weight: 700; }
+.schedule-ruler-track { min-height: 30px; align-items: end; background: #f7f9f7; }
+.schedule-ruler-track span { grid-row: 1; padding: 0 0 6px 4px; color: #748279; font-size: 9px; }
+.schedule-timeline-block { z-index: 1; align-self: center; min-width: 0; height: 30px; overflow: hidden; margin: 2px; border: 0; border-radius: 5px; padding: 0 6px; color: #12613a; background: #dff3e6; font-family: inherit; font-size: 9px; font-weight: 600; line-height: 1.2; text-align: left; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
+.schedule-timeline-block.booked { color: #234e91; background: #dce9ff; }
+.schedule-timeline-block.held { color: #785500; background: #fff0ca; }
+.schedule-timeline-block.blocked { color: #9a3030; background: #fde1e1; }
+.schedule-timeline-block.not_open { color: #77817b; background: repeating-linear-gradient(135deg, #f0f3f1, #f0f3f1 5px, #e8ece9 5px, #e8ece9 10px); }
+.schedule-detail-modal { max-width: 520px; }
+.schedule-detail-content { display: grid; gap: 0; padding: 8px 0; }
+.schedule-detail-content > div { display: flex; justify-content: space-between; gap: 18px; padding: 11px 0; border-bottom: 1px solid #edf1ee; }
+.schedule-detail-content span { color: #78867d; font-size: 12px; }
+.schedule-detail-content strong { color: #214632; font-size: 12px; text-align: right; }
+
+@media (max-width: 1100px) {
+    .schedule-filter-grid { grid-template-columns: repeat(3, minmax(150px, 1fr)); }
+}
+@media (max-width: 700px) {
+    .schedule-filter-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .schedule-filter-footer, .schedule-calendar-heading { align-items: stretch; flex-direction: column; }
+    .schedule-filter-footer .btn, .calendar-date-label { width: 100%; }
+    .schedule-timeline-row { grid-template-columns: 100px minmax(1440px, 1fr); }
+    .schedule-court-heading { align-items: flex-start; flex-direction: column; }
+}
+@media (max-width: 420px) {
+    .schedule-filter-grid { grid-template-columns: minmax(0, 1fr); }
+    .schedule-legend { gap: 8px 10px; }
+}
