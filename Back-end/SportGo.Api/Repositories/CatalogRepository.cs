@@ -12,10 +12,27 @@ public sealed record VenueSummary(Guid Id, string Name, string Slug, string Addr
 public sealed record Slot(Guid Id, DateTime StartAt, DateTime EndAt, decimal Price, string Status);
 public sealed record VenueSearch(string? Search, long? SportId, string? City, string[] DistrictTerms,
     decimal? MinPrice, decimal? MaxPrice, bool? Indoor, long[] AmenityIds,
-    string[] RatingBands, string Sort, int Page, int PageSize);
+    string[] RatingBands, string Sort, int Page, int PageSize, DateTime? Date = null);
 
 public sealed class CatalogRepository(DbConnectionFactory database)
 {
+    // Both search and the slot picker use cs for the candidate court slot.
+    private const string Occupied = """
+        EXISTS (
+            SELECT 1 FROM public.booking_items bi
+            JOIN public.bookings b ON b.id = bi.booking_id
+            WHERE bi.slot_id = cs.id
+              AND (b.status::text IN ('confirmed', 'completed')
+                   OR (b.status::text = 'pending_payment' AND b.expires_at > now()))
+        )
+        """;
+
+    private const string UpcomingOnDate = """
+        cs.start_at > now()
+        AND cs.start_at >= (@date::timestamp AT TIME ZONE 'Asia/Ho_Chi_Minh')
+        AND cs.start_at < ((@date::date + 1)::timestamp AT TIME ZONE 'Asia/Ho_Chi_Minh')
+        """;
+
     public async Task<IEnumerable<Sport>> GetSportsAsync(CancellationToken cancellationToken)
     {
         await using var connection = await database.CreateConnectionAsync(cancellationToken);
@@ -37,7 +54,7 @@ public sealed class CatalogRepository(DbConnectionFactory database)
         CancellationToken cancellationToken)
     {
         await using var connection = await database.CreateConnectionAsync(cancellationToken);
-        const string matches = """
+        const string matches = $"""
             FROM public.venues v
             JOIN LATERAL (
                 SELECT min(c.base_price) AS minimum_price
@@ -47,6 +64,11 @@ public sealed class CatalogRepository(DbConnectionFactory database)
                   AND (@MinPrice::numeric IS NULL OR c.base_price >= @MinPrice)
                   AND (@MaxPrice::numeric IS NULL OR c.base_price <= @MaxPrice)
                   AND (@Indoor::bool IS NULL OR c.is_indoor = @Indoor)
+                  AND (@Date::date IS NULL OR EXISTS (
+                      SELECT 1 FROM public.court_slots cs
+                      WHERE cs.court_id = c.id AND cs.status = 'available'
+                        AND {UpcomingOnDate} AND NOT {Occupied}
+                  ))
             ) matching ON matching.minimum_price IS NOT NULL
             LEFT JOIN LATERAL (
                 SELECT avg(r.rating)::numeric AS average_rating, count(*)::int AS review_count
@@ -150,23 +172,15 @@ public sealed class CatalogRepository(DbConnectionFactory database)
         CancellationToken cancellationToken)
     {
         await using var connection = await database.CreateConnectionAsync(cancellationToken);
-        return await connection.QueryAsync<Slot>(new CommandDefinition("""
+        return await connection.QueryAsync<Slot>(new CommandDefinition($"""
             WITH slot_availability AS (
                 SELECT cs.id, cs.court_id, cs.start_at, cs.end_at, cs.price,
                        CASE
-                           WHEN cs.status::text = 'available' AND EXISTS (
-                               SELECT 1
-                               FROM public.booking_items bi
-                               JOIN public.bookings b ON b.id = bi.booking_id
-                               WHERE bi.slot_id = cs.id
-                                 AND (
-                                     b.status::text IN ('confirmed', 'completed')
-                                     OR (b.status::text = 'pending_payment' AND b.expires_at > now())
-                                 )
-                           ) THEN 'booked'
+                           WHEN cs.status::text = 'available' AND {Occupied} THEN 'booked'
                            ELSE cs.status::text
                        END AS status
                 FROM public.court_slots cs
+                WHERE cs.court_id = @id AND {UpcomingOnDate}
             )
             SELECT slot.id, slot.start_at AS StartAt, slot.end_at AS EndAt,
                    slot.price, slot.status AS Status
@@ -174,9 +188,7 @@ public sealed class CatalogRepository(DbConnectionFactory database)
             JOIN public.courts c ON c.id = slot.court_id
             JOIN public.sports s ON s.id = c.sport_id
             WHERE c.id = @id AND c.is_active AND s.is_active AND public.is_public_venue(c.venue_id)
-              AND (@includeUnavailable OR slot.status = 'available') AND slot.start_at > now()
-              AND slot.start_at >= (@date::timestamp AT TIME ZONE 'Asia/Ho_Chi_Minh')
-              AND slot.start_at < ((@date::date + 1)::timestamp AT TIME ZONE 'Asia/Ho_Chi_Minh')
+              AND (@includeUnavailable OR slot.status = 'available')
             ORDER BY slot.start_at, slot.id
             """, new { id, date = date.ToDateTime(TimeOnly.MinValue), includeUnavailable },
             cancellationToken: cancellationToken));

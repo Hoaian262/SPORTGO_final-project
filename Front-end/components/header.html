@@ -17,10 +17,16 @@
             try {
                 if (JSON.parse(sessionStorage.getItem('sportgoAuthSession'))?.access_token) {
                     document.documentElement.classList.add('account-pending');
+                    if (sessionStorage.getItem('sportgo.showWishlist') === '1') {
+                        document.documentElement.classList.add('wishlist-pending');
+                    }
                 }
             } catch {}
         </script>
         <div class="header-actions header-actions--guest">
+            <a class="home-account-trigger home-account-trigger--icon-only header-wishlist" href="profile.html?view=wishlist" aria-label="Danh sách sân yêu thích" title="Danh sách sân yêu thích">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21 3 12C-2 6 6-1 12 5c6-6 14 1 9 7Z"/></svg>
+            </a>
             <span class="home-account-trigger home-account-trigger--icon-only account-placeholder" aria-hidden="true"><i class="fa-solid fa-user"></i></span>
             <a href="profile.html?view=login" class="auth-link">Đăng nhập</a>
             <a href="profile.html?view=register" class="auth-link auth-link--primary">Đăng ký</a>
