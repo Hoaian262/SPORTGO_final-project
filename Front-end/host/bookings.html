@@ -14,7 +14,7 @@
 <div class="host-layout">
 <aside class="sidebar" id="sidebar">
     <div class="sidebar-logo"><a href="/host/" class="logo"><img class="logo-image" src="../images/logo-light.png" alt="SportGo"></a><button class="sidebar-toggle" id="sidebarToggle"><i class="fa-solid fa-bars"></i></button></div>
-    <div class="sidebar-label">MENU CHÍNH</div>
+    <div class="sidebar-label">CHỨC NĂNG CHÍNH</div>
     <nav class="sidebar-menu">
         <a href="/host/" class="menu-item"><i class="fa-solid fa-chart-pie"></i><span>Tổng quan</span></a>
         <a href="/host/venues.html" class="menu-item"><i class="fa-solid fa-building"></i><span>Quản lý sân</span></a>
@@ -27,7 +27,7 @@
 </aside>
 <div class="main-area">
 <header class="top-header">
-    <div class="header-left"><button class="mobile-menu-btn" id="mobileMenuBtn"><i class="fa-solid fa-bars"></i></button><div class="breadcrumb"><span>Host</span><i class="fa-solid fa-chevron-right"></i><strong>Quản lý đặt sân</strong></div></div>
+    <div class="header-left"><button class="mobile-menu-btn" id="mobileMenuBtn"><i class="fa-solid fa-bars"></i></button><div class="breadcrumb"><span>Chủ sân</span><i class="fa-solid fa-chevron-right"></i><strong>Quản lý đặt sân</strong></div></div>
     <div class="header-right">
         <button class="header-icon-btn" id="notificationBtn"><i class="fa-regular fa-bell"></i><span class="notification-dot"></span></button>
         <div class="profile-wrapper" id="profileWrapper">
@@ -42,7 +42,7 @@
     <section class="stats-grid">
         <div class="stat-card"><div class="stat-card-top"><div class="stat-icon green"><i class="fa-solid fa-clipboard-list"></i></div><span class="stat-label">TỔNG LƯỢT ĐẶT</span></div><h2 id="bookingTotal">-</h2><p>Tất cả lượt đặt</p></div>
         <div class="stat-card"><div class="stat-card-top"><div class="stat-icon orange"><i class="fa-solid fa-hourglass-half"></i></div><span class="stat-label">CHỜ THANH TOÁN</span></div><h2 id="bookingPending">-</h2><p>Đang chờ thanh toán</p></div>
-        <div class="stat-card"><div class="stat-card-top"><div class="stat-icon blue"><i class="fa-solid fa-circle-check"></i></div><span class="stat-label">ĐÃ THANH TOÁN</span></div><h2 id="bookingPaid">-</h2><p>Đã thanh toán thành công</p></div>
+        <div class="stat-card"><div class="stat-card-top"><div class="stat-icon blue"><i class="fa-solid fa-circle-check"></i></div><span class="stat-label">ĐÃ XÁC NHẬN</span></div><h2 id="bookingPaid">-</h2><p>Lượt đặt đã được xác nhận</p></div>
         <div class="stat-card"><div class="stat-card-top"><div class="stat-icon lime"><i class="fa-solid fa-flag-checkered"></i></div><span class="stat-label">ĐÃ HOÀN THÀNH</span></div><h2 id="bookingCompleted">-</h2><p>Đã sử dụng sân</p></div>
     </section>
 
@@ -51,7 +51,7 @@
         <div class="page-toolbar">
             <div class="toolbar-left">
                 <div class="search-box"><i class="fa-solid fa-search"></i><input class="form-control" id="bookingSearch" placeholder="Mã đơn, tên khách hàng, tên sân..."></div>
-                <select class="form-select filter-select" id="bookingStatusFilter"><option value="">Tất cả trạng thái</option><option>Chờ thanh toán</option><option>Đã thanh toán</option><option>Đã hoàn thành</option><option>Đã hủy</option></select>
+                <select class="form-select filter-select" id="bookingStatusFilter"><option value="">Tất cả trạng thái</option><option>Chờ thanh toán</option><option>Đã xác nhận</option><option>Đang diễn ra</option><option>Đã thanh toán</option><option>Đã hoàn thành</option><option>Đã hủy</option><option>Đã hết hạn</option></select>
                 <select class="form-select filter-select" id="bookingVenueFilter"><option value="">Chưa có dữ liệu</option></select>
             </div>
         </div>
@@ -72,6 +72,6 @@
         <div id="bookingDetailContent"></div>
     </div>
 </div>
-<script src="../JS/api.js?v=2"></script><script src="../JS/host/host-layout.js"></script><script src="../JS/host/host-support.js"></script><script src="../JS/host/host-bookings.js"></script>
+<script src="../JS/api.js?v=2"></script><script src="../JS/host/host-layout.js"></script><script src="../JS/host/host-support.js"></script><script src="../JS/host/host-bookings.js?v=2"></script>
 </body>
 </html>
