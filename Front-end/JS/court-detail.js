@@ -231,6 +231,21 @@ async function loadApiVenue() {
     const localVenue = Array.isArray(window.courts)
         ? window.courts.find(item => normalize(item.name) === normalize(venue.name)) : null;
     const address = window.sportGoFormatVenueAddress?.(venue, localVenue?.address) || venue.address;
+    const mapLink = document.querySelector('.court-map-link');
+    if (mapLink) {
+        const hasCoordinates = Number.isFinite(Number(venue.latitude))
+            && Number.isFinite(Number(venue.longitude))
+            && venue.latitude != null && venue.longitude != null;
+        const destination = hasCoordinates
+            ? `${venue.latitude},${venue.longitude}`
+            : [venue.name, address || venue.address, venue.city].filter(Boolean).join(', ');
+        const mapUrl = new URL('https://www.google.com/maps/search/');
+        mapUrl.searchParams.set('api', '1');
+        mapUrl.searchParams.set('query', destination);
+        mapLink.href = mapUrl.toString();
+        mapLink.target = '_blank';
+        mapLink.rel = 'noopener noreferrer';
+    }
     if (mainImage) { mainImage.src = localImage(venue.coverImage); mainImage.alt = venue.name; }
     text('.court-profile-info h1', venue.name);
     text('.court-profile-address span', address);
