@@ -9,7 +9,8 @@ document.addEventListener("DOMContentLoaded", async () => {
     const api = window.sportGoApi;
     const statusNames = {
         pending_payment: "Chờ thanh toán", paid: "Đã thanh toán", completed: "Đã hoàn thành",
-        cancelled: "Đã hủy", expired: "Đã hết hạn"
+        cancelled: "Đã hủy", expired: "Đã hết hạn",
+        confirmed: "Đã xác nhận", in_progress: "Đang diễn ra"
     };
 
     async function load() {
@@ -21,7 +22,7 @@ document.addEventListener("DOMContentLoaded", async () => {
             date: item.startAt ? item.startAt.slice(0, 10) : "",
             time: item.startAt && item.endAt ? `${new Date(item.startAt).toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" })} - ${new Date(item.endAt).toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" })}` : "—",
             total: Number(item.totalAmount || 0),
-            status: statusNames[item.status] || item.status,
+            status: statusNames[item.status] || "Chưa xác định",
             method: "—"
         }));
         updateVenueFilter();
@@ -53,6 +54,9 @@ document.addEventListener("DOMContentLoaded", async () => {
     function statusBadge(status) {
         const classes = {
             "Đã thanh toán": "success",
+            "Đã xác nhận": "success",
+            "Đang diễn ra": "info",
+            "Đã hết hạn": "neutral",
             "Chờ thanh toán": "warning",
             "Đã hoàn thành": "info",
             "Đã hủy": "danger"
@@ -63,7 +67,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     function updateStats() {
         document.getElementById("bookingTotal").textContent = bookings.length;
         document.getElementById("bookingPending").textContent = bookings.filter(b => b.status === "Chờ thanh toán").length;
-        document.getElementById("bookingPaid").textContent = bookings.filter(b => b.status === "Đã thanh toán").length;
+        document.getElementById("bookingPaid").textContent = bookings.filter(b => ["Đã xác nhận", "Đã thanh toán"].includes(b.status)).length;
         document.getElementById("bookingCompleted").textContent = bookings.filter(b => b.status === "Đã hoàn thành").length;
     }
 
