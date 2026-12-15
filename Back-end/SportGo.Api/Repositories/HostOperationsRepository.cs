@@ -118,7 +118,7 @@ public sealed class HostOperationsRepository(DbConnectionFactory database)
 
     public Task<JsonElement> ServicesAsync(Guid hostId, Guid venueId, CancellationToken cancellationToken) =>
         ListAsync("""
-            SELECT s.id, s.name, s.description, s.price, s.unit, s.is_active AS active
+            SELECT s.id, s.name, s.description, s.price, s.unit, s.category, s.is_active AS active
             FROM public.services s JOIN public.venues v ON v.id = s.venue_id
             WHERE v.id = @venueId AND v.host_id = @hostId ORDER BY s.name, s.id
             """, new { hostId, venueId }, cancellationToken);
@@ -126,24 +126,24 @@ public sealed class HostOperationsRepository(DbConnectionFactory database)
     public Task<JsonElement> AllServicesAsync(Guid hostId, CancellationToken cancellationToken) =>
         ListAsync("""
             SELECT s.id, s.venue_id AS "venueId", v.name AS venue, s.name, s.description,
-                   s.price, s.unit, s.is_active AS active
+                   s.price, s.unit, s.category, s.is_active AS active
             FROM public.services s JOIN public.venues v ON v.id = s.venue_id
             WHERE v.host_id = @hostId ORDER BY v.name, s.name, s.id
             """, new { hostId }, cancellationToken);
 
     public Task<Guid?> SaveServiceAsync(Guid hostId, Guid venueId, Guid? id, string name,
-        string? description, decimal price, string? unit, bool active, CancellationToken cancellationToken)
+        string? description, decimal price, string? unit, bool active, string? category, CancellationToken cancellationToken)
     {
-        var values = new { hostId, venueId, id, name, description, price, unit, active };
+        var values = new { hostId, venueId, id, name, description, price, unit, active, category };
         return id is null
             ? ScalarAsync<Guid?>("""
-                INSERT INTO public.services (venue_id, name, description, price, unit, is_active)
-                SELECT id, @name, @description, @price, @unit, @active FROM public.venues
+                INSERT INTO public.services (venue_id, name, description, price, unit, is_active, category)
+                SELECT id, @name, @description, @price, COALESCE(@unit, 'lượt'), @active, COALESCE(@category, 'unclassified') FROM public.venues
                 WHERE id = @venueId AND host_id = @hostId RETURNING id
                 """, values, cancellationToken)
             : ScalarAsync<Guid?>("""
                 UPDATE public.services s SET name = @name, description = @description, price = @price,
-                    unit = @unit, is_active = @active
+                    unit = COALESCE(@unit, s.unit), is_active = @active, category = COALESCE(@category, s.category)
                 FROM public.venues v WHERE s.venue_id = v.id AND v.host_id = @hostId
                     AND v.id = @venueId AND s.id = @id RETURNING s.id
                 """, values, cancellationToken);

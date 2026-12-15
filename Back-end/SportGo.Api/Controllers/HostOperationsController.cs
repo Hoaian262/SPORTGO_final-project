@@ -173,6 +173,7 @@ public sealed class HostOperationsController(HostOperationsRepository operations
         CancellationToken cancellationToken) =>
         SaveAsync(() => operations.SaveServiceAsync(HostId, venueId, id, request.Name.Trim(),
             request.Description?.Trim(), request.Price, request.Unit?.Trim(), request.Active,
+            string.IsNullOrEmpty(request.Category) ? null : request.Category,
             cancellationToken), id is null ? 201 : 200);
 
     private Task<IActionResult> SavePricing(Guid courtId, Guid? venueId, Guid? id, PricingRequest request,
@@ -209,7 +210,9 @@ public sealed class HostOperationsController(HostOperationsRepository operations
     public sealed record BlockRequest([Required] bool? Blocked, [StringLength(500)] string? Reason);
     public sealed record ServiceRequest([Required, StringLength(120)] string Name,
         [StringLength(500)] string? Description, [Range(0, 1e12)] decimal Price,
-        [StringLength(40)] string? Unit, bool Active = true);
+        [StringLength(40)] string? Unit, bool Active = true,
+        [RegularExpression("^(equipment|drinks|amenities|other|unclassified)$")]
+        string? Category = null);
     public sealed record PricingRequest([Required, StringLength(120)] string Name,
         [Range(0, 6)] short? DayOfWeek, TimeOnly Starts, TimeOnly Ends,
         [Range(0, 1e12)] decimal Price, int Priority, DateOnly? EffectiveFrom, DateOnly? EffectiveTo,
