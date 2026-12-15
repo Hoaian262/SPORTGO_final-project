@@ -48,6 +48,53 @@ public sealed class CustomerController(CustomerRepository customer) : Controller
         public DateTime ExpiresAt { get; set; }
     }
 
+    [HttpGet("vouchers/available")]
+    public async Task<IActionResult> AvailableVouchers([FromServices] DbConnectionFactory db, CancellationToken token)
+    {
+        await using var connection = await db.CreateConnectionAsync(token);
+        var vouchers = await connection.QueryAsync<AvailableVoucherDto>(new CommandDefinition("""
+            SELECT v.code AS Code, v.name AS Name,
+                   v.discount_type::text AS DiscountType, v.discount_value AS DiscountValue,
+                   v.min_order_amount AS Minimum, v.max_discount AS Maximum,
+                   v.starts_at AS StartsAt, v.expires_at AS ExpiresAt,
+                   CASE
+                       WHEN now() < v.starts_at THEN 'not_started'
+                       WHEN now() >= v.expires_at THEN 'expired'
+                       WHEN v.usage_limit IS NOT NULL AND v.usage_limit <= (
+                           SELECT count(*) FROM public.voucher_usages x
+                           WHERE x.voucher_id = v.id AND x.status IN ('reserved', 'redeemed')
+                       ) THEN 'usage_limit'
+                       WHEN v.per_user_limit <= (
+                           SELECT count(*) FROM public.voucher_usages x
+                           WHERE x.voucher_id = v.id AND x.customer_id = p.id
+                             AND x.status IN ('reserved', 'redeemed')
+                       ) THEN 'user_limit'
+                       ELSE NULL
+                   END AS UnavailableReason
+            FROM public.vouchers v
+            JOIN public.profiles p ON p.id = @Id AND p.is_active AND p.role = 'customer'
+            JOIN auth.users u ON u.id = p.id
+                AND u.email_confirmed_at IS NOT NULL AND u.deleted_at IS NULL
+            WHERE v.is_active
+              AND v.venue_id IS NULL
+            ORDER BY v.created_at DESC, v.id DESC
+            """, new { Id = CustomerId }, cancellationToken: token));
+        return Ok(vouchers);
+    }
+
+    public sealed class AvailableVoucherDto
+    {
+        public string Code { get; set; } = "";
+        public string Name { get; set; } = "";
+        public string DiscountType { get; set; } = "percentage";
+        public decimal DiscountValue { get; set; }
+        public decimal Minimum { get; set; }
+        public decimal? Maximum { get; set; }
+        public DateTime StartsAt { get; set; }
+        public DateTime ExpiresAt { get; set; }
+        public string? UnavailableReason { get; set; }
+    }
+
     [HttpGet("wishlist")]
     public async Task<IActionResult> Wishlist(CancellationToken cancellationToken) =>
         Ok(await customer.WishlistAsync(CustomerId, cancellationToken));

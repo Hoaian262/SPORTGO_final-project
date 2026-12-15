@@ -2130,7 +2130,38 @@ async function renderVouchers(container) {
                 notice.textContent = 'Đã cập nhật trạng thái voucher.';
                 await loadVouchers(page);
             });
-            tr.insertCell().append(btn);
+
+            const detailBtn = action('Chi tiết', 'button');
+            detailBtn.className = 'sg-button-secondary';
+            detailBtn.addEventListener('click', () => openQuickModal(`Chi tiết voucher ${v.code}`, body => {
+                const usage = v.usageLimit
+                    ? `${used} / ${Number(v.usageLimit)} lượt`
+                    : `${used} lượt (không giới hạn)`;
+                const rows = [
+                    ['Mã voucher', v.code],
+                    ['Tên chương trình', v.name || '—'],
+                    ['Phạm vi', isPlatform ? 'Toàn hệ thống (Admin)' : `Riêng sân: ${v.venue}`],
+                    ['Trạng thái bật/tắt', v.active ? 'Đang bật' : 'Đã tắt'],
+                    ['Trạng thái hiện tại', state.label],
+                    ['Loại giảm giá', v.discountType === 'percentage' ? 'Phần trăm' : 'Số tiền cố định'],
+                    ['Mức giảm', discount],
+                    ['Đơn hàng tối thiểu', currency.format(v.minOrderAmount || 0)],
+                    ['Mức giảm tối đa', v.maxDiscount ? currency.format(v.maxDiscount) : 'Không giới hạn'],
+                    ['Bắt đầu', v.startsAt ? dateTime.format(new Date(v.startsAt)) : '—'],
+                    ['Hết hạn', v.expiresAt ? dateTime.format(new Date(v.expiresAt)) : '—'],
+                    ['Lượt sử dụng', usage],
+                    ['Giới hạn mỗi khách', `${Number(v.perUserLimit || 1)} lượt`]
+                ];
+                const detailGrid = node('dl', null, { class: 'sg-booking-detail-grid' });
+                for (const [label, value] of rows) {
+                    detailGrid.append(node('dt', label), node('dd', value));
+                }
+                body.append(detailGrid);
+            }));
+
+            const actions = node('div', null, { class: 'sg-voucher-row-actions' });
+            actions.append(detailBtn, btn);
+            tr.insertCell().append(actions);
         }
         scroll.append(table);
         listCard.append(scroll);

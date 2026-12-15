@@ -514,11 +514,11 @@ async function checkout() {
         const voucherMsg = node('p', null, { id: 'co-voucher-msg', class: 'co-voucher-msg', role: 'status', 'aria-live': 'polite' });
         const applied = el('div', 'co-ticket');
         applied.hidden = true;
-        const offerBox = el('div', 'co-offer');
+        const offerBox = el('div', 'co-offer-list');
         offerBox.hidden = true;
         voucherCard.append(applied, inputRow, voucherMsg, offerBox);
 
-        let offer = null;
+        const offers = [];
         const estimate = (order, o) => {
             let value = o.discountType === 'percentage' ? Math.round(order * Number(o.discountValue) / 100) : Number(o.discountValue);
             if (o.maximum) value = Math.min(value, Number(o.maximum));
@@ -542,20 +542,36 @@ async function checkout() {
                 applied.replaceChildren(left, saving, remove);
             }
             const order = state.court + state.service;
-            offerBox.hidden = has || !offer;
+            offerBox.hidden = has || !offers.length;
+            offerBox.replaceChildren();
             if (!offerBox.hidden) {
-                const short = Number(offer.minimum || 0) - order;
-                const rule = offer.discountType === 'percentage' ? `Giảm ${Number(offer.discountValue)}%` : `Giảm ${currency.format(offer.discountValue)}`;
-                const terms = [offer.maximum ? `tối đa ${currency.format(offer.maximum)}` : '',
-                    Number(offer.minimum) > 0 ? `đơn từ ${currency.format(offer.minimum)}` : '',
-                    offer.expiresAt ? `HSD ${shortDate.format(new Date(offer.expiresAt))}` : ''].filter(Boolean).join(' · ');
-                const text = el('div');
-                text.append(el('small', null, 'Ưu đãi dành cho bạn'), el('strong', null, offer.code), el('span', null, `${rule}${terms ? ' · ' + terms : ''}`));
-                const use = node('button', short > 0 ? `Còn thiếu ${currency.format(short)}` : 'Dùng mã', { type: 'button', class: 'co-use' });
-                use.disabled = short > 0;
-                if (short <= 0) text.append(el('em', null, `Tiết kiệm khoảng ${currency.format(estimate(order, offer))} cho đơn này`));
-                use.addEventListener('click', () => applyVoucher(offer.code));
-                offerBox.replaceChildren(text, use);
+                for (const offer of offers) {
+                    const short = Number(offer.minimum || 0) - order;
+                    const unavailableLabels = {
+                        not_started: 'Chưa bắt đầu', expired: 'Đã hết hạn',
+                        usage_limit: 'Đã hết lượt', user_limit: 'Bạn đã dùng hết lượt'
+                    };
+                    const unavailable = offer.unavailableReason
+                        ? unavailableLabels[offer.unavailableReason] || 'Chưa thể áp dụng' : '';
+                    const rule = offer.discountType === 'percentage' ? `Giảm ${Number(offer.discountValue)}%` : `Giảm ${currency.format(offer.discountValue)}`;
+                    const terms = [offer.maximum ? `tối đa ${currency.format(offer.maximum)}` : '',
+                        Number(offer.minimum) > 0 ? `đơn từ ${currency.format(offer.minimum)}` : '',
+                        offer.expiresAt ? `HSD ${shortDate.format(new Date(offer.expiresAt))}` : ''].filter(Boolean).join(' · ');
+                    const text = el('div');
+                    text.append(el('small', null, offer.name || 'Voucher toàn hệ thống'),
+                        el('strong', null, offer.code),
+                        el('span', null, `${rule}${terms ? ' · ' + terms : ''}`));
+                    const use = node('button', unavailable || (short > 0 ? `Còn thiếu ${currency.format(short)}` : 'Dùng mã'), {
+                        type: 'button', class: 'co-use'
+                    });
+                    const canApply = !unavailable && short <= 0;
+                    use.disabled = !canApply;
+                    if (canApply) text.append(el('em', null, `Tiết kiệm khoảng ${currency.format(estimate(order, offer))} cho đơn này`));
+                    use.addEventListener('click', () => applyVoucher(offer.code));
+                    const offerItem = el('div', 'co-offer');
+                    offerItem.append(text, use);
+                    offerBox.append(offerItem);
+                }
             }
         };
 
@@ -687,8 +703,11 @@ async function checkout() {
         main.append(paymentForm);
 
         // Ưu đãi gợi ý (không bắt buộc, lỗi thì bỏ qua)
-        api.request('customer/welcome-offer', secured).then(data => {
-            if (data?.code) { offer = data; render(); }
+        api.request('customer/vouchers/available', secured).then(data => {
+            if (Array.isArray(data)) {
+                offers.push(...data.filter(item => item?.code));
+                render();
+            }
         }).catch(() => {});
 
         wire(paymentForm, status, async () => {

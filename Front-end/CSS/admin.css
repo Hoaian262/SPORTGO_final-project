@@ -1159,6 +1159,13 @@ textarea:focus {
     min-width: 110px;
 }
 
+.sg-voucher-row-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
 .sg-voucher-progress small {
     color: var(--admin-muted);
     font-size: 11px;

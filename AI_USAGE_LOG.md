@@ -1,5 +1,19 @@
 # Nhật ký sử dụng AI
 
+## 15/12/2026 — Xem thông tin chi tiết voucher
+
+- **Công cụ** Codex.
+- **Yêu cầu** Thêm thao tác xem đầy đủ thông tin từng voucher trong trang quản lý Admin.
+- **Thay đổi** Thêm nút Chi tiết mở modal với toàn bộ trường voucher hiện có trong API; giữ thao tác bật/tắt độc lập và tăng cache version.
+- **Xác minh** Chưa chạy test; đã rà soát diff.
+
+## 15/12/2026 — Hiển thị toàn bộ voucher khả dụng ở checkout
+
+- **Công cụ** Codex.
+- **Yêu cầu** Hiển thị mọi voucher Admin bật để khách có thể chọn áp dụng khi thanh toán.
+- **Thay đổi** Theo xác nhận Leader, thêm `GET /api/customer/vouchers/available`; API trả tất cả voucher toàn hệ thống đang bật kèm lý do nếu chưa áp dụng được. Checkout hiển thị từng voucher riêng, khóa nút theo trạng thái/thời hạn/hạn mức và tăng cache version.
+- **Xác minh** `dotnet build --no-restore -p:OutputPath=obj\voucher-validation\`, `node --check` cho checkout scripts và `git diff --check` đạt. Build xuất vào thư mục validation vì API đang chạy và khóa file trong `bin`; chưa chạy kiểm thử tích hợp database.
+
 ## 15/12/2026 — Đổi vị trí nút menu Admin
 
 - **Công cụ** Codex.

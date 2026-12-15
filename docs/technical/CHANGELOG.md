@@ -1,5 +1,13 @@
 # Nhật ký thay đổi
 
+## 15/12/2026 — Thêm xem chi tiết voucher Admin
+
+- Bổ sung nút Chi tiết trong từng voucher; modal hiển thị phạm vi, loại/mức giảm, đơn tối thiểu, mức giảm tối đa, thời hạn, trạng thái và giới hạn sử dụng. Tăng cache version cho trang Admin.
+
+## 15/12/2026 — Hiển thị toàn bộ voucher khả dụng ở checkout
+
+- Thêm API Customer trả về tất cả voucher toàn hệ thống Admin đang bật; checkout liệt kê từng voucher. Voucher chưa đến ngày, hết hạn, hết lượt hoặc khách đã dùng hết hạn mức vẫn được hiển thị cùng nút áp dụng bị khóa và lý do.
+
 ## 15/12/2026 — Chuyển nút thu gọn sidebar Admin
 
 - Đặt nút menu ba gạch bên trái logo trong sidebar Admin; giữ căn giữa ở trạng thái thu gọn và cập nhật cache version stylesheet.
