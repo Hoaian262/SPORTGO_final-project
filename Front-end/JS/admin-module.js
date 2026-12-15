@@ -1,3 +1,4 @@
+import { searchRows } from './search.js';
 import { confirmAction } from './ui-components.js';
 import { api, currency, dateTime, secured, write, node, field, action, message, wire } from './live-pages.js';
 
@@ -1018,16 +1019,15 @@ async function renderUsers(container) {
     let data = [];
 
     function renderTable() {
-        const kw = searchInput.value.trim().toLowerCase();
         const roleVal = roleSelect.value;
         const activeVal = statusSelect.value;
 
-        const filtered = data.filter(u => {
-            if (kw && !String(u.name || '').toLowerCase().includes(kw)) return false;
+        const eligible = data.filter(u => {
             if (roleVal !== 'all' && u.role !== roleVal) return false;
             if (activeVal !== 'all' && String(Boolean(u.active)) !== activeVal) return false;
             return true;
         });
+        const filtered = searchRows(eligible, searchInput, u => ({ name: u.name }));
 
         wrap.replaceChildren();
         if (!filtered.length) {
@@ -1307,15 +1307,13 @@ async function renderVenues(container) {
         workspace.replaceChildren(chipsBar, toolbar, summaryLine, tableWrap);
 
         function drawTable() {
-            const kw = searchInput.value.trim().toLowerCase();
             const distVal = districtSelect.value;
             const sportVal = sportSelect.value;
             const ratingVal = ratingSelect.value;
             const sortVal = sortSelect.value;
 
-            let list = enrichedVenues.filter(v => {
+            const eligible = enrichedVenues.filter(v => {
                 if (activeStatus !== 'all' && v.status !== activeStatus) return false;
-                if (kw && !`${v.name} ${v.address} ${v.district}`.toLowerCase().includes(kw)) return false;
                 if (distVal !== 'all' && v.district !== distVal) return false;
                 if (sportVal !== 'all' && !v.sports.includes(sportVal)) return false;
                 if (ratingVal === '5' && v.avgRating < 5) return false;
@@ -1323,6 +1321,7 @@ async function renderVenues(container) {
                 if (ratingVal === 'under-4' && (v.reviewCount === 0 || v.avgRating >= 4)) return false;
                 return true;
             });
+            const list = searchRows(eligible, searchInput);
 
             list.sort((a, b) => {
                 if (sortVal === 'rating_desc') return b.avgRating - a.avgRating;
@@ -1455,13 +1454,12 @@ async function renderVenues(container) {
         workspace.replaceChildren(filterBar, tableHolder);
 
         function drawCourts() {
-            const kw = courtKw.value.trim().toLowerCase();
             const spVal = courtSport.value;
-            const list = courtsRaw.filter(c => {
-                if (kw && !`${c.name} ${c.venue}`.toLowerCase().includes(kw)) return false;
+            const eligible = courtsRaw.filter(c => {
                 if (spVal !== 'all' && c.sport !== spVal) return false;
                 return true;
             });
+            const list = searchRows(eligible, courtKw, c => ({ name: [c.name, c.venue].join(' ') }));
             countInfo.textContent = `Tổng cộng: ${list.length} / ${courtsRaw.length} sân con`;
 
             const scroll = node('div', null, { class: 'sg-table-scroll' });
@@ -1717,15 +1715,15 @@ async function renderBookings(container) {
         workspace.replaceChildren(filterBox, tableBox);
 
         function draw() {
-            const kw = searchInput.value.trim().toLowerCase();
             const st = statusSelect.value;
-            const filtered = rows.filter(r => {
-                const shortCode = formatShortCode(r.code || r.id, 'SG-');
-                if (kw && !`${r.code} ${shortCode} ${r.venue}`.toLowerCase().includes(kw)) return false;
+            const eligible = rows.filter(r => {
                 if (st === 'refund_pending' && !(r.status === 'cancelled' && r.refundStatus === 'pending')) return false;
                 if (st !== 'all' && st !== 'refund_pending' && r.status !== st) return false;
                 return true;
             });
+            const filtered = searchRows(eligible, searchInput, r => ({
+                name: r.venue, codes: [r.code, formatShortCode(r.code || r.id, 'SG-')]
+            }));
 
             currentExporter = format => {
                 exportData(

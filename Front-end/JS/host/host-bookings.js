@@ -1,3 +1,4 @@
+import { searchRows } from '../search.js';
 
 document.addEventListener("DOMContentLoaded", async () => {
     if (window.hostReady && !(await window.hostReady)) return;
@@ -83,22 +84,20 @@ document.addEventListener("DOMContentLoaded", async () => {
     }
 
     function render() {
-        const keyword = document.getElementById("bookingSearch").value.toLowerCase();
+        const searchInput = document.getElementById("bookingSearch");
         const status = document.getElementById("bookingStatusFilter").value;
         const venue = document.getElementById("bookingVenueFilter").value;
         const period = document.getElementById("bookingPeriodFilter").value;
         const today = vietnamDate(new Date());
 
-        const filtered = bookings.filter(b =>
-            (String(b.id || "").toLowerCase().includes(keyword) ||
-                String(b.customer || "").toLowerCase().includes(keyword) ||
-                String(b.venue || "").toLowerCase().includes(keyword)) &&
+        const eligible = bookings.filter(b =>
             (!status || (status === "paid"
                 ? ["confirmed", "in_progress", "paid"].includes(window.hostBookingStatus.key(b.rawStatus))
                 : window.hostBookingStatus.key(b.rawStatus) === window.hostBookingStatus.key(status))) &&
             (period !== "today" || vietnamDate(b.startAt) === today) &&
             (!venue || b.venue === venue)
         );
+        const filtered = searchRows(eligible, searchInput, b => ({ name: b.venue, extra: b.customer, codes: [b.id] }));
 
         body.innerHTML = filtered.length ? filtered.map(b => `
             <tr>

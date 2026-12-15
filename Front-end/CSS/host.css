@@ -1013,6 +1013,10 @@ a {
     padding-left: 36px;
 }
 
+.search-box:has(.search-hint:not([hidden])) i {
+    top: 21px;
+}
+
 .filter-select {
     min-width: 145px;
 }
