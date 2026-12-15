@@ -174,10 +174,21 @@ async function checkout() {
         email: booking.contactEmail || sessionEmail,
     });
 
-    const statusLabel = node('p', 'Trạng thái: ' + booking.status, { class: 'checkout-booking-status' });
+    const bookingStatusText = () => {
+        if (booking.cancellationRequest?.status === 'pending') return 'Đang chờ Admin xét duyệt';
+        if (booking.cancellationRequest?.status === 'rejected') return 'Yêu cầu hủy bị từ chối';
+        if (booking.status === 'cancelled_refund_pending') return 'Đã hủy · Chờ hoàn tiền';
+        if (booking.status === 'refunded') return 'Đã hoàn tiền';
+        if (booking.status === 'cancelled' && booking.refundStatus === 'pending') return 'Đã hủy · Chờ hoàn tiền';
+        if (booking.status === 'cancelled' && booking.refundStatus === 'processing') return 'Đã hủy · Đang xử lý hoàn tiền';
+        if (booking.status === 'cancelled' && booking.refundStatus === 'success') return 'Đã hoàn tiền';
+        const labels = { pending_payment: 'Chờ thanh toán', confirmed: 'Đã xác nhận', completed: 'Hoàn thành', expired: 'Đã hết hạn', cancelled: 'Đã hủy' };
+        return labels[booking.status] || booking.status;
+    };
+    const statusLabel = node('p', 'Trạng thái: ' + bookingStatusText(), { class: 'checkout-booking-status' });
     contact.append(statusLabel);
 
-    if (['pending_payment', 'confirmed'].includes(booking.status)) {
+    if (booking.status === 'confirmed' && booking.cancellationRequest?.status !== 'pending') {
         const cancelAction = node('details', null, { class: 'checkout-record-action' });
         cancelAction.append(node('summary', 'Hủy đơn đặt sân'));
         const cancelForm = node('form', null, { class: 'checkout-record-action-form' });
@@ -188,19 +199,14 @@ async function checkout() {
         wire(cancelForm, status, async values => {
             if (!await confirmAction('Bạn có muốn hủy đơn này?')) return;
             const cancellation = await write('bookings/' + bookingId + '/cancel', 'POST', { reason: values.get('reason') });
-            booking.status = 'cancelled';
-            statusLabel.textContent = cancellation?.refundRequired
-                ? 'Trạng thái: Đã hủy · Đang chờ Admin xử lý hoàn tiền'
-                : 'Trạng thái: Đã hủy';
+            booking.cancellationRequest = {
+                id: cancellation?.requestId,
+                status: cancellation?.requestStatus || 'pending',
+                reason: values.get('reason')
+            };
+            statusLabel.textContent = 'Trạng thái: ' + bookingStatusText();
             cancelAction.remove();
-            if (timerId) clearInterval(timerId);
-            holdBanner.classList.add('checkout-hold-banner--inactive');
-            holdLabel.textContent = 'Trạng thái giữ sân:';
-            holdClock.textContent = 'Đã hủy';
-            for (const control of paymentForm.querySelectorAll('input, button')) control.disabled = true;
-            status.textContent = cancellation?.refundRequired
-                ? 'Đã hủy đơn. Yêu cầu hoàn tiền đã được gửi đến Admin.'
-                : 'Đã hủy đơn đặt sân.';
+            status.textContent = 'Đã gửi yêu cầu hủy. Đơn vẫn giữ nguyên cho đến khi Admin xét duyệt.';
         });
     }
 

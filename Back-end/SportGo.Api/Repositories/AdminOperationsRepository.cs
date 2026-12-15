@@ -6,6 +6,37 @@ namespace SportGo.Api.Repositories;
 
 public sealed class AdminOperationsRepository(DbConnectionFactory database)
 {
+    public async Task<JsonElement> CancellationRequestsAsync(int page, CancellationToken cancellationToken)
+    {
+        await using var connection = await database.CreateConnectionAsync(cancellationToken);
+        var json = await connection.ExecuteScalarAsync<string>(new CommandDefinition("""
+            SELECT COALESCE(jsonb_agg(to_jsonb(q) ORDER BY q.created_at DESC), '[]'::jsonb)::text
+            FROM (SELECT cr.id, cr.booking_id AS "bookingId", b.booking_code AS "bookingCode",
+                         p.full_name AS customer, v.name AS venue, cr.reason,
+                         cr.status::text AS status, cr.rejection_reason AS "rejectionReason",
+                         cr.created_at AS "createdAt", b.total_amount AS amount
+                  FROM public.cancellation_requests cr
+                  JOIN public.bookings b ON b.id=cr.booking_id
+                  JOIN public.venues v ON v.id=b.venue_id
+                  LEFT JOIN public.profiles p ON p.id=cr.customer_id
+                  WHERE (@status::text IS NULL OR cr.status::text=@status)
+                  ORDER BY cr.created_at DESC LIMIT 30 OFFSET ((@page-1)*30)) q
+            """, new { page, status = (string?)null }, cancellationToken: cancellationToken));
+        return JsonSerializer.Deserialize<JsonElement>(json ?? "[]");
+    }
+
+    public Task<JsonElement?> ApproveCancellationAsync(Guid adminId, Guid requestId, CancellationToken token) => QueryJsonAsync(
+        "SELECT public.approve_booking_cancellation(@adminId,@requestId)::text", new { adminId, requestId }, token);
+
+    public Task<JsonElement?> RejectCancellationAsync(Guid adminId, Guid requestId, string reason, CancellationToken token) => QueryJsonAsync(
+        "SELECT public.reject_booking_cancellation(@adminId,@requestId,@reason)::text", new { adminId, requestId, reason }, token);
+
+    private async Task<JsonElement?> QueryJsonAsync(string sql, object args, CancellationToken token)
+    {
+        await using var connection = await database.CreateConnectionAsync(token);
+        var json = await connection.ExecuteScalarAsync<string>(new CommandDefinition(sql, args, cancellationToken: token));
+        return json is null ? null : JsonSerializer.Deserialize<JsonElement>(json);
+    }
     public async Task<System.Text.Json.JsonElement> ReportAsync(DateOnly from, DateOnly to,
         Guid? venueId, long? sportId, string? status, string? voucherCode,
         CancellationToken cancellationToken)
@@ -18,7 +49,7 @@ public sealed class AdminOperationsRepository(DbConnectionFactory database)
                        (SELECT COALESCE(sum(p.amount), 0) FROM public.payments p
                         WHERE p.booking_id = b.id AND p.status = 'success') AS paid_amount,
                        (SELECT COALESCE(sum(r.amount), 0) FROM public.refunds r
-                        WHERE r.booking_id = b.id AND r.status = 'success') AS refunded_amount,
+                        WHERE r.booking_id = b.id AND r.status::text IN ('success', 'completed')) AS refunded_amount,
                        (SELECT vc.code FROM public.voucher_usages vu
                         JOIN public.vouchers vc ON vc.id = vu.voucher_id
                         WHERE vu.booking_id = b.id LIMIT 1) AS voucher_code
@@ -112,6 +143,13 @@ public sealed class AdminOperationsRepository(DbConnectionFactory database)
         await using var connection = await database.CreateConnectionAsync(cancellationToken);
         var json = await connection.ExecuteScalarAsync<string>(new CommandDefinition("""
             WITH attention AS (
+                SELECT 'cancellation_request' AS kind, cr.booking_id AS id,
+                       b.booking_code AS code, b.contact_name AS customer,
+                       cr.reason AS description, cr.created_at AS occurred_at
+                FROM public.cancellation_requests cr
+                JOIN public.bookings b ON b.id = cr.booking_id
+                WHERE cr.status::text = 'pending'
+                UNION ALL
                 SELECT 'cancelled_booking' AS kind, b.id, b.booking_code AS code,
                        b.contact_name AS customer, b.cancellation_reason AS description,
                        b.created_at AS occurred_at
@@ -124,7 +162,7 @@ public sealed class AdminOperationsRepository(DbConnectionFactory database)
                 FROM public.refunds r
                 JOIN public.bookings b ON b.id = r.booking_id
                 WHERE lower(r.status::text) NOT IN
-                    ('success', 'rejected', 'cancelled', 'refunded', 'failed')
+                    ('success', 'completed', 'rejected', 'cancelled', 'refunded', 'failed')
                 UNION ALL
                 SELECT 'venue_review' AS kind, v.id, v.name AS code,
                        p.full_name AS customer, 'Yêu cầu duyệt địa điểm mới' AS description,
@@ -203,7 +241,7 @@ public sealed class AdminOperationsRepository(DbConnectionFactory database)
                         WHERE p.role::text IN ('customer', 'host')),
                     'pendingRefunds', (SELECT count(*)::int FROM public.refunds r
                         WHERE lower(r.status::text) NOT IN
-                        ('success', 'rejected', 'cancelled', 'refunded', 'failed')),
+                        ('success', 'completed', 'rejected', 'cancelled', 'refunded', 'failed')),
                     'pendingVenues', (SELECT count(*)::int FROM public.venues v WHERE v.status::text = 'pending'),
                     'pendingReviews', (SELECT count(*)::int FROM public.reviews r WHERE NOT r.is_visible)
                 ),
@@ -238,7 +276,7 @@ public sealed class AdminOperationsRepository(DbConnectionFactory database)
                     FROM public.refunds r JOIN public.bookings b ON b.id = r.booking_id
                     JOIN public.venues v ON v.id = b.venue_id
                     WHERE lower(r.status::text) NOT IN
-                        ('success', 'rejected', 'cancelled', 'refunded', 'failed')
+                        ('success', 'completed', 'rejected', 'cancelled', 'refunded', 'failed')
                     ORDER BY r.created_at DESC, r.id DESC LIMIT 8
                 ) q),
                 'pendingVenues', (SELECT COALESCE(jsonb_agg(to_jsonb(q)), '[]'::jsonb) FROM (
@@ -325,7 +363,7 @@ public sealed class AdminOperationsRepository(DbConnectionFactory database)
         await using var transaction = await connection.BeginTransactionAsync(cancellationToken);
         var refundUpdated = await connection.ExecuteAsync(new CommandDefinition("""
             UPDATE public.refunds
-            SET status = 'success', processed_by = @processedBy, processed_at = clock_timestamp()
+            SET status = 'completed', processed_by = @processedBy, processed_at = clock_timestamp()
             WHERE id = @refundId AND booking_id = @bookingId AND status::text = 'pending'
             """, new { refundId, bookingId, processedBy }, transaction, cancellationToken: cancellationToken));
         if (refundUpdated != 1)
@@ -342,6 +380,10 @@ public sealed class AdminOperationsRepository(DbConnectionFactory database)
             await transaction.RollbackAsync(cancellationToken);
             return false;
         }
+        await connection.ExecuteAsync(new CommandDefinition("""
+            UPDATE public.bookings SET status = 'refunded', updated_at = clock_timestamp()
+            WHERE id = @bookingId AND status::text = 'cancelled_refund_pending'
+            """, new { bookingId }, transaction, cancellationToken: cancellationToken));
         await transaction.CommitAsync(cancellationToken);
         return true;
     }
@@ -354,6 +396,18 @@ public sealed class AdminOperationsRepository(DbConnectionFactory database)
             UPDATE public.refunds SET status = 'processing'
             WHERE id = @refundId AND booking_id = @bookingId AND status::text = 'pending'
             """, new { refundId, bookingId }, cancellationToken: cancellationToken));
+        return updated == 1;
+    }
+
+    public async Task<bool> RejectRefundAsync(Guid refundId, Guid bookingId, Guid processedBy,
+        CancellationToken cancellationToken)
+    {
+        await using var connection = await database.CreateConnectionAsync(cancellationToken);
+        var updated = await connection.ExecuteAsync(new CommandDefinition("""
+            UPDATE public.refunds
+            SET status = 'rejected', processed_by = @processedBy, processed_at = clock_timestamp()
+            WHERE id = @refundId AND booking_id = @bookingId AND status::text = 'pending'
+            """, new { refundId, bookingId, processedBy }, cancellationToken: cancellationToken));
         return updated == 1;
     }
 

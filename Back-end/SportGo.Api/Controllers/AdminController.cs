@@ -4,6 +4,8 @@ using Microsoft.AspNetCore.Mvc;
 using SportGo.Api.Repositories;
 using SportGo.Api.Services;
 using System.Net;
+using System.Text.Json;
+using Npgsql;
 
 namespace SportGo.Api.Controllers;
 
@@ -106,6 +108,36 @@ public sealed class AdminController(ManagementRepository management, AdminOperat
         return records is null ? NotFound() : Ok(records.Value);
     }
 
+    [HttpGet("cancellation-requests")]
+    public async Task<IActionResult> CancellationRequests(CancellationToken cancellationToken,
+        [Range(1, 100000)] int page = 1) => Ok(await operations.CancellationRequestsAsync(page, cancellationToken));
+
+    [HttpPost("cancellation-requests/{requestId:guid}/approve")]
+    public Task<IActionResult> ApproveCancellation(Guid requestId, CancellationToken cancellationToken) =>
+        RunCancellationAction(() => operations.ApproveCancellationAsync(AdminId, requestId, cancellationToken));
+
+    [HttpPost("cancellation-requests/{requestId:guid}/reject")]
+    public Task<IActionResult> RejectCancellation(Guid requestId, CancellationRequest request, CancellationToken cancellationToken) =>
+        string.IsNullOrWhiteSpace(request.Reason)
+            ? Task.FromResult<IActionResult>(Problem(statusCode: 400, title: "Vui lòng nhập lý do từ chối."))
+            : RunCancellationAction(() => operations.RejectCancellationAsync(AdminId, requestId, request.Reason.Trim(), cancellationToken));
+
+    private Guid AdminId => ((UserProfile)HttpContext.Items[typeof(UserProfile)]!).Id;
+
+    private async Task<IActionResult> RunCancellationAction(Func<Task<JsonElement?>> action)
+    {
+        try { return Ok((await action())!.Value); }
+        catch (PostgresException error) when (error.SqlState == PostgresErrorCodes.RaiseException)
+        {
+            var code = error.MessageText;
+            var status = code is "INVALID_ACTOR" ? 403 : code is "CANCELLATION_REQUEST_NOT_FOUND" ? 404 :
+                code is "INVALID_REJECTION_REASON" ? 400 : 409;
+            return Problem(statusCode: status, title: code);
+        }
+    }
+
+    public sealed record CancellationRequest([StringLength(1000)] string? Reason);
+
     [HttpGet("bookings/{id:guid}")]
     public async Task<IActionResult> BookingDetails(Guid id, CancellationToken cancellationToken)
     {
@@ -121,7 +153,7 @@ public sealed class AdminController(ManagementRepository management, AdminOperat
             return Unauthorized();
         var payment = await operations.FindRefundPaymentAsync(bookingId, refundId, cancellationToken);
         if (payment is null) return NotFound();
-        if (payment.BookingStatus != "cancelled" || payment.PaymentStatus != "success" ||
+        if (payment.BookingStatus != "cancelled_refund_pending" || payment.PaymentStatus != "success" ||
             payment.RefundStatus != "pending" ||
             !payment.Provider.Equals("vnpay", StringComparison.OrdinalIgnoreCase) || payment.Amount <= 0)
             return Conflict(new ProblemDetails { Status = 409, Title = "Đơn không đủ điều kiện hoàn tiền qua VNPay." });
@@ -170,6 +202,24 @@ public sealed class AdminController(ManagementRepository management, AdminOperat
     }
 
     public sealed record RefundProcessRequest([StringLength(300)] string? Note);
+
+    [HttpPost("bookings/{bookingId:guid}/refunds/{refundId:guid}/reject")]
+    public async Task<IActionResult> RejectRefund(Guid bookingId, Guid refundId,
+        RefundProcessRequest request, CancellationToken cancellationToken)
+    {
+        if (!HttpContext.Items.TryGetValue(typeof(UserProfile), out var profileValue) || profileValue is not UserProfile profile)
+            return Unauthorized();
+
+        var payment = await operations.FindRefundPaymentAsync(bookingId, refundId, cancellationToken);
+        if (payment is null) return NotFound();
+        if (payment.BookingStatus != "cancelled_refund_pending" || payment.RefundStatus != "pending")
+            return Conflict(new ProblemDetails { Status = 409, Title = "Yêu cầu hoàn tiền không còn chờ xử lý." });
+
+        if (!await operations.RejectRefundAsync(refundId, bookingId, profile.Id, cancellationToken))
+            return Conflict(new ProblemDetails { Status = 409, Title = "Yêu cầu hoàn tiền đã được xử lý." });
+
+        return Ok(new { status = "rejected", message = "Đã từ chối yêu cầu hoàn tiền." });
+    }
 
     [HttpPut("reviews/{id:guid}/visibility")]
     public async Task<IActionResult> SetReviewVisibility(Guid id, VisibilityRequest request,

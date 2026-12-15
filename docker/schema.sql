@@ -4,6 +4,8 @@ CREATE TYPE "public"."booking_status" AS ENUM (
     'in_progress',
     'completed',
     'cancelled',
+    'cancelled_refund_pending',
+    'refunded',
     'expired'
 );
 
@@ -26,6 +28,7 @@ CREATE TYPE "public"."refund_status" AS ENUM (
     'pending',
     'processing',
     'success',
+    'completed',
     'failed',
     'rejected'
 );
@@ -1523,6 +1526,7 @@ CREATE TABLE IF NOT EXISTS "public"."refunds" (
     "reason" "text" NOT NULL,
     "status" "public"."refund_status" DEFAULT 'pending'::"public"."refund_status" NOT NULL,
     "provider_refund_no" "text",
+    "failure_reason" "text",
     "processed_by" "uuid",
     "processed_at" timestamp with time zone,
     "created_at" timestamp with time zone DEFAULT "now"() NOT NULL,

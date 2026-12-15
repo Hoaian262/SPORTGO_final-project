@@ -109,7 +109,14 @@ async function history() {
                 node('td', duration),
                 node('td', currency.format(booking.totalAmount)),
             );
-            const badge = node('span', statuses[booking.status] || booking.status, 'booking-status-badge booking-status-badge--' + booking.status);
+            const refundStatus = details?.refundStatus;
+            const displayStatus = booking.status === 'cancelled' && refundStatus === 'pending'
+                ? 'Đã hủy · Chờ hoàn tiền'
+                : booking.status === 'cancelled' && refundStatus === 'processing'
+                    ? 'Đã hủy · Đang xử lý hoàn tiền'
+                    : booking.status === 'cancelled' && refundStatus === 'success'
+                        ? 'Đã hoàn tiền' : (statuses[booking.status] || booking.status);
+            const badge = node('span', displayStatus, 'booking-status-badge booking-status-badge--' + booking.status);
             const stateCell = node('td');
             const stateActions = node('div', null, { class: 'account-booking-state-actions' });
             stateActions.append(badge);

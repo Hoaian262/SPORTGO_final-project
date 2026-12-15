@@ -371,3 +371,14 @@
 - Thêm điều hướng theo lịch sử phiên cho các trang Host: khi chuyển tới trang Host đã mở trước đó, quay lại đúng history entry để trình duyệt khôi phục tài liệu, bộ lọc và vị trí cuộn; trang mới vẫn tải lần đầu như trước.
 - Theo dõi liên kết menu, thẻ số liệu, thông báo và thao tác mở Hồ sơ/Đổi mật khẩu; xóa danh sách điều hướng khi đăng xuất và tách theo tài khoản đăng nhập.
 
+## 15/12/2026 — Sửa luồng yêu cầu hủy và hoàn tiền booking
+
+- Rà soát luồng `POST /api/bookings/{id}/cancel`, migration refund, repository/controller Admin và giao diện Customer/Admin để tìm nguyên nhân lỗi chung khi khách gửi lý do hủy.
+- Bổ sung ánh xạ các lỗi nghiệp vụ hủy thành HTTP 400/409; làm migration loại bỏ guard Admin-only theo cách chịu được khác biệt khoảng trắng; cập nhật nhãn `Đã hủy · Chờ hoàn tiền`, `Đang xử lý hoàn tiền` và `Đã hoàn tiền` trên Customer.
+- Bổ sung thao tác Admin từ chối yêu cầu hoàn tiền, giữ thao tác hoàn tiền VNPay hiện có; chưa chạy migration lên database dùng chung hoặc thay đổi dữ liệu thực tế.
+
+## 15/12/2026 — Khắc phục yêu cầu hủy sau thanh toán
+
+- Kiểm tra source hiện tại và phát hiện `BookingRepository` vẫn gọi `cancel_booking`, trong khi migration ghi nhận yêu cầu hủy chưa tồn tại trong checkout hiện tại.
+- Bổ sung migration `2026121601_cancellation_approval_flow.sql`, hàm ghi nhận yêu cầu `pending`, API Admin xét duyệt/từ chối và cập nhật giao diện Customer hiển thị chờ kiểm duyệt.
+- Đã chạy build .NET, kiểm tra cú pháp JavaScript và `dotnet test`; chưa chạy integration test với Supabase/VNPay vì môi trường không có PostgreSQL/Docker.
