@@ -3,7 +3,7 @@ import {
     api, query, venueLink, secured, write, node, field,
     action, message, link, section, wire, requireSession, run
 } from './live-pages.js';
-import { decorateAuth } from './auth-ui.js?v=13';
+import { decorateAuth } from './auth-ui.js?v=14';
 import { createAccountShell, accountHeader, accountMessage } from './account-ui.js?v=3';
 
 async function registrationSuccess(status, signedIn) {
@@ -162,7 +162,58 @@ async function finishSignIn(session) {
     location.replace(destination);
 }
 
+function enableAuthSlider() {
+    const mode = url => url.searchParams.get('view') || 'login';
+    const isSwitchable = url => ['login', 'register'].includes(mode(url));
+    if (api.session() || !isSwitchable(new URL(location.href))) return;
+
+    function switchForm() {
+        const current = document.querySelector('.sg-auth');
+        const url = new URL(location.href);
+        if (!current || !isSwitchable(url) || api.session()) return;
+        const height = current.getBoundingClientRect().height;
+        run(async () => {
+            await profile();
+            const panel = document.querySelector('.sg-auth');
+            if (!panel) return;
+            const title = panel.querySelector('h1');
+            title.tabIndex = -1;
+            title.focus({ preventScroll: true });
+            if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+            const direction = mode(url) === 'register' ? 1 : -1;
+            const mobile = matchMedia('(max-width: 768px)').matches;
+            const timing = { duration: mobile ? 320 : 520, easing: 'cubic-bezier(.22,.8,.25,1)' };
+            if (!mobile) {
+                panel.querySelector('.sg-auth-brand').animate([
+                    { transform: `translateX(${-direction * 100}%)` }, { transform: 'none' }
+                ], timing);
+            }
+            panel.querySelector('.sg-auth-main').animate([
+                { transform: `translateX(${direction * (mobile ? 100 : 75)}%)`, opacity: 0 },
+                { transform: 'none', opacity: 1 }
+            ], timing);
+            panel.animate([{ height: height + 'px' }, { height: panel.getBoundingClientRect().height + 'px' }], timing);
+        });
+    }
+
+    document.addEventListener('click', event => {
+        const link = event.target.closest('.sg-auth-foot a, .site-header .auth-link');
+        if (!link || event.defaultPrevented || event.button !== 0 || event.metaKey ||
+            event.ctrlKey || event.shiftKey || event.altKey || api.session()) return;
+        const next = new URL(link.href);
+        const current = new URL(location.href);
+        if (next.origin !== current.origin || next.pathname !== current.pathname || !isSwitchable(next)) return;
+        event.preventDefault();
+        if (mode(current) === mode(next)) return;
+        if (current.searchParams.has('return')) next.searchParams.set('return', current.searchParams.get('return'));
+        history.pushState(null, '', next);
+        switchForm();
+    });
+    window.addEventListener('popstate', switchForm);
+}
+
 async function profile() {
+    const query = new URLSearchParams(location.search);
     const modes = {
         login: 'Đăng nhập',
         register: 'Đăng ký',
@@ -262,12 +313,13 @@ async function profile() {
             status: challengeId => api.request('auth/register/status?challengeId=' + encodeURIComponent(challengeId)),
             complete: async payload => {
                 const session = await api.request('auth/register/complete', { method: 'POST', body: payload });
+                if (!form.isConnected) return;
                 api.save(session);
                 sessionStorage.removeItem('sportgoAfterVerification');
                 location.replace('index.html');
             }
         } : null;
-        decorateAuth({ panel, form, status, tabs, mode, query, finishSignIn, registration });
+        const fields = decorateAuth({ panel, form, status, tabs, mode, query, finishSignIn, registration });
 
         wire(form, status, async values => {
             const method = mode;
@@ -308,6 +360,7 @@ async function profile() {
                 throw error;
             }
 
+            if (!form.isConnected) return;
             if (session?.access_token) {
                 if (method === 'register') {
                     api.save(session);
@@ -574,6 +627,7 @@ async function password() {
     });
 }
 
+if (location.pathname.endsWith('profile.html')) enableAuthSlider();
 run(
     location.pathname.endsWith('change-password.html')
         ? password
