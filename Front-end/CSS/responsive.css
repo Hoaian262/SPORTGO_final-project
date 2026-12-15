@@ -1,5 +1,20 @@
 /* Shared responsive refinements for SportGo pages. */
 html { max-width: 100%; overflow-x: clip; }
+
+/* Reserve space for the scrollbar when moving between short and long pages. */
+html { scrollbar-gutter: stable; }
+
+@media (prefers-reduced-motion: no-preference) {
+    @view-transition { navigation: auto; }
+
+    ::view-transition-group(root),
+    ::view-transition-old(root),
+    ::view-transition-new(root) {
+        animation-duration: 180ms;
+        animation-timing-function: ease-out;
+    }
+}
+
 body { min-width: 320px; max-width: 100%; overflow-x: clip; }
 img, video, canvas, svg { max-width: 100%; }
 input, select, textarea, button { max-width: 100%; }
