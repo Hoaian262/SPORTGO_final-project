@@ -83,7 +83,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             }
             render(data);content.hidden = false;
         } catch (error) {
-            status.textContent = error.status === 401 || error.status === 403 ? 'Phiên đăng nhập không còn quyền xem dữ liệu Host. Vui lòng đăng nhập lại.' : 'Chưa đủ dữ liệu để phân tích';
+            status.textContent = error.status === 401 || error.status === 403 ? 'Phiên đăng nhập không còn quyền xem dữ liệu chủ sân. Vui lòng đăng nhập lại.' : 'Chưa đủ dữ liệu để phân tích';
         } finally {
             section.setAttribute('aria-busy', 'false');days.disabled = false;refresh.disabled = false;
         }
