@@ -24,7 +24,8 @@ public sealed class CatalogController(CatalogRepository catalog) : ControllerBas
         [Range(0, 1e12)] decimal? maxPrice, bool? indoor, [Range(1, long.MaxValue)] long? amenityId,
         [FromQuery] long[]? amenityIds, [FromQuery] string[]? ratingBands,
         [RegularExpression("name|price-asc|price-desc")] string sort = "name",
-        [Range(1, 100000)] int page = 1, [Range(1, 100)] int pageSize = 20)
+        [Range(1, 100000)] int page = 1, [Range(1, 100)] int pageSize = 20,
+        [FromQuery] DateOnly? date = null)
     {
         if (minPrice > maxPrice || amenityIds?.Any(id => id < 1) == true ||
             ratingBands?.Any(value => value is not ("5" or "4" or "3")) == true)
@@ -35,7 +36,7 @@ public sealed class CatalogController(CatalogRepository catalog) : ControllerBas
         var (items, total) = await catalog.SearchAsync(
             new VenueSearch(search?.Trim(), sportId, city?.Trim(), GetDistrictTerms(district), minPrice, maxPrice,
                 indoor, requestedAmenities, ratingBands?.Distinct().ToArray() ?? Array.Empty<string>(),
-                sort, page, pageSize), cancellationToken);
+                sort, page, pageSize, date?.ToDateTime(TimeOnly.MinValue)), cancellationToken);
         return Ok(new { items, total, page, pageSize });
     }
 

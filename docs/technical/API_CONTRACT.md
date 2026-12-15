@@ -7,7 +7,7 @@ URL phát triển là `http://localhost:5292`. OpenAPI hiển thị tại `/swag
 | GET /api/health | Công khai | Trạng thái API |
 | GET /api/health/database | Công khai | 200 với số bảng public hoặc 503 |
 | GET /api/catalog/sports | Công khai | Môn thể thao đang hoạt động |
-| GET /api/catalog/venues | Công khai | Danh mục có phân trang; chỉ địa điểm công khai có ít nhất một sân/môn thể thao đang hoạt động |
+| GET /api/catalog/venues | Công khai | Danh mục có phân trang. Khi có `date=YYYY-MM-DD`, sân con thỏa bộ lọc phải còn ít nhất một giờ trống chưa bắt đầu trong ngày theo giờ Việt Nam. Bỏ ngày để xem mọi địa điểm công khai có sân và môn đang hoạt động. |
 | GET /api/catalog/venues/{id} | Công khai | Địa điểm, sân, tiện ích, ảnh, dịch vụ và tối đa 20 đánh giá gần nhất |
 | GET /api/catalog/courts/{id}/slots?date=YYYY-MM-DD | Công khai | Slot trống theo ngày tại Việt Nam |
 | POST /api/auth/register | Công khai | Nhận email, password, fullName. Trả phiên hoặc HTTP 202 nếu cần xác nhận |

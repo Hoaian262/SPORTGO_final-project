@@ -503,6 +503,7 @@ async function catalog() {
             minPrice: Number(minPrice?.value || 0) > 0 ? minPrice.value : '',
             maxPrice: Number(maxPrice?.value || MAX_PRICE) < MAX_PRICE ? maxPrice.value : '',
             sportId: selectedSport,
+            date: dateInput?.value,
             sort: sort?.value === 'price-low' ? 'price-asc' : sort?.value === 'price-high' ? 'price-desc' : (sort?.value || 'name')
         };
         for (const [key, value] of Object.entries(values)) if (value) params.set(key, value);
@@ -554,7 +555,7 @@ async function catalog() {
                     pageSize: 9,
                 };
             }
-            grid.replaceChildren(...result.items.map(venue => venueCard(venue, dateInput?.value, false, favoriteIds)));
+            grid.replaceChildren(...result.items.map(venue => venueCard(venue, values.date, false, favoriteIds)));
             count.textContent = approximate && result.total
                 ? `Gợi ý ${result.total} sân gần đúng`
                 : `Hiển thị ${result.total} sân thể thao`;
