@@ -75,11 +75,7 @@
             main.replaceChildren(container);
         };
         renderLoadState('Đang tải đặt sân', 'Vui lòng chờ trong giây lát…');
-<<<<<<< HEAD
-        import('./checkout-module.js?v=18').catch(error => {
-=======
-        import('./checkout-module.js?v=21').then(module => module.startCheckout(draft)).catch(error => {
->>>>>>> 84e30ce12fc133dd2d830e2148c954f49b727ec0
+        import('./checkout-module.js?v=22').then(module => module.startCheckout(draft)).catch(error => {
             console.error('SportGo checkout module failed to load', error);
             const detail = location.protocol === 'file:'
                 ? 'Hãy mở SportGo qua máy chủ HTTP (ví dụ http://localhost:5500), không mở trực tiếp tệp.'
