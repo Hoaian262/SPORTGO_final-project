@@ -66,6 +66,16 @@
             actions.classList.remove('header-actions--guest');
             actions.classList.add('header-actions--authenticated');
             actions.replaceChildren(details);
+            if (user.role === 'customer') {
+                const wishlist = element('a', null, 'home-account-trigger home-account-trigger--icon-only');
+                wishlist.href = 'profile.html?view=wishlist';
+                wishlist.title = 'Danh sách sân yêu thích';
+                wishlist.setAttribute('aria-label', wishlist.title);
+                const heart = element('i', null, 'fa-solid fa-heart');
+                heart.setAttribute('aria-hidden', 'true');
+                wishlist.append(heart);
+                actions.prepend(wishlist);
+            }
         } catch (error) {
             if (error.status === 401) api.save(null);
         } finally {
