@@ -16,6 +16,8 @@ document.addEventListener("DOMContentLoaded", async () => {
     const slotForm = document.getElementById("slotForm");
     const detailModal = document.getElementById("calendarDetailModal");
     const detailContent = document.getElementById("calendarDetailContent");
+    const courtScheduleModal = document.getElementById("courtScheduleModal");
+    const courtScheduleForm = document.getElementById("courtScheduleForm");
 
     const days = ["Chủ nhật", "Thứ 2", "Thứ 3", "Thứ 4", "Thứ 5", "Thứ 6", "Thứ 7"];
     const dayNumbers = new Map(days.map((day, index) => [day, index]));
@@ -135,7 +137,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         const current = ++version, f = filters();
         setScope();
         if (!f.venueId) { clearData("Chọn sân chính để xem khung giờ."); return; }
-        if (!courts.length) { clearData("Sân chính này chưa có sân con."); return; }
+        if (!courts.length) { clearData("Dữ liệu sân chính này hiện chưa có bản ghi sân con."); return; }
         clearData("Đang tải dữ liệu…", "loading");
         const paths = dataPaths();
         const results = await Promise.allSettled([
@@ -184,7 +186,10 @@ document.addEventListener("DOMContentLoaded", async () => {
             if (!showCourt && !courtRules.length) return;
             if (showCourt) rows.push('<tr class="schedule-group-row"><th colspan="' + columns + '">' + escapeHtml(court.name) + "</th></tr>");
             if (!courtRules.length) {
-                rows.push('<tr><td colspan="' + columns + '"><div class="schedule-state">Sân con này chưa có khung giờ phù hợp.</div></td></tr>');
+                const hasSchedule = schedules.some(item => item.courtId === court.id);
+                const message = hasSchedule ? "Chưa có khung giá phù hợp với bộ lọc." : "Sân con chưa được thiết lập lịch hoạt động.";
+                const action = hasSchedule ? "" : '<button type="button" class="btn btn-outline schedule-setup-button" data-action="setup-schedule" data-court-id="' + escapeHtml(court.id) + '">Thiết lập lịch hoạt động</button>';
+                rows.push('<tr><td colspan="' + columns + '"><div class="schedule-state">' + message + action + '</div></td></tr>');
             }
             courtRules.forEach(rule => {
                 if (rule.source === "schedule") {
@@ -256,7 +261,8 @@ document.addEventListener("DOMContentLoaded", async () => {
                 const date = addDays(weekStart, offset), weekday = new Date(date + "T00:00:00+07:00").getUTCDay();
                 if (f.dayOfWeek !== "" && Number(f.dayOfWeek) !== weekday) continue;
                 rowCount++;
-                const schedule = schedules.find(item => item.courtId === court.id && item.dayOfWeek === weekday && item.active);
+                const daySchedule = schedules.find(item => item.courtId === court.id && item.dayOfWeek === weekday);
+                const schedule = daySchedule?.active ? daySchedule : null;
                 const dayEvents = events.filter(item => item.courtId === court.id && eventDate(item.startAt) === date)
                     .map(item => ({ ...item, startMinute: eventMinute(item.startAt), endMinute: eventMinute(item.endAt) }))
                     .sort((a, b) => a.startMinute - b.startMinute);
@@ -276,13 +282,15 @@ document.addEventListener("DOMContentLoaded", async () => {
                         block.style.gridColumn = String(hour + 1);
                         block.textContent = hourEvent
                             ? (shortLabels[status] || status) + (hourEvents.length > 1 ? " (" + hourEvents.length + ")" : "")
-                            : "Chưa mở bán";
+                            : !daySchedule ? "Chưa có lịch" : !daySchedule.active ? "Tạm đóng" : "Chưa mở bán";
                         const withinOpening = schedule && startMin >= minuteOf(schedule.openTime) && startMin < minuteOf(schedule.closeTime);
-                        const notOpenReason = status === "not_open" ? (withinOpening ? " · chưa tạo khung bán" : " · ngoài giờ hoạt động") : "";
+                        const notOpenReason = status !== "not_open" ? "" : !daySchedule ? " · chưa thiết lập lịch hoạt động"
+                            : !daySchedule.active ? " · lịch ngày này đang tạm đóng"
+                            : withinOpening ? " · chưa tạo khung bán" : " · ngoài giờ hoạt động";
                         block.title = (labels[status] || status) + notOpenReason + " · " + date + " · " +
                             String(hour).padStart(2, "0") + ":00–" + String(hour + 1).padStart(2, "0") + ":00";
                         const key = court.id + "|" + date + "|" + hour;
-                        detailByKey.set(key, { _date: date, _court: court, _status: status,
+                        detailByKey.set(key, { _date: date, _court: court, _status: status, _schedule: daySchedule,
                             _hourStart: startMin, _hourEnd: endMin, _events: hourEvents });
                         block.dataset.eventKey = key; track.append(block);
                     }
@@ -308,6 +316,17 @@ document.addEventListener("DOMContentLoaded", async () => {
         }
         slotModal.classList.add("show");
     }
+    function openCourtSchedule(courtId, dayOfWeek) {
+        const court = courts.find(item => item.id === courtId);
+        if (!venueSelect.value || !court) return showToast("Không tìm thấy sân con để thiết lập lịch.", "error");
+        courtScheduleForm.reset();
+        document.getElementById("courtScheduleCourtId").value = court.id;
+        document.getElementById("courtScheduleTitle").textContent = "Lịch hoạt động · " + court.name;
+        document.getElementById("courtScheduleDay").value = dayOfWeek == null ? "" : (days[dayOfWeek] || "");
+        document.getElementById("courtScheduleDuration").value = "60";
+        document.getElementById("courtScheduleActive").checked = true;
+        courtScheduleModal.classList.add("show");
+    }
     function overlaps(candidate, ignoreId) {
         return rules.some(rule => {
             if (rule.id === ignoreId || rule.courtId !== candidate.courtId) return false;
@@ -323,7 +342,12 @@ document.addEventListener("DOMContentLoaded", async () => {
             ["Trạng thái", labels[item._status] || "Không xác định"]];
         let html = values.map(pair => "<div><span>" + escapeHtml(pair[0]) + "</span><strong>" + escapeHtml(pair[1]) + "</strong></div>").join("");
         const hourEvents = item._events || [];
-        if (!hourEvents.length && item._status === "not_open") html += '<p class="schedule-no-booking">Trong ô một giờ này chưa có khung bán.</p>';
+        if (!hourEvents.length && item._status === "not_open") {
+            const explanation = !item._schedule ? "Sân con chưa được thiết lập lịch hoạt động cho ngày này."
+                : !item._schedule.active ? "Lịch hoạt động ngày này đang tạm đóng."
+                : "Trong ô một giờ này chưa có khung bán.";
+            html += '<p class="schedule-no-booking">' + escapeHtml(explanation) + "</p>";
+        }
         for (const booking of hourEvents) {
             const actualStart = eventMinute(booking.startAt), actualEnd = eventMinute(booking.endAt);
             html += '<section class="schedule-booking-detail"><strong>' + escapeHtml(labels[booking.status] || booking.status) +
@@ -346,6 +370,34 @@ document.addEventListener("DOMContentLoaded", async () => {
         if (await loadCourts(venueSelect.value)) await reload();
     });
     [courtSelect, daySelect, priceStatus, calendarStatus, dateInput].forEach(control => control.addEventListener("change", reload));
+    tableBody.addEventListener("click", event => {
+        const button = event.target.closest('[data-action="setup-schedule"]');
+        if (!button) return;
+        openCourtSchedule(button.dataset.courtId, daySelect.value === "" ? null : Number(daySelect.value));
+    });
+    courtScheduleForm.addEventListener("submit", async event => {
+        event.preventDefault();
+        const courtId = document.getElementById("courtScheduleCourtId").value;
+        const day = dayNumbers.get(document.getElementById("courtScheduleDay").value);
+        const opens = document.getElementById("courtScheduleOpen").value;
+        const closes = document.getElementById("courtScheduleClose").value;
+        const slotDuration = Number(document.getElementById("courtScheduleDuration").value);
+        const active = document.getElementById("courtScheduleActive").checked;
+        if (!venueSelect.value || !courtId || !Number.isInteger(day) || !opens || !closes || opens >= closes) {
+            return showToast("Kiểm tra sân, ngày và khoảng giờ hoạt động.", "error");
+        }
+        try {
+            await api.request("host/courts/" + encodeURIComponent(courtId) + "/schedules/" + day +
+                "?" + query({ venueId: venueSelect.value, courtId, dayOfWeek: day }), {
+                    method: "PUT", auth: true, body: { opens, closes, slotDuration, active }
+                });
+            courtScheduleModal.classList.remove("show");
+            showToast("Đã lưu lịch hoạt động cho sân con.", "success");
+            await reload();
+        } catch (error) {
+            showToast(error.message || "Không lưu được lịch hoạt động.", "error");
+        }
+    });
     addButton.addEventListener("click", () => {
         if (!venueSelect.value || !courtSelect.value) return showToast("Chọn sân chính và một sân con trước khi thêm.", "error");
         openRule(null);

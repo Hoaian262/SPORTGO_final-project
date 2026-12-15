@@ -319,3 +319,10 @@
 - Codex kiểm tra dữ liệu development theo sân chính: có sân con đã có lịch tuần/slot thật nhưng chưa có `pricing_rules` (ví dụ Sân Tennis Kỳ Hòa: 1 sân con, 7 lịch tuần, 411 slot tương lai, 0 quy tắc giá). Bảng trước đây chỉ liệt kê quy tắc giá nên hiện trống.
 - API lịch tuần trả thêm giá cơ sở và cờ sân đã có quy tắc giá. Với sân chưa có quy tắc riêng, UI hiển thị giờ mở cửa/giá cơ sở từ dữ liệu thật và cho phép bắt đầu thiết lập giá riêng; không thêm hay giả lập bản ghi giá tự động.
 - Xác minh cú pháp JavaScript, `dotnet build --no-restore` (0 lỗi/0 cảnh báo) và `git diff --check` đạt.
+
+## 15/12/2026 — Rà soát ba sân Host thiếu lịch vận hành
+
+- Đối chiếu dữ liệu development theo venue: Sân cầu lông Minh Võ hiện không có sân con; Sân cầu lông Chu Văn An có 4 sân con nhưng chưa có lịch tuần, khung giá hoặc slot tương lai; Sân cầu lông Hàng Dương có 1 sân con nhưng chưa có lịch tuần, khung giá hoặc slot tương lai.
+- Không ghi dữ liệu giả vào database vì chưa có giờ mở cửa và giá thực tế được xác nhận. Trang Giá & khung giờ hiện phân biệt rõ sân con chưa có lịch, lịch ngày tạm đóng và ngày đã có lịch nhưng chưa tạo khung bán.
+- Thêm form Host thiết lập lịch hoạt động theo sân con/ngày, dùng API Host hiện có; độ dài mặc định 60 phút và Host phải nhập giờ thật trước khi lưu. Từng sân không có cấu hình có nút mở form phù hợp.
+- Chưa tạo sân con cho Minh Võ hoặc thiết lập lịch cho Chu Văn An/Hàng Dương trong database; cần thông tin sân con/giờ hoạt động thực tế, và không có phiên Host để xác nhận dữ liệu đó.
