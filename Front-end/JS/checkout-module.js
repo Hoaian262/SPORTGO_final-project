@@ -24,14 +24,28 @@ function slotTime(slot) {
 
 // Mã lỗi từ máy chủ -> câu tiếng Việt dễ hiểu
 const ERRORS = {
-    INVALID_VOUCHER: 'Mã không tồn tại, đã hết hạn hoặc không áp dụng cho sân này.',
-    MIN_ORDER_NOT_MET: 'Đơn hàng chưa đạt giá trị tối thiểu để dùng mã này.',
-    VOUCHER_USAGE_LIMIT: 'Mã đã hết lượt sử dụng.',
-    USER_VOUCHER_LIMIT: 'Bạn đã dùng mã này rồi.',
-    INVALID_DISCOUNT_AMOUNT: 'Mã này không giảm được cho đơn hiện tại.',
-    BOOKING_EXPIRED: 'Thời gian giữ sân đã hết. Vui lòng chọn lại khung giờ.',
+    SLOT_NOT_AVAILABLE: 'Khung giờ này đã được đặt hoặc không còn trống.',
+    SLOT_IN_THE_PAST: 'Không thể đặt khung giờ đã qua.',
+    COURT_NOT_AVAILABLE: 'Sân hiện không khả dụng để đặt.',
+    SLOT_NOT_FOUND: 'Không tìm thấy khung giờ đã chọn.',
+    VENUE_NOT_AVAILABLE: 'Địa điểm hiện không khả dụng để đặt.',
+    INVALID_CONTACT_INFORMATION: 'Thông tin liên hệ không hợp lệ. Vui lòng kiểm tra lại.',
+    INVALID_SLOT_SELECTION: 'Lựa chọn khung giờ không hợp lệ.',
+    DUPLICATE_OR_NULL_SLOT: 'Khung giờ được chọn bị trùng hoặc không hợp lệ.',
+    SLOT_VENUE_MISMATCH: 'Khung giờ không thuộc địa điểm đã chọn.',
+    INVALID_SERVICES: 'Dịch vụ đi kèm không hợp lệ.',
+    TOO_MANY_SERVICES: 'Số lượng dịch vụ vượt quá giới hạn cho phép.',
+    INVALID_SERVICE_QUANTITY: 'Số lượng dịch vụ không hợp lệ.',
+    DUPLICATE_SERVICE: 'Dịch vụ được chọn bị trùng lặp.',
+    INVALID_VOUCHER: 'Mã giảm giá không hợp lệ hoặc không áp dụng được.',
+    MIN_ORDER_NOT_MET: 'Đơn đặt sân chưa đạt giá trị tối thiểu để sử dụng mã giảm giá.',
+    VOUCHER_USAGE_LIMIT: 'Mã giảm giá đã hết lượt sử dụng.',
+    USER_VOUCHER_LIMIT: 'Bạn đã đạt giới hạn số lần sử dụng mã giảm giá này.',
+    INVALID_DISCOUNT_AMOUNT: 'Số tiền giảm giá không hợp lệ.',
+    INVALID_PAYMENT_AMOUNT: 'Số tiền thanh toán không hợp lệ. Vui lòng thử lại.',
+    BOOKING_EXPIRED: 'Thời gian giữ chỗ đã hết. Vui lòng thực hiện đặt sân lại.',
     PAYMENT_ALREADY_INITIATED: 'Đơn đã tạo giao dịch thanh toán nên không thể đổi mã hoặc dịch vụ. Hãy kiểm tra kết quả thanh toán.',
-    INVALID_BOOKING_STATUS: 'Đơn này không còn ở bước thanh toán.',
+    INVALID_BOOKING_STATUS: 'Đơn đặt sân hiện không thể thực hiện thanh toán.',
     SERVICE_NOT_AVAILABLE: 'Một dịch vụ đã chọn hiện không còn khả dụng.'
 };
 const friendly = error => new Error(ERRORS[error?.message] || error?.message || 'Có lỗi xảy ra. Vui lòng thử lại.');
@@ -153,7 +167,12 @@ async function checkout() {
 
         wire(form, status, async values => {
             const body = Object.fromEntries([...values].map(([key, value]) => [key, value.trim()]));
-            const result = await write('bookings', 'POST', { ...body, venueId, slotIds });
+            let result;
+            try {
+                result = await write('bookings', 'POST', { ...body, venueId, slotIds });
+            } catch (error) {
+                throw friendly(error);
+            }
             sessionStorage.removeItem('sportgoApiPendingBooking');
             location.replace('checkout.html?booking=' + encodeURIComponent(result.booking_id));
         });
