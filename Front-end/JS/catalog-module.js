@@ -88,18 +88,43 @@ function withinEditDistance(first, second, limit) {
     return previous[second.length] <= limit;
 }
 
-function venueMatchesSearch(venue, value) {
-    const keywords = normalizeSearchText(value).split(/\s+/).filter(word => word.length >= 2);
-    const searchableText = normalizeSearchText([
-        venue.name, venue.address, venue.ward, venue.district, venue.city
-    ].join(' '));
-    const words = searchableText.split(/\s+/);
-    return keywords.length > 0 && keywords.every(keyword => words.some(word => {
-        if (word.length < 2) return false;
-        if (word.includes(keyword)) return true;
-        const distanceLimit = keyword.length >= 8 ? 2 : keyword.length >= 4 ? 1 : 0;
-        return distanceLimit > 0 && withinEditDistance(keyword, word, distanceLimit);
-    }));
+function searchVenues(venues, value) {
+    const normalized = normalizeSearchText(value);
+    const district = normalized.match(/\b(?:quan|q) *(\d+)\b/);
+    const keywords = normalized.replace(/\b(?:quan|q) *\d+\b/, ' ').split(' ').filter(Boolean);
+    const exact = [], close = [], suggestions = [];
+    if (!keywords.length && !district) return { items: [], approximate: false };
+    for (const venue of venues) {
+        if (district) {
+            const location = normalizeSearchText([venue.district, venue.address].join(' '));
+            const numbers = location.matchAll(/\b(?:quan|q) *(\d+)\b/g);
+            if (![...numbers].some(match => match[1] === district[1])) continue;
+        }
+        const name = normalizeSearchText(venue.name).split(' ');
+        const words = name.concat(normalizeSearchText([
+            venue.address, venue.ward, venue.district, venue.city
+        ].join(' ')).split(' '));
+        const missing = keywords.filter(key => !words.some(word =>
+            /^\d+$/.test(key) ? word === key : word.includes(key)));
+        if (!missing.length) {
+            exact.push(venue);
+        } else if (missing.every(key => {
+            // Numeric typos apply only to venue names, never street or district numbers.
+            if (/^\d{3,}$/.test(key)) {
+                return name.some(word => /^\d+$/.test(word) && word.length === key.length &&
+                    withinEditDistance(key, word, 1));
+            }
+            return /^[a-z]{4,}$/.test(key) &&
+                words.some(word => withinEditDistance(key, word, key.length >= 8 ? 2 : 1));
+        })) {
+            close.push(venue);
+        } else if (missing.every(key => /^[a-z]+$/.test(key)) && keywords.some(key =>
+            key.length >= 2 && name.includes(key) && !['san', 'cau', 'long', 'bong'].includes(key))) {
+            suggestions.push(venue);
+        }
+    }
+    if (exact.length) return { items: exact, approximate: false };
+    return { items: close.length ? close : suggestions, approximate: true };
 }
 
 function legacyVenueFor(venue) {
@@ -528,16 +553,18 @@ async function catalog() {
     ready = true;
     if (sort) sort.addEventListener('change', () => load(1));
 
+    let latestLoad = 0;
     async function load(pageNumber) {
+        const requestId = ++latestLoad;
         count.textContent = 'Đang tải sân…';
         empty.hidden = true;
         renderFilterControls();
         const selectedRatings = [...document.querySelectorAll('input[name="rating"]:checked')]
             .map(input => input.value);
-        const pageSize = selectedRatings.length ? 100 : 9;
-        const params = new URLSearchParams({ page: selectedRatings.length ? 1 : pageNumber, pageSize });
+        const search = searchInput?.value.trim().slice(0, 120);
+        const filterLocally = search || selectedRatings.length;
+        const params = new URLSearchParams({ page: filterLocally ? 1 : pageNumber, pageSize: filterLocally ? 100 : 9 });
         const values = {
-            search: searchInput?.value.trim(),
             city: city?.value,
             district: district?.value,
             minPrice: Number(minPrice?.value || 0) > 0 ? minPrice.value : '',
@@ -564,62 +591,40 @@ async function catalog() {
         }
         try {
             let result = await api.request('catalog/venues?' + params);
-            if (selectedRatings.length) {
+            if (requestId !== latestLoad) return;
+            let approximate = false;
+            if (filterLocally) {
                 const venues = [...result.items];
                 for (let page = 2; venues.length < result.total; page++) {
                     const nextParams = new URLSearchParams(params);
                     nextParams.set('page', page);
                     const next = await api.request('catalog/venues?' + nextParams);
+                    if (requestId !== latestLoad) return;
                     if (!next.items.length) break;
                     venues.push(...next.items);
                 }
 
                 const filtered = venues.filter(venue => {
+                    if (!selectedRatings.length) return true;
                     const apiReviewCount = Number(venue.reviewCount || 0);
                     const rating = Number(venue.averageRating);
                     if (!apiReviewCount || !Number.isFinite(rating)) return false;
                     return selectedRatings.some(band =>
                         band === '5' ? rating >= 5 : band === '4' ? rating >= 4 && rating < 5 : rating < 4);
                 });
+                const matches = search ? searchVenues(filtered, search) : { items: filtered, approximate: false };
+                approximate = matches.approximate;
                 result = {
-                    items: filtered.slice((pageNumber - 1) * 9, pageNumber * 9),
-                    total: filtered.length,
-                    page: pageNumber,
-                    pageSize: 9,
-                };
-            }
-            if (values.search && !result.items.some(venue => venueMatchesSearch(venue, values.search))) {
-                const candidateParams = new URLSearchParams(params);
-                candidateParams.delete('search');
-                candidateParams.set('page', '1');
-                candidateParams.set('pageSize', '100');
-                let candidatesResult = await api.request('catalog/venues?' + candidateParams);
-                const candidates = [...candidatesResult.items];
-                for (let page = 2; candidates.length < candidatesResult.total; page++) {
-                    candidateParams.set('page', String(page));
-                    const next = await api.request('catalog/venues?' + candidateParams);
-                    if (!next.items.length) break;
-                    candidates.push(...next.items);
-                }
-                let matches = candidates.filter(venue => venueMatchesSearch(venue, values.search));
-                if (selectedRatings.length) {
-                    matches = matches.filter(venue => {
-                        const apiReviewCount = Number(venue.reviewCount || 0);
-                        const rating = Number(venue.averageRating);
-                        if (!apiReviewCount || !Number.isFinite(rating)) return false;
-                        return selectedRatings.some(band =>
-                            band === '5' ? rating >= 5 : band === '4' ? rating >= 4 && rating < 5 : rating < 4);
-                    });
-                }
-                result = {
-                    items: matches.slice((pageNumber - 1) * 9, pageNumber * 9),
-                    total: matches.length,
+                    items: matches.items.slice((pageNumber - 1) * 9, pageNumber * 9),
+                    total: matches.items.length,
                     page: pageNumber,
                     pageSize: 9,
                 };
             }
             grid.replaceChildren(...result.items.map(venue => venueCard(venue, dateInput?.value, false, favoriteIds)));
-            count.textContent = `Hiển thị ${result.total} sân thể thao`;
+            count.textContent = approximate && result.total
+                ? `Gợi ý ${result.total} sân gần đúng`
+                : `Hiển thị ${result.total} sân thể thao`;
             empty.hidden = result.items.length > 0;
             if (!result.items.length) empty.textContent = 'Không tìm thấy sân phù hợp với bộ lọc.';
             pagination?.replaceChildren();
@@ -646,6 +651,7 @@ async function catalog() {
                 pagination?.append(next);
             }
         } catch (error) {
+            if (requestId !== latestLoad) return;
             const text = error instanceof TypeError && /fetch/i.test(error.message)
                 ? 'Không kết nối được máy chủ. Hãy kiểm tra API rồi bấm Tìm kiếm để thử lại.'
                 : error.message;
