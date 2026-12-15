@@ -186,9 +186,10 @@ function prepareRegistrationSteps(form, fields, status, intro, query, registrati
         submit.hidden = true;
         intro.textContent = 'Mở email SportGo đã gửi và bấm Xác nhận để tiếp tục.';
         setLoading('Chờ xác nhận email…\nTrang này sẽ tự chuyển khi bạn xác nhận.', true);
-        while (step === 'waiting') {
+        while (step === 'waiting' && form.isConnected) {
             try {
                 const current = await registration.status(challengeId);
+                if (!form.isConnected) return;
                 if (current.state === 'verified') {
                     showDetails(current.email);
                     return;
@@ -198,6 +199,7 @@ function prepareRegistrationSteps(form, fields, status, intro, query, registrati
                     return;
                 }
             } catch (error) {
+                if (!form.isConnected) return;
                 if (error.status === 404) {
                     returnToEmail('Yêu cầu xác nhận đã hết hạn. Vui lòng gửi email xác nhận mới.');
                     return;
@@ -212,7 +214,8 @@ function prepareRegistrationSteps(form, fields, status, intro, query, registrati
     if (existingChallenge) {
         challengeId = existingChallenge;
         emailInput.value = sessionStorage.getItem('sportGoRegistrationEmail') || '';
-        pollUntilVerified();
+        // The form is attached to the new panel after the fields are prepared.
+        queueMicrotask(pollUntilVerified);
     } else {
         submit.textContent = 'Xác nhận email';
     }
@@ -247,6 +250,7 @@ function prepareRegistrationSteps(form, fields, status, intro, query, registrati
         submit.disabled = true;
         setLoading('Đang gửi email xác nhận…', true);
         registration.start(emailInput.value.trim()).then(result => {
+            if (!form.isConnected) return;
             challengeId = result.challengeId;
             sessionStorage.setItem('sportGoRegistrationChallenge', challengeId);
             sessionStorage.setItem('sportGoRegistrationEmail', emailInput.value.trim());
@@ -326,6 +330,7 @@ export function decorateAuth({ panel, form, status, tabs, mode, query, finishSig
     const [title, intro] = TEXT[mode];
 
     panel.classList.add('sg-auth');
+    panel.dataset.mode = mode;
     panel.querySelector('h1').textContent = title;
     if (mode === 'login' || mode === 'register') {
         panel.querySelector('h1').classList.add('sg-auth-display-title');
@@ -370,4 +375,5 @@ export function decorateAuth({ panel, form, status, tabs, mode, query, finishSig
     panel.insertAdjacentHTML('afterbegin', BRAND);
     panel.append(main);
     completeOAuth(status, query, finishSignIn);
+    return fields;
 }

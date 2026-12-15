@@ -371,6 +371,19 @@
 - Thêm điều hướng theo lịch sử phiên cho các trang Host: khi chuyển tới trang Host đã mở trước đó, quay lại đúng history entry để trình duyệt khôi phục tài liệu, bộ lọc và vị trí cuộn; trang mới vẫn tải lần đầu như trước.
 - Theo dõi liên kết menu, thẻ số liệu, thông báo và thao tác mở Hồ sơ/Đổi mật khẩu; xóa danh sách điều hướng khi đăng xuất và tách theo tài khoản đăng nhập.
 
+## 15/12/2026 — Rút gọn và làm rõ mã đặt sân
+
+- Theo xác nhận người dùng, Leader đã đồng ý đổi quy tắc. Mã mới có dạng `SG-YYYYMMDD-NNNN`: ngày tạo theo múi giờ Việt Nam và số thứ tự trong ngày; bộ đếm database tăng nguyên tử để tránh trùng khi tạo đơn đồng thời.
+- Chỉ đơn mới không truyền mã sẵn nhận định dạng mới; mã lịch sử và cấu trúc response API được giữ nguyên. Thêm migration, cập nhật schema Docker, hợp đồng API và ví dụ mã ở form báo sự cố.
+- Chưa áp dụng migration vào database và chưa chạy kiểm thử.
+
+## 15/12/2026 — Dùng chung mã đặt sân giữa Admin và Host
+
+- Rà soát API cho thấy Admin và Host đều đọc `bookings.booking_code`; riêng giao diện Admin tự rút mã còn 6 ký tự cuối, còn Host hiển thị mã đầy đủ.
+- Tách hàm định dạng mã thành tiện ích dùng chung; Admin và Host dùng cùng một quy tắc trên `booking_code` ở danh sách, chi tiết, CSV và bảng lượt đặt gần đây trên Dashboard. Mã legacy dài giữ cách hiển thị 6 ký tự cuối như Admin; mã `SG-YYYYMMDD-NNNN` giữ nguyên để tránh rút mất phần số thứ tự. Host vẫn tìm được bằng cả mã hiển thị và mã database.
+- Bổ sung `bookingCode` vào bản ghi thanh toán/đối soát của Admin để lấy mã chính thức trực tiếp từ booking liên kết, không phụ thuộc ánh xạ UUID ở frontend. Không đổi dữ liệu database.
+- Kiểm tra cú pháp JavaScript và `git diff --check`; tăng phiên bản tài nguyên frontend để tránh trình duyệt dùng file JS cache.
+
 ## 15/12/2026 — Sửa luồng yêu cầu hủy và hoàn tiền booking
 
 - Rà soát luồng `POST /api/bookings/{id}/cancel`, migration refund, repository/controller Admin và giao diện Customer/Admin để tìm nguyên nhân lỗi chung khi khách gửi lý do hủy.

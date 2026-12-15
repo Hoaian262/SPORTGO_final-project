@@ -143,7 +143,8 @@ a {
     transition: background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s, transform 0.2s;
 }
 
-.auth-link:is(:hover, :active, :focus-visible) {
+.auth-link:is(:hover, :active, :focus-visible),
+.header-actions--authenticated .home-account-trigger:is(:hover, :active, :focus-visible) {
     background-color: var(--color-accent, #b7ed62);
     border-color: var(--color-accent, #b7ed62);
     color: #082d25;
@@ -4786,6 +4787,7 @@ a.information-value:hover {
     outline-offset: 4px;
 }
 
+.header-actions--guest .header-wishlist,
 .header-actions .account-placeholder,
 .account-pending .header-actions--guest .auth-link {
     display: none;
@@ -4794,6 +4796,10 @@ a.information-value:hover {
 .account-pending .header-actions .account-placeholder {
     display: inline-flex;
     cursor: default;
+}
+
+.account-pending.wishlist-pending .header-actions .header-wishlist {
+    display: inline-flex;
 }
 
 .header-actions--authenticated {
@@ -4807,6 +4813,8 @@ a.information-value:hover {
 
 .home-account-trigger {
     display: inline-flex;
+    text-decoration: none;
+    transition: background-color 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s, transform 0.2s;
     align-items: center;
     gap: 10px;
     max-width: min(260px, 60vw);

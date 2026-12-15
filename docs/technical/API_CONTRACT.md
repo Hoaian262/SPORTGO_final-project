@@ -7,7 +7,7 @@ URL phát triển là `http://localhost:5292`. OpenAPI hiển thị tại `/swag
 | GET /api/health | Công khai | Trạng thái API |
 | GET /api/health/database | Công khai | 200 với số bảng public hoặc 503 |
 | GET /api/catalog/sports | Công khai | Môn thể thao đang hoạt động |
-| GET /api/catalog/venues | Công khai | Danh mục có phân trang; chỉ địa điểm công khai có ít nhất một sân/môn thể thao đang hoạt động |
+| GET /api/catalog/venues | Công khai | Danh mục có phân trang. Khi có `date=YYYY-MM-DD`, sân con thỏa bộ lọc phải còn ít nhất một giờ trống chưa bắt đầu trong ngày theo giờ Việt Nam. Bỏ ngày để xem mọi địa điểm công khai có sân và môn đang hoạt động. |
 | GET /api/catalog/venues/{id} | Công khai | Địa điểm, sân, tiện ích, ảnh, dịch vụ và tối đa 20 đánh giá gần nhất |
 | GET /api/catalog/courts/{id}/slots?date=YYYY-MM-DD | Công khai | Slot trống theo ngày tại Việt Nam |
 | POST /api/auth/register | Công khai | Nhận email, password, fullName. Trả phiên hoặc HTTP 202 nếu cần xác nhận |
@@ -19,8 +19,8 @@ URL phát triển là `http://localhost:5292`. OpenAPI hiển thị tại `/swag
 | PUT /api/auth/profile | Bearer | Nhận fullName, phone và avatarUrl HTTPS tùy chọn; liên kết ảnh được lưu vào hồ sơ |
 | PUT /api/auth/password | Bearer | Nhận password mới |
 | GET /api/bookings | Customer | Danh sách đơn của người gọi, hỗ trợ page và pageSize |
-| GET /api/bookings/{id} | Customer | Chi tiết đơn, slot, dịch vụ và trạng thái thanh toán |
-| POST /api/bookings | Customer | Nhận venueId, slotIds, contactName, contactPhone, contactEmail và note. Trả 201 |
+| GET /api/bookings/{id} | Customer | Chi tiết đơn, slot, dịch vụ, trạng thái thanh toán và `voucherCode` của mã đang giữ hoặc đã sử dụng (null nếu không có) |
+| POST /api/bookings | Customer | Nhận venueId, slotIds, contactName, contactPhone, contactEmail và note. Trả 201; mã mới theo dạng `SG-YYYYMMDD-NNNN` (ngày tạo theo giờ Việt Nam, số thứ tự đệm tối thiểu 4 chữ số), mã cũ được giữ nguyên |
 | PUT /api/bookings/{id}/checkout | Customer | Nhận services gồm serviceId và quantity, cùng voucherCode tùy chọn |
 | POST /api/bookings/{id}/cancel | Customer | Nhận reason; đơn đã thanh toán hợp lệ sẽ chuyển `cancelled` và tạo refund `pending` để Admin xử lý |
 | GET /api/customer/wishlist | Customer | Địa điểm yêu thích đang công khai |
@@ -60,7 +60,7 @@ URL phát triển là `http://localhost:5292`. OpenAPI hiển thị tại `/swag
 | GET /api/admin/venues | Admin | Danh sách chờ duyệt, tùy chọn pendingOnly và page |
 | GET /api/admin/venues/{id}/review-details | Admin | Hồ sơ xét duyệt gồm thông tin địa điểm, chủ sân, ảnh, tiện ích, dịch vụ và toàn bộ sân con |
 | POST /api/admin/venues/{id}/review | Admin | approve cần ít nhất một sân con và môn thể thao đang hoạt động; từ chối nhận reason bắt buộc để Host bổ sung |
-| GET /api/admin/records/{resource} | Admin | Trang dữ liệu users, courts, sports, bookings, payments, reconciliation, vouchers, reviews hoặc refunds |
+| GET /api/admin/records/{resource} | Admin | Trang dữ liệu users, courts, sports, bookings, payments, reconciliation, vouchers, reviews hoặc refunds; bản ghi payments/reconciliation kèm `bookingCode` chính thức của booking liên kết |
 | GET /api/admin/bookings/{id} | Admin | Chi tiết đơn gồm địa điểm, voucher, slot, dịch vụ, trạng thái thanh toán và yêu cầu hoàn tiền |
 | POST /api/admin/bookings/{bookingId}/refunds/{refundId}/process | Admin | Gửi yêu cầu hoàn toàn bộ qua VNPay; chỉ responseCode=00 và transactionStatus=00 mới chuyển refund sang `success` và payment sang `refunded`; trạng thái đang xử lý trả 202 |
 | PUT /api/admin/users/{id}/active | Admin | Bật hoặc tắt tài khoản Customer và Host |

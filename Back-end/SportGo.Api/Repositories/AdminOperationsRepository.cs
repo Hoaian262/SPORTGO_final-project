@@ -451,12 +451,18 @@ public sealed class AdminOperationsRepository(DbConnectionFactory database)
                 ORDER BY b.created_at DESC, b.id
                 """,
             "payments" => """
-                SELECT id, transaction_ref AS reference, booking_id AS booking, provider, amount, status::text
-                FROM public.payments ORDER BY created_at DESC, id
+                SELECT p.id, p.transaction_ref AS reference, p.booking_id AS booking,
+                       b.booking_code AS "bookingCode", p.provider, p.amount, p.status::text
+                FROM public.payments p
+                JOIN public.bookings b ON b.id = p.booking_id
+                ORDER BY p.created_at DESC, p.id
                 """,
             "reconciliation" => """
-                SELECT id, transaction_ref AS reference, booking_id AS booking, amount, status::text
-                FROM public.payments WHERE status = 'requires_review' ORDER BY created_at DESC, id
+                SELECT p.id, p.transaction_ref AS reference, p.booking_id AS booking,
+                       b.booking_code AS "bookingCode", p.amount, p.status::text
+                FROM public.payments p
+                JOIN public.bookings b ON b.id = p.booking_id
+                WHERE p.status = 'requires_review' ORDER BY p.created_at DESC, p.id
                 """,
             "vouchers" => """
                 SELECT id, code, name, discount_type::text AS "discountType", discount_value AS "discountValue",

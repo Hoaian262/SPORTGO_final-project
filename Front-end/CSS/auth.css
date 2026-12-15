@@ -35,6 +35,14 @@ main .sg-live-panel.sg-auth {
 }
 .sg-auth * { box-sizing: border-box; }
 
+@media (min-width: 769px) {
+    main .sg-live-panel.sg-auth:is([data-mode="register"], [data-mode="login"]) {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .sg-auth[data-mode="register"] .sg-auth-brand { order: 1; }
+    .sg-auth .sg-auth-brand { z-index: 1; }
+}
+
 /* ---------- Nửa thương hiệu ---------- */
 .sg-auth-brand {
     position: relative; isolation: isolate; display: flex; flex-direction: column; justify-content: flex-end;
