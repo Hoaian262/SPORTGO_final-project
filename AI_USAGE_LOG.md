@@ -384,3 +384,14 @@
 - Bổ sung `bookingCode` vào bản ghi thanh toán/đối soát của Admin để lấy mã chính thức trực tiếp từ booking liên kết, không phụ thuộc ánh xạ UUID ở frontend. Không đổi dữ liệu database.
 - Kiểm tra cú pháp JavaScript và `git diff --check`; tăng phiên bản tài nguyên frontend để tránh trình duyệt dùng file JS cache.
 
+## 15/12/2026 — Sửa luồng yêu cầu hủy và hoàn tiền booking
+
+- Rà soát luồng `POST /api/bookings/{id}/cancel`, migration refund, repository/controller Admin và giao diện Customer/Admin để tìm nguyên nhân lỗi chung khi khách gửi lý do hủy.
+- Bổ sung ánh xạ các lỗi nghiệp vụ hủy thành HTTP 400/409; làm migration loại bỏ guard Admin-only theo cách chịu được khác biệt khoảng trắng; cập nhật nhãn `Đã hủy · Chờ hoàn tiền`, `Đang xử lý hoàn tiền` và `Đã hoàn tiền` trên Customer.
+- Bổ sung thao tác Admin từ chối yêu cầu hoàn tiền, giữ thao tác hoàn tiền VNPay hiện có; chưa chạy migration lên database dùng chung hoặc thay đổi dữ liệu thực tế.
+
+## 15/12/2026 — Khắc phục yêu cầu hủy sau thanh toán
+
+- Kiểm tra source hiện tại và phát hiện `BookingRepository` vẫn gọi `cancel_booking`, trong khi migration ghi nhận yêu cầu hủy chưa tồn tại trong checkout hiện tại.
+- Bổ sung migration `2026121601_cancellation_approval_flow.sql`, hàm ghi nhận yêu cầu `pending`, API Admin xét duyệt/từ chối và cập nhật giao diện Customer hiển thị chờ kiểm duyệt.
+- Đã chạy build .NET, kiểm tra cú pháp JavaScript và `dotnet test`; chưa chạy integration test với Supabase/VNPay vì môi trường không có PostgreSQL/Docker.

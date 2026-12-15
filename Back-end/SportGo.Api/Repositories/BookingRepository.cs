@@ -21,10 +21,10 @@ public sealed class BookingRepository(DbConnectionFactory database)
             SELECT public.update_booking_checkout(@customerId, @id, CAST(@services AS jsonb), @voucher)::text
             """, new { customerId, id, services, voucher }, cancellationToken);
 
-    public Task<JsonElement?> CancelAsync(Guid customerId, Guid id, string reason,
+    public Task<JsonElement?> RequestCancellationAsync(Guid customerId, Guid id, string reason,
         CancellationToken cancellationToken) =>
         QueryJsonAsync("""
-            SELECT public.cancel_booking(@customerId, @id, @reason)::text
+            SELECT public.request_booking_cancellation(@customerId, @id, @reason)::text
             """, new { customerId, id, reason }, cancellationToken);
 
     public async Task<IEnumerable<BookingSummary>> ListAsync(Guid customerId, int page, int pageSize,
@@ -77,7 +77,12 @@ public sealed class BookingRepository(DbConnectionFactory database)
                 'refundAmount', (SELECT r.amount FROM public.refunds r WHERE r.booking_id = b.id
                     ORDER BY r.created_at DESC, r.id DESC LIMIT 1),
                 'refundReason', (SELECT r.reason FROM public.refunds r WHERE r.booking_id = b.id
-                    ORDER BY r.created_at DESC, r.id DESC LIMIT 1)
+                    ORDER BY r.created_at DESC, r.id DESC LIMIT 1),
+                'cancellationRequest', (SELECT jsonb_build_object(
+                    'id', cr.id, 'status', cr.status, 'reason', cr.reason,
+                    'rejectionReason', cr.rejection_reason, 'createdAt', cr.created_at)
+                    FROM public.cancellation_requests cr WHERE cr.booking_id=b.id
+                    ORDER BY cr.created_at DESC LIMIT 1)
             )::text
             FROM public.bookings b JOIN public.venues v ON v.id = b.venue_id
             WHERE b.id = @id AND b.customer_id = @customerId

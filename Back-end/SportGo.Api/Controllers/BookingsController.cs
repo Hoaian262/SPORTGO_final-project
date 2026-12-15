@@ -57,7 +57,7 @@ public sealed class BookingsController(BookingRepository bookings, BookingServic
 
     [HttpPost("{id:guid}/cancel")]
     public Task<IActionResult> Cancel(Guid id, CancelRequest request, CancellationToken cancellationToken) =>
-        ExecuteAsync(() => bookings.CancelAsync(CustomerId, id, request.Reason.Trim(), cancellationToken),
+        ExecuteAsync(() => bookings.RequestCancellationAsync(CustomerId, id, request.Reason.Trim(), cancellationToken),
             value => Ok(value));
 
     private Guid CustomerId => ((UserProfile)HttpContext.Items[typeof(UserProfile)]!).Id;
@@ -78,10 +78,14 @@ public sealed class BookingsController(BookingRepository bookings, BookingServic
                 "INVALID_CUSTOMER" or "INVALID_ACTOR" => 403,
                 "INVALID_CONTACT_INFORMATION" or "INVALID_SLOT_SELECTION" or
                     "DUPLICATE_OR_NULL_SLOT" or "SLOT_VENUE_MISMATCH" or "INVALID_SERVICES" or
-                    "TOO_MANY_SERVICES" or "INVALID_SERVICE_QUANTITY" or "DUPLICATE_SERVICE" => 400,
+                    "TOO_MANY_SERVICES" or "INVALID_SERVICE_QUANTITY" or "DUPLICATE_SERVICE" or
+                    "INVALID_CANCELLATION_REASON" => 400,
                 "SLOT_NOT_AVAILABLE" or "SLOT_IN_THE_PAST" or "COURT_NOT_AVAILABLE" or
-                    "BOOKING_EXPIRED" or "INVALID_BOOKING_STATUS" or "PAYMENT_ALREADY_INITIATED" or
-                    "SERVICE_NOT_AVAILABLE" or "BOOKING_ALREADY_STARTED" => 409,
+                    "BOOKING_EXPIRED" or "INVALID_BOOKING_STATUS" or "CANCELLATION_NOT_ALLOWED" or
+                    "CANCELLATION_REQUEST_ALREADY_PENDING" or "PAYMENT_ALREADY_INITIATED" or
+                    "SERVICE_NOT_AVAILABLE" or "BOOKING_ALREADY_STARTED" or
+                    "BOOKING_CANNOT_BE_CANCELLED" or "SUCCESSFUL_PAYMENT_NOT_FOUND" or
+                    "BOOKING_SLOT_INCONSISTENCY" or "PAYMENT_STATUS_INCONSISTENCY" => 409,
                 "INVALID_VOUCHER" or "MIN_ORDER_NOT_MET" or "VOUCHER_USAGE_LIMIT" or
                     "USER_VOUCHER_LIMIT" or "INVALID_DISCOUNT_AMOUNT" => 422,
                 _ => 0

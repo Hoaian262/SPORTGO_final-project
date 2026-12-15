@@ -218,16 +218,20 @@ async function checkout() {
         ['Họ và tên', booking.contactName || profile.fullName], ['Điện thoại', booking.contactPhone || profile.phone],
         ['Email', booking.contactEmail || sessionEmail]
     ]) {
-        const row = el('div');
-        row.append(el('dt', null, label), el('dd', null, value || 'Chưa cập nhật'));
-        info.append(row);
+        totals.append(node('dt', label), value);
     }
-    const [statusText, statusTone] = STATUS[booking.status] || [booking.status, 'wait'];
-    const statusLabel = el('p', 'co-booking-status');
-    statusLabel.append(el('span', 'co-pill co-pill--' + statusTone, statusText));
-    contact.append(info, statusLabel);
+    summary.append(totals);
 
-    if (['pending_payment', 'confirmed'].includes(booking.status)) {
+    showContact(contact, {
+        fullName: booking.contactName || profile.fullName,
+        phone: booking.contactPhone || profile.phone,
+        email: booking.contactEmail || sessionEmail,
+    });
+
+    const statusLabel = node('p', 'Trạng thái: ' + booking.status, { class: 'checkout-booking-status' });
+    contact.append(statusLabel);
+
+    if (booking.status === 'confirmed' && booking.cancellationRequest?.status !== 'pending') {
         const cancelAction = node('details', null, { class: 'checkout-record-action' });
         cancelAction.append(node('summary', 'Hủy đơn đặt sân'));
         const cancelForm = node('form', null, { class: 'checkout-record-action-form' });
@@ -239,12 +243,13 @@ async function checkout() {
             if (!await confirmAction('Bạn có muốn hủy đơn này?')) return;
             const cancellation = await write('bookings/' + bookingId + '/cancel', 'POST', { reason: values.get('reason') });
             booking.status = 'cancelled';
-            statusLabel.replaceChildren(el('span', 'co-pill co-pill--bad', cancellation?.refundRequired
-                ? 'Đã hủy · Đang chờ Admin xử lý hoàn tiền' : 'Đã hủy'));
+            statusLabel.textContent = cancellation?.refundRequired
+                ? 'Trạng thái: Đã hủy · Đang chờ Admin xử lý hoàn tiền'
+                : 'Trạng thái: Đã hủy';
             cancelAction.remove();
             if (timerId) clearInterval(timerId);
-            holdBanner.classList.add('is-inactive');
-            holdLabel.textContent = 'Trạng thái giữ sân';
+            holdBanner.classList.add('checkout-hold-banner--inactive');
+            holdLabel.textContent = 'Trạng thái giữ sân:';
             holdClock.textContent = 'Đã hủy';
             for (const control of paymentForm.querySelectorAll('input, button')) control.disabled = true;
             status.textContent = cancellation?.refundRequired

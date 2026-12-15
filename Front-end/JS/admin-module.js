@@ -45,6 +45,15 @@ const STATUS_MAP = {
 };
 
 const labelStatus = val => STATUS_MAP[val] || val || '—';
+const REFUND_STATUS_MAP = {
+    pending: 'Chờ hoàn tiền',
+    processing: 'Đang xử lý hoàn tiền',
+    success: 'Đã hoàn tiền',
+    completed: 'Đã hoàn tiền',
+    failed: 'Hoàn tiền thất bại',
+    rejected: 'Từ chối hoàn tiền'
+};
+const labelRefundStatus = val => REFUND_STATUS_MAP[val] || labelStatus(val);
 
 /* =====================================================
    HÀM HỖ TRỢ DỮ LIỆU, ĐỊNH DẠNG NGÀY GIỜ & RÚT GỌN MÃ
@@ -1611,18 +1620,34 @@ async function renderBookings(container) {
             const refund = Array.isArray(merged.refunds) && merged.refunds.length
                 ? merged.refunds[0]
                 : (merged.refundId ? { id: merged.refundId, status: merged.refundStatus, reason: merged.refundReason, amount: merged.amount } : null);
-            const refundPending = merged.status === 'cancelled' &&
+            const refundPending = (merged.status === 'cancelled_refund_pending' || merged.status === 'cancelled') &&
                 (merged.paymentStatus || matchedPay?.status) === 'success' && refund?.status === 'pending';
             const refundBox = node('div', null, { style: 'margin-top:16px;padding:12px;border:1px solid #f0d7a1;border-radius:10px;background:#fffaf0;' });
-            refundBox.append(node('strong', refund ? `Yêu cầu hoàn tiền: ${labelStatus(refund.status)}` : 'Không có yêu cầu hoàn tiền'));
+            refundBox.append(node('strong', refund ? `Yêu cầu hoàn tiền: ${labelRefundStatus(refund.status)}` : 'Không có yêu cầu hoàn tiền'));
             if (refund?.reason) refundBox.append(node('p', `Lý do: ${refund.reason}`, { style: 'margin:6px 0 0;' }));
             if (refundPending) {
                 const refundForm = node('form', null, { class: 'sg-live-form', style: 'margin-top:10px;' });
                 field(refundForm, 'Ghi chú xử lý (không bắt buộc)', 'note', { maxlength: 300, placeholder: 'Ví dụ: Đã đối soát và hoàn đủ số tiền...' });
                 const refundBtn = action('Xác nhận hoàn tiền qua VNPay');
                 refundBtn.className = 'sg-button-danger';
-                refundForm.append(refundBtn);
+                const rejectBtn = action('Từ chối hoàn tiền', 'button');
+                rejectBtn.type = 'button';
+                rejectBtn.className = 'sg-button-secondary';
+                refundForm.append(refundBtn, rejectBtn);
                 const refundNotice = message('');
+                rejectBtn.addEventListener('click', async () => {
+                    if (!await confirmAction(`Từ chối yêu cầu hoàn tiền cho đơn ${shortOrder}?`)) return;
+                    rejectBtn.disabled = true;
+                    try {
+                        await write(`admin/bookings/${row.id}/refunds/${refund.id}/reject`, 'POST', { note: new FormData(refundForm).get('note') });
+                        refundNotice.textContent = 'Đã từ chối yêu cầu hoàn tiền.';
+                        logAdminAction('Từ chối hoàn tiền', shortOrder);
+                        setTimeout(async () => { close(); await showBookings(1); }, 500);
+                    } catch (err) {
+                        refundNotice.textContent = err.message || 'Không thể từ chối yêu cầu hoàn tiền.';
+                        rejectBtn.disabled = false;
+                    }
+                });
                 refundForm.addEventListener('submit', async event => {
                     event.preventDefault();
                     if (!await confirmAction(`Xác nhận hoàn ${currency.format(refund.amount || merged.amount || 0)} cho đơn ${orderCode}?`)) return;
@@ -1715,7 +1740,7 @@ async function renderBookings(container) {
                     format,
                     `SportGo_DonDatSan_Trang${page}`,
                     ['Mã đơn', 'Mã hệ thống', 'Địa điểm', 'Trạng thái', 'Số tiền (VNĐ)'],
-                    filtered.map(r => [formatShortCode(r.code || r.id, 'SG-'), r.code || '', r.venue || '', labelStatus(r.status), r.amount || 0])
+                    filtered.map(r => [formatShortCode(r.code || r.id, 'SG-'), r.code || '', r.venue || '', r.refundStatus ? labelRefundStatus(r.refundStatus) : labelStatus(r.status), r.amount || 0])
                 );
                 logAdminAction(`Xuất ${format === 'excel' ? 'Excel' : 'CSV'} đơn đặt sân`, `${filtered.length} dòng`);
             };
@@ -1743,13 +1768,13 @@ async function renderBookings(container) {
                     node('td', null),
                     node('td', currency.format(r.amount || 0))
                 );
-                const bookingStatus = r.status === 'cancelled' && r.refundStatus === 'pending'
+                const bookingStatus = (r.status === 'cancelled_refund_pending' || r.status === 'cancelled') && r.refundStatus === 'pending'
                     ? 'Đã hủy · Chờ hoàn tiền' : labelStatus(r.status);
                 tr.children[2].append(node('span', bookingStatus, {
                     class: 'sg-venue-status ' + (r.status === 'confirmed' || r.status === 'completed' ? 'approved' : (r.status === 'cancelled' || r.status === 'expired') ? 'rejected' : 'pending')
                 }));
                 const btn = action('Xem đơn', 'button');
-                if (r.status === 'cancelled' && r.refundStatus === 'pending') {
+                if ((r.status === 'cancelled_refund_pending' || r.status === 'cancelled') && r.refundStatus === 'pending') {
                     btn.textContent = 'Xem & hoàn tiền';
                 }
                 btn.addEventListener('click', () => openDetail(r));
