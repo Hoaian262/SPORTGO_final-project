@@ -164,8 +164,13 @@ document.addEventListener("DOMContentLoaded", () => {
         button.addEventListener("click", event => {
             event.preventDefault();
             const action = button.dataset.profileAction;
-            if (action === "profile") window.location.href = "/host/profile.html";
-            else if (action === "password") window.location.href = "/host/change-password.html";
+            if (action === "profile") {
+                if (window.hostNavigate) window.hostNavigate("/host/profile.html");
+                else window.location.href = "/host/profile.html";
+            } else if (action === "password") {
+                if (window.hostNavigate) window.hostNavigate("/host/change-password.html");
+                else window.location.href = "/host/change-password.html";
+            }
             else profileDropdown?.classList.remove("show");
         });
     });
@@ -175,7 +180,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
     if (notificationBtn) {
         notificationBtn.addEventListener("click", () => {
-            window.location.href = "/host/notifications.html";
+            if (window.hostNavigate) window.hostNavigate("/host/notifications.html");
+            else window.location.href = "/host/notifications.html";
         });
     }
 
@@ -199,6 +205,7 @@ if (logoutBtn) {
         } catch (error) {
             console.error("Lỗi khi gọi API đăng xuất:", error);
         } finally {
+            window.hostNavigationCache?.clear?.();
             // Xóa phiên đăng nhập trên trình duyệt
             if (api) {
                 api.save(null);
