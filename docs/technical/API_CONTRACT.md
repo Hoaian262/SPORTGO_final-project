@@ -49,7 +49,7 @@ URL phát triển là `http://localhost:5292`. OpenAPI hiển thị tại `/swag
 | GET /api/host/pricing | Host | Quy tắc giá của các sân thuộc sở hữu |
 | DELETE /api/host/courts/{courtId}/pricing/{id} | Host | Xóa quy tắc giá của sân thuộc sở hữu |
 | GET /api/host/calendar?from=...&to=... | Host | Lịch slot thực tế tối đa 31 ngày của các sân thuộc sở hữu |
-| GET /api/host/notifications | Host | Thông báo phát sinh từ booking, review và trạng thái địa điểm sở hữu |
+| GET /api/host/notifications | Host | Thông báo phát sinh từ booking, review và trạng thái địa điểm sở hữu; nếu bảng thông báo lưu trữ chưa được migrate, vẫn trả booking/review |
 | GET /api/host/reviews | Host | Đánh giá trên địa điểm thuộc sở hữu |
 | PUT /api/host/reviews/{id}/reply | Host | Trả lời đánh giá đang hiển thị |
 | GET /api/admin/dashboard | Admin | Thống kê toàn hệ thống |

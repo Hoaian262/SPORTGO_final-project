@@ -326,3 +326,10 @@
 - Không ghi dữ liệu giả vào database vì chưa có giờ mở cửa và giá thực tế được xác nhận. Trang Giá & khung giờ hiện phân biệt rõ sân con chưa có lịch, lịch ngày tạm đóng và ngày đã có lịch nhưng chưa tạo khung bán.
 - Thêm form Host thiết lập lịch hoạt động theo sân con/ngày, dùng API Host hiện có; độ dài mặc định 60 phút và Host phải nhập giờ thật trước khi lưu. Từng sân không có cấu hình có nút mở form phù hợp.
 - Chưa tạo sân con cho Minh Võ hoặc thiết lập lịch cho Chu Văn An/Hàng Dương trong database; cần thông tin sân con/giờ hoạt động thực tế, và không có phiên Host để xác nhận dữ liệu đó.
+
+## 15/12/2026 — Sửa lỗi tải trang Thông báo Host
+
+- Đối chiếu endpoint `GET /api/host/notifications` và xác nhận database development hiện chưa có bảng `public.user_notifications` dù migration đã có trong repository; truy vấn ghép bảng đó với booking/review làm endpoint lỗi toàn trang.
+- Backend nay chỉ chuyển sang truy vấn booking/review khi lỗi PostgreSQL là thiếu đúng bảng `user_notifications`; lỗi khác tiếp tục được báo bình thường. Khi bảng/migration đã có, API vẫn trả đủ thông báo lưu trữ.
+- Frontend hiển thị thông báo lỗi tiếng Việt thay vì nội dung lỗi backend thô; API contract ghi rõ khả năng tương thích database chưa migrate.
+- Chưa áp dụng migration vào database vì quy ước dự án yêu cầu trao đổi Leader trước thay đổi migration/schema. Chưa chạy kiểm thử.

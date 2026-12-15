@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Dapper;
+using Npgsql;
 using SportGo.Api.Data;
 
 namespace SportGo.Api.Repositories;
@@ -249,8 +250,11 @@ public sealed class HostOperationsRepository(DbConnectionFactory database)
             """, new { hostId, from = from.UtcDateTime, to = to.UtcDateTime,
                 venueId, courtId, dayOfWeek, status }, cancellationToken);
 
-    public Task<JsonElement> NotificationsAsync(Guid hostId, CancellationToken cancellationToken) =>
-        ListAsync("""
+    public async Task<JsonElement> NotificationsAsync(Guid hostId, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await ListAsync("""
             SELECT * FROM (
                 SELECT b.id, 'booking' AS type, 'Đơn đặt sân mới' AS title,
                        'Có đơn ' || b.booking_code || ' cần theo dõi.' AS message,
@@ -270,6 +274,29 @@ public sealed class HostOperationsRepository(DbConnectionFactory database)
                 WHERE n.recipient_id = @hostId
             ) notifications ORDER BY "createdAt" DESC, id DESC LIMIT 50
             """, new { hostId }, cancellationToken);
+        }
+        catch (PostgresException error) when (error.SqlState == PostgresErrorCodes.UndefinedTable &&
+                                               error.TableName == "user_notifications")
+        {
+            // Older databases may not have applied the persisted-notification migration yet.
+            // Keep booking and review notifications available while that table is absent.
+            return await ListAsync("""
+                SELECT * FROM (
+                    SELECT b.id, 'booking' AS type, 'Đơn đặt sân mới' AS title,
+                           'Có đơn ' || b.booking_code || ' cần theo dõi.' AS message,
+                           b.created_at AS "createdAt", false AS "isRead"
+                    FROM public.bookings b JOIN public.venues v ON v.id = b.venue_id
+                    WHERE v.host_id = @hostId
+                    UNION ALL
+                    SELECT r.id, 'review' AS type, 'Đánh giá mới' AS title,
+                           'Địa điểm ' || v.name || ' có đánh giá mới.' AS message,
+                           r.created_at AS "createdAt", false AS "isRead"
+                    FROM public.reviews r JOIN public.venues v ON v.id = r.venue_id
+                    WHERE v.host_id = @hostId AND r.is_visible
+                ) notifications ORDER BY "createdAt" DESC, id DESC LIMIT 50
+                """, new { hostId }, cancellationToken);
+        }
+    }
 
     public Task<Guid?> SavePricingAsync(Guid hostId, Guid? venueId, Guid courtId, Guid? id, string name, short? day,
         TimeOnly starts, TimeOnly ends, decimal price, int priority, DateOnly? from, DateOnly? to,
