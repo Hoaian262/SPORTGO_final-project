@@ -453,8 +453,11 @@ async function loadApiVenue() {
         grid.replaceChildren(message);
     }
     let generation = 0;
+    let loadingSchedule = false;
     async function renderAvailability({ preserveSelection = false } = {}) {
+        if (preserveSelection && loadingSchedule) return;
         const requestId = ++generation;
+        loadingSchedule = false;
         const date = dateInput.value;
         if (!preserveSelection) {
             selected.clear();
@@ -465,7 +468,8 @@ async function loadApiVenue() {
             showScheduleMessage('Sân chưa có khung giờ để đặt.');
             return;
         }
-        showScheduleMessage('Đang tải lịch sân…');
+        loadingSchedule = true;
+        if (!preserveSelection) showScheduleMessage('Đang tải lịch sân…');
         try {
             const data = await Promise.all(venue.courts.map(async court => ({
                 court,
@@ -489,13 +493,15 @@ async function loadApiVenue() {
                 bookingMessage.textContent = 'Khung giờ bạn vừa chọn đã được khách khác giữ hoặc đặt. Vui lòng chọn khung giờ khác.';
                 bookingMessage.classList.add('booking-message--error');
             }
-            if (!data.some(row => row.slots.length)) scheduleMessage.textContent = 'Không có khung giờ trống trong ngày đã chọn.';
+            if (!availableIds.size) scheduleMessage.textContent = 'Không còn giờ trống trong ngày đã chọn. Vui lòng chọn ngày khác.';
         } catch {
             if (requestId === generation) showScheduleMessage('Không tải được lịch sân. Hãy thử lại sau.');
+        } finally {
+            if (requestId === generation) loadingSchedule = false;
         }
     }
     dateInput?.addEventListener('change', renderAvailability);
-    await renderAvailability();
+    renderAvailability();
     window.setInterval(() => {
         if (document.visibilityState === 'visible') {
             renderAvailability({ preserveSelection: true });
