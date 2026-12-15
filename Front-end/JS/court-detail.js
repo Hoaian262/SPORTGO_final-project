@@ -666,8 +666,6 @@ if (quickInfo.length >= 2) {
         const scheduleMessage = document.querySelector("#booking-schedule-message");
         const selectionSummary = document.querySelector("#booking-selection-summary");
         const bookingMessage = document.querySelector("#booking-message");
-        const openingTime = 5 * 60;
-        const closingTime = 24 * 60;
         const bookingsStorageKey = "sportgoBookings";
         const holdsStorageKey = "sportgoHolds";
         const HOLD_MINUTES = 10;
@@ -779,6 +777,29 @@ if (quickInfo.length >= 2) {
             return `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
         }
 
+        function getOperatingRanges(date) {
+            const source = String(court.hours || '');
+            if (/24\s*giờ/i.test(source)) return [{ start: 0, end: 24 * 60 }];
+
+            const day = new Date(`${date}T12:00:00`).getDay();
+            const weekend = day === 0 || day === 6;
+            const segments = source.split('|').map(value => value.trim()).filter(Boolean);
+            const daySegment = segments.find(segment => weekend
+                ? /T7\s*-\s*CN/i.test(segment)
+                : /T2\s*-\s*T6/i.test(segment));
+            const selectedSegments = daySegment ? [daySegment] : segments.filter(segment =>
+                !/T\s*\d\s*-\s*(?:T\s*\d|CN)/i.test(segment));
+            const ranges = selectedSegments.flatMap(segment =>
+                [...segment.matchAll(/(\d{1,2}):(\d{2})\s*[-–]\s*(\d{1,2}):(\d{2})/g)]
+                    .map(match => ({
+                        start: Number(match[1]) * 60 + Number(match[2]),
+                        end: Number(match[3]) * 60 + Number(match[4])
+                    }))
+                    .filter(range => range.end > range.start));
+
+            return ranges.length ? ranges : [{ start: 5 * 60, end: 24 * 60 }];
+        }
+
         function formatPrice(price) {
             return `${price.toLocaleString("vi-VN")}đ`;
         }
@@ -842,12 +863,13 @@ if (quickInfo.length >= 2) {
             }
 
             scheduleMessage.textContent = "";
-            const timeSlots = [];
-
-            for (let start = openingTime; start < closingTime; start += 60) {
-                const end = Math.min(start + 60, closingTime);
-                timeSlots.push({ start, end });
-            }
+            const timeSlots = getOperatingRanges(bookingDateInput.value).flatMap(range => {
+                const slots = [];
+                for (let start = range.start; start < range.end; start += 60) {
+                    slots.push({ start, end: Math.min(start + 60, range.end) });
+                }
+                return slots;
+            });
 
             const headerCells = timeSlots.map(({ start }) => `
                 <th scope="col">${formatTime(start)}</th>
