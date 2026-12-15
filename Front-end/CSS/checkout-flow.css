@@ -49,7 +49,7 @@
                 #c5ff63 349deg, #fbffdf 354deg, #9de951 357deg, transparent);
             mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
             mask-composite: exclude;
-            animation: co-light-lap 4s linear infinite;
+            animation: co-light-lap 2s linear infinite;
         }
     }
 }
