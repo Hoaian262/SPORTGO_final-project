@@ -2,7 +2,10 @@
 // 1. LẤY MÃ SÂN TỪ URL
 // =====================================
 
+import { setupBookingDate } from './booking-date.js';
+
 const params = new URLSearchParams(window.location.search);
+setupBookingDate(document.querySelector('#booking-date'), params.get('date') || '');
 const rawCourtId = params.get("id");
 const apiVenue = params.get("source") === "api" || !/^\d+$/.test(rawCourtId || "");
 async function setupVenueFavorite(venue) {
@@ -458,7 +461,7 @@ async function loadApiVenue() {
             paintSummary();
         }
         scheduleMessage.textContent = '';
-        if (!date || !venue.courts.length) {
+        if (!date || !dateInput.validity.valid || !venue.courts.length) {
             showScheduleMessage('Sân chưa có khung giờ để đặt.');
             return;
         }
@@ -491,7 +494,6 @@ async function loadApiVenue() {
             if (requestId === generation) showScheduleMessage('Không tải được lịch sân. Hãy thử lại sau.');
         }
     }
-    if (dateInput && params.get('date')) dateInput.value = params.get('date');
     dateInput?.addEventListener('change', renderAvailability);
     await renderAvailability();
     window.setInterval(() => {
@@ -570,7 +572,6 @@ if (quickInfo.length >= 2) {
         court.hours?.trim() || "Đang cập nhật";
 
     quickInfo[1].textContent = 'Chưa có đánh giá';
-}
 }
 
     // =====================================
@@ -660,7 +661,6 @@ if (quickInfo.length >= 2) {
     const bookingForm = document.querySelector("#booking-form");
 
     if (bookingForm) {
-        const requestedDate = params.get("date");
         const bookingDateInput = document.querySelector("#booking-date");
         const scheduleGrid = document.querySelector("#booking-schedule-grid");
         const scheduleMessage = document.querySelector("#booking-schedule-message");
@@ -700,9 +700,6 @@ if (quickInfo.length >= 2) {
             name: `Sân ${index + 1}`
         }));
 
-        if (requestedDate && bookingDateInput) {
-            bookingDateInput.value = requestedDate;
-        }
 
         function showBookingMessage(message, isError = false) {
             bookingMessage.textContent = message;
@@ -1069,4 +1066,5 @@ if (quickInfo.length >= 2) {
             window.location.href = "checkout.html";
         });
     }
+}
 }
