@@ -2,7 +2,10 @@
 // 1. LẤY MÃ SÂN TỪ URL
 // =====================================
 
+import { setupBookingDate } from './booking-date.js';
+
 const params = new URLSearchParams(window.location.search);
+setupBookingDate(document.querySelector('#booking-date'), params.get('date') || '');
 const rawCourtId = params.get("id");
 const apiVenue = params.get("source") === "api" || !/^\d+$/.test(rawCourtId || "");
 async function setupVenueFavorite(venue) {
@@ -450,19 +453,23 @@ async function loadApiVenue() {
         grid.replaceChildren(message);
     }
     let generation = 0;
+    let loadingSchedule = false;
     async function renderAvailability({ preserveSelection = false } = {}) {
+        if (preserveSelection && loadingSchedule) return;
         const requestId = ++generation;
+        loadingSchedule = false;
         const date = dateInput.value;
         if (!preserveSelection) {
             selected.clear();
             paintSummary();
         }
         scheduleMessage.textContent = '';
-        if (!date || !venue.courts.length) {
+        if (!date || !dateInput.validity.valid || !venue.courts.length) {
             showScheduleMessage('Sân chưa có khung giờ để đặt.');
             return;
         }
-        showScheduleMessage('Đang tải lịch sân…');
+        loadingSchedule = true;
+        if (!preserveSelection) showScheduleMessage('Đang tải lịch sân…');
         try {
             const data = await Promise.all(venue.courts.map(async court => ({
                 court,
@@ -486,14 +493,15 @@ async function loadApiVenue() {
                 bookingMessage.textContent = 'Khung giờ bạn vừa chọn đã được khách khác giữ hoặc đặt. Vui lòng chọn khung giờ khác.';
                 bookingMessage.classList.add('booking-message--error');
             }
-            if (!data.some(row => row.slots.length)) scheduleMessage.textContent = 'Không có khung giờ trống trong ngày đã chọn.';
+            if (!availableIds.size) scheduleMessage.textContent = 'Không còn giờ trống trong ngày đã chọn. Vui lòng chọn ngày khác.';
         } catch {
             if (requestId === generation) showScheduleMessage('Không tải được lịch sân. Hãy thử lại sau.');
+        } finally {
+            if (requestId === generation) loadingSchedule = false;
         }
     }
-    if (dateInput && params.get('date')) dateInput.value = params.get('date');
     dateInput?.addEventListener('change', renderAvailability);
-    await renderAvailability();
+    renderAvailability();
     window.setInterval(() => {
         if (document.visibilityState === 'visible') {
             renderAvailability({ preserveSelection: true });
@@ -570,7 +578,6 @@ if (quickInfo.length >= 2) {
         court.hours?.trim() || "Đang cập nhật";
 
     quickInfo[1].textContent = 'Chưa có đánh giá';
-}
 }
 
     // =====================================
@@ -660,7 +667,6 @@ if (quickInfo.length >= 2) {
     const bookingForm = document.querySelector("#booking-form");
 
     if (bookingForm) {
-        const requestedDate = params.get("date");
         const bookingDateInput = document.querySelector("#booking-date");
         const scheduleGrid = document.querySelector("#booking-schedule-grid");
         const scheduleMessage = document.querySelector("#booking-schedule-message");
@@ -700,9 +706,6 @@ if (quickInfo.length >= 2) {
             name: `Sân ${index + 1}`
         }));
 
-        if (requestedDate && bookingDateInput) {
-            bookingDateInput.value = requestedDate;
-        }
 
         function showBookingMessage(message, isError = false) {
             bookingMessage.textContent = message;
@@ -1069,4 +1072,5 @@ if (quickInfo.length >= 2) {
             window.location.href = "checkout.html";
         });
     }
+}
 }

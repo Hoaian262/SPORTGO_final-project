@@ -1,4 +1,5 @@
 import { searchVenues } from './search.js';
+import { setupBookingDate } from './booking-date.js';
 import { api, query, currency, dateTime, venueLink, node, field, action, message, link, section, wire, write, run } from './live-pages.js';
 
 function imageSource(value) {
@@ -199,7 +200,7 @@ async function catalog() {
     if (!grid || !count) return;
 
     if (searchInput) searchInput.value = query.get('keyword') || query.get('search') || '';
-    if (dateInput) dateInput.value = query.get('date') || '';
+    setupBookingDate(dateInput, query.get('date') || '');
     if (district && query.has('district')) district.value = query.get('district');
     if (minPrice) minPrice.value = query.has('minPrice') ? query.get('minPrice') : '0';
     if (maxPrice) maxPrice.value = query.has('maxPrice') ? query.get('maxPrice') : String(MAX_PRICE);
@@ -489,6 +490,7 @@ async function catalog() {
     let latestLoad = 0;
     async function load(pageNumber) {
         const requestId = ++latestLoad;
+        if (dateInput && !dateInput.reportValidity()) return;
         count.textContent = 'Đang tải sân…';
         empty.hidden = true;
         renderFilterControls();
@@ -634,10 +636,11 @@ async function details() {
     const court = field(form, 'Sân', 'courtId', {}, 'select');
     for (const item of venue.courts) court.append(node('option', item.name + ' · ' + item.sport, { value: item.id }));
     const date = field(form, 'Ngày đặt sân', 'date', { type: 'date', required: '' });
-    date.value = query.get('date') || new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Ho_Chi_Minh' }).format();
+    setupBookingDate(date, query.get('date') || '');
     form.append(action('Xem giờ trống'));
     const status = message('');
     const slots = node('div');
+    date.addEventListener('change', () => slots.replaceChildren());
     const bookingPanel = node('section', null, { class: 'sg-card sg-booking-panel', 'aria-labelledby': 'slot-title' });
     bookingPanel.append(node('h2', 'Chọn ngày và khung giờ', { id: 'slot-title' }), form, status, slots);
     panel.append(bookingPanel);
@@ -674,6 +677,7 @@ async function details() {
 }
 
 async function home() {
+    setupBookingDate(document.querySelector('#booking-date'));
     const grid = document.querySelector('.home-court-grid');
     if (!grid) return;
     animateSearchPlaceholder(document.querySelector('#home-search'));

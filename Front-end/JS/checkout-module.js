@@ -52,7 +52,8 @@ const friendly = error => new Error(ERRORS[error?.message] || error?.message || 
 
 const STATUS = {
     pending_payment: ['Chờ thanh toán', 'wait'], confirmed: ['Đã xác nhận', 'ok'], completed: ['Hoàn thành', 'ok'],
-    cancelled: ['Đã hủy', 'bad'], expired: ['Hết hạn', 'bad']
+    cancelled: ['Đã hủy', 'bad'], expired: ['Hết hạn', 'bad'],
+    cancelled_refund_pending: ['Đã hủy · Chờ hoàn tiền', 'wait'], refunded: ['Đã hoàn tiền', 'ok']
 };
 
 const el = (tag, className, text) => node(tag, text ?? null, className ? { class: className } : {});
@@ -183,6 +184,7 @@ async function checkout() {
     const route = 'bookings/' + encodeURIComponent(bookingId);
     const booking = await api.request(route, secured);
     const pending = booking.status === 'pending_payment';
+    const [statusText, statusTone] = STATUS[booking.status] || [booking.status || 'Không xác định', 'bad'];
     stepper(panel, pending ? 2 : 3);
 
     const grid = el('div', 'co-grid');
@@ -201,6 +203,20 @@ async function checkout() {
     summary.append(holdBanner,
         summaryHead(booking.venueName, `Mã đơn ${formatShortCode(booking.bookingCode)} · ${bookingDate}`),
         slotList(slots, bookingDate));
+
+    if (booking.services?.length) {
+        const services = el('div', 'co-order-services');
+        services.append(el('strong', null, 'Dịch vụ bổ trợ'));
+        const serviceList = el('ul');
+        for (const service of booking.services) {
+            const item = el('li');
+            item.append(el('span', null, `${service.name} × ${service.quantity}`),
+                el('span', null, currency.format(service.subtotal ?? (Number(service.unitPrice || 0) * Number(service.quantity || 0)))));
+            serviceList.append(item);
+        }
+        services.append(serviceList);
+        summary.append(services);
+    }
 
     // Bảng giá: tiền sân, dịch vụ, giảm giá, tổng
     const lines = el('dl', 'co-lines');
@@ -262,12 +278,12 @@ async function checkout() {
             if (!await confirmAction('Bạn có muốn hủy đơn này?')) return;
             const cancellation = await write('bookings/' + bookingId + '/cancel', 'POST', { reason: values.get('reason') });
             booking.status = 'cancelled';
-            statusLabel.textContent = cancellation?.refundRequired
-                ? 'Trạng thái: Đã hủy · Đang chờ Admin xử lý hoàn tiền'
-                : 'Trạng thái: Đã hủy';
+            statusLabel.replaceChildren(
+                node('span', 'Trạng thái: ', { class: 'co-status-label' }),
+                node('span', cancellation?.refundRequired ? 'Đã hủy · Đang chờ hoàn tiền' : 'Đã hủy', { class: 'co-pill co-pill--bad' }));
             cancelAction.remove();
             if (timerId) clearInterval(timerId);
-            holdBanner.classList.add('checkout-hold-banner--inactive');
+            holdBanner.classList.add('is-inactive');
             holdLabel.textContent = 'Trạng thái giữ sân:';
             holdClock.textContent = 'Đã hủy';
             for (const control of paymentForm.querySelectorAll('input, button')) control.disabled = true;

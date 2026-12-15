@@ -47,7 +47,20 @@ public sealed class BookingRepository(DbConnectionFactory database)
     public async Task<JsonElement?> FindAsync(Guid customerId, Guid id, CancellationToken cancellationToken)
     {
         await CompleteElapsedBookingsAsync(customerId, cancellationToken);
-        return await QueryJsonAsync("""
+        // PostgreSQL resolves table names before evaluating CASE, even for pending orders.
+        const string latestRequest = """
+            (SELECT jsonb_build_object(
+                'id', cr.id, 'status', cr.status, 'reason', cr.reason,
+                'rejectionReason', cr.rejection_reason, 'createdAt', cr.created_at)
+             FROM public.cancellation_requests cr
+             WHERE cr.booking_id = b.id AND cr.customer_id = b.customer_id
+             ORDER BY cr.created_at DESC LIMIT 1)
+            """;
+        await using var connection = await database.CreateConnectionAsync(cancellationToken);
+        var hasRequests = await connection.ExecuteScalarAsync<bool>(new CommandDefinition(
+            "SELECT to_regclass('public.cancellation_requests') IS NOT NULL",
+            cancellationToken: cancellationToken));
+        var sql = $"""
             SELECT jsonb_build_object(
                 'id', b.id, 'bookingCode', b.booking_code, 'status', b.status,
                 'venueId', b.venue_id, 'venueName', v.name, 'coverImage', v.cover_image,
@@ -78,15 +91,14 @@ public sealed class BookingRepository(DbConnectionFactory database)
                     ORDER BY r.created_at DESC, r.id DESC LIMIT 1),
                 'refundReason', (SELECT r.reason FROM public.refunds r WHERE r.booking_id = b.id
                     ORDER BY r.created_at DESC, r.id DESC LIMIT 1),
-                'cancellationRequest', (SELECT jsonb_build_object(
-                    'id', cr.id, 'status', cr.status, 'reason', cr.reason,
-                    'rejectionReason', cr.rejection_reason, 'createdAt', cr.created_at)
-                    FROM public.cancellation_requests cr WHERE cr.booking_id=b.id
-                    ORDER BY cr.created_at DESC LIMIT 1)
+                'cancellationRequest', {(hasRequests ? latestRequest : "NULL::jsonb")}
             )::text
             FROM public.bookings b JOIN public.venues v ON v.id = b.venue_id
             WHERE b.id = @id AND b.customer_id = @customerId
-            """, new { customerId, id }, cancellationToken);
+            """;
+        var json = await connection.ExecuteScalarAsync<string>(new CommandDefinition(
+            sql, new { customerId, id }, cancellationToken: cancellationToken));
+        return json is null ? null : JsonSerializer.Deserialize<JsonElement>(json);
     }
 
     private async Task CompleteElapsedBookingsAsync(Guid customerId, CancellationToken cancellationToken)
