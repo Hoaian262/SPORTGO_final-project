@@ -272,8 +272,8 @@ public sealed class HostOperationsRepository(DbConnectionFactory database)
 
         return await ListAsync($"""
             SELECT * FROM (
-                SELECT b.id, 'booking' AS type, '??n ??t s?n m?i' AS title,
-                       concat_ws(' ? ', '??n ' || b.booking_code, v.name, (
+                SELECT b.id, 'booking' AS type, 'Đơn đặt sân mới' AS title,
+                       concat_ws(' · ', 'Đơn ' || b.booking_code, v.name, (
                            SELECT string_agg(DISTINCT i.court_name, ', ' ORDER BY i.court_name)
                            FROM public.booking_items i WHERE i.booking_id = b.id
                        )) AS message,
@@ -281,8 +281,8 @@ public sealed class HostOperationsRepository(DbConnectionFactory database)
                 FROM public.bookings b JOIN public.venues v ON v.id = b.venue_id
                 WHERE v.host_id = @hostId
                 UNION ALL
-                SELECT r.id, 'review' AS type, '??nh gi? m?i' AS title,
-                       '??a ?i?m ' || v.name || ' c? ??nh gi? m?i.' AS message,
+                SELECT r.id, 'review' AS type, 'Đánh giá mới' AS title,
+                       'Địa điểm ' || v.name || ' có đánh giá mới.' AS message,
                        r.created_at AS "createdAt", false AS "isRead"
                 FROM public.reviews r JOIN public.venues v ON v.id = r.venue_id
                 WHERE v.host_id = @hostId AND r.is_visible
