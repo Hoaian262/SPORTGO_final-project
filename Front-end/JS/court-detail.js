@@ -436,15 +436,56 @@ async function loadApiVenue() {
         return table;
     }
 
+    let slotDrag = null;
+    let suppressClick = false;
+    function setSlotSelected(button, shouldSelect) {
+        const { id, court, time, price } = button.dataset;
+        if (shouldSelect) selected.set(id, { id, name: court, time, price: Number(price) });
+        else selected.delete(id);
+        button.classList.toggle('booking-slot--selected', shouldSelect);
+        button.setAttribute('aria-pressed', String(shouldSelect));
+        paintSummary();
+    }
+
+    grid.addEventListener('pointerdown', event => {
+        if (event.button !== 0) return;
+        const button = event.target.closest('button.booking-slot--available');
+        if (!button) return;
+        slotDrag = {
+            pointerId: event.pointerId,
+            startId: button.dataset.id,
+            startButton: button,
+            shouldSelect: !selected.has(button.dataset.id),
+            moved: false
+        };
+    });
+    grid.addEventListener('pointerover', event => {
+        if (!slotDrag || event.pointerId !== slotDrag.pointerId) return;
+        const button = event.target.closest('button.booking-slot--available');
+        if (!button || button.dataset.id === slotDrag.startId && !slotDrag.moved) return;
+        if (!slotDrag.moved) {
+            slotDrag.moved = true;
+            setSlotSelected(slotDrag.startButton, slotDrag.shouldSelect);
+        }
+        setSlotSelected(button, slotDrag.shouldSelect);
+    });
+    window.addEventListener('pointerup', event => {
+        if (!slotDrag || event.pointerId !== slotDrag.pointerId) return;
+        if (slotDrag.moved) {
+            suppressClick = true;
+            window.setTimeout(() => { suppressClick = false; }, 100);
+        }
+        slotDrag = null;
+    });
+    window.addEventListener('pointercancel', () => { slotDrag = null; });
     grid.addEventListener('click', event => {
         const button = event.target.closest('button.booking-slot');
         if (!button) return;
-        const { id, court, time, price } = button.dataset;
-        if (selected.has(id)) selected.delete(id);
-        else selected.set(id, { id, name: court, time, price: Number(price) });
-        button.classList.toggle('booking-slot--selected', selected.has(id));
-        button.setAttribute('aria-pressed', String(selected.has(id)));
-        paintSummary();
+        if (suppressClick) {
+            suppressClick = false;
+            return;
+        }
+        setSlotSelected(button, !selected.has(button.dataset.id));
     });
 
     function showScheduleMessage(text) {
