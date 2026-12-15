@@ -9,7 +9,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     const api = window.sportGoApi;
 
     function statusLabel(status) {
-        return ({ approved: "Đang hoạt động", pending: "Chờ kiểm duyệt", rejected: "Tạm ngưng", draft: "Bản nháp" })[status] || status;
+        return ({ approved: "Đang hoạt động", suspended: "Tạm ngưng", pending: "Chờ kiểm duyệt", rejected: "Bị từ chối", draft: "Bản nháp" })[status] || status;
     }
 
     function slugify(value) {
@@ -32,8 +32,8 @@ document.addEventListener("DOMContentLoaded", async () => {
     const form = document.getElementById("venueForm");
 
     function badge(status) {
-        const cls = status === "Đang hoạt động" ? "success" :
-                    status === "Chờ kiểm duyệt" ? "warning" : "neutral";
+        const cls = status === "Đang hoạt động" ? "success" : status === "Chờ kiểm duyệt" ? "warning" :
+                    status === "Bị từ chối" ? "danger" : "neutral";
         return `<span class="status-badge ${cls}">${status}</span>`;
     }
 
@@ -41,7 +41,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         document.getElementById("venueCount").textContent = venues.length;
         document.getElementById("venueActive").textContent = venues.filter(v => v.status === "Đang hoạt động").length;
         document.getElementById("venuePending").textContent = venues.filter(v => v.status === "Chờ kiểm duyệt").length;
-        document.getElementById("venuePaused").textContent = venues.filter(v => v.status === "Tạm ngưng").length;
+        document.getElementById("venuePaused").textContent = venues.filter(v => v.rawStatus === "suspended").length;
     }
 
     function render() {
@@ -63,6 +63,7 @@ document.addEventListener("DOMContentLoaded", async () => {
                 <td>
                     <div class="action-group">
                         <button class="icon-action" data-action="edit" data-id="${v.id}" title="Chỉnh sửa"><i class="fa-solid fa-pen"></i></button>
+                        ${["approved", "suspended"].includes(v.rawStatus) ? `<button class="icon-action" data-action="toggle-status" data-id="${v.id}" title="${v.rawStatus === "approved" ? "Tạm ngưng sân" : "Mở lại sân"}" aria-label="${v.rawStatus === "approved" ? "Tạm ngưng sân" : "Mở lại sân"}"><i class="fa-solid fa-power-off"></i></button>` : ""}
                         <button class="icon-action delete" data-action="delete" data-id="${v.id}" title="Xóa"><i class="fa-solid fa-trash"></i></button>
                     </div>
                 </td>
@@ -154,6 +155,22 @@ document.addEventListener("DOMContentLoaded", async () => {
 
         if (button.dataset.action === "edit") {
             openModal(venue);
+        }
+
+        if (button.dataset.action === "toggle-status") {
+            const active = venue.rawStatus === "suspended";
+            const action = active ? "mở lại" : "tạm ngưng";
+            if (!confirm(`Bạn có chắc muốn ${action} ${venue.name}? ${active ? "Sân sẽ xuất hiện lại với khách hàng." : "Khách hàng sẽ không thể tìm và đặt sân này mới."}`)) return;
+            button.disabled = true;
+            api.request("host/venues/" + encodeURIComponent(id) + "/status", {
+                method: "PUT", auth: true, body: { active }
+            }).then(async () => {
+                await load();
+                showToast(active ? "Đã mở lại địa điểm." : "Đã tạm ngưng địa điểm.");
+            }).catch(error => {
+                button.disabled = false;
+                showToast(error.message, "error");
+            });
         }
 
         if (button.dataset.action === "delete") {

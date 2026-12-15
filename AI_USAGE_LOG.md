@@ -340,3 +340,9 @@
 - Backend nay chỉ chuyển sang truy vấn booking/review khi lỗi PostgreSQL là thiếu đúng bảng `user_notifications`; lỗi khác tiếp tục được báo bình thường. Khi bảng/migration đã có, API vẫn trả đủ thông báo lưu trữ.
 - Frontend hiển thị thông báo lỗi tiếng Việt thay vì nội dung lỗi backend thô; API contract ghi rõ khả năng tương thích database chưa migrate.
 - Chưa áp dụng migration vào database vì quy ước dự án yêu cầu trao đổi Leader trước thay đổi migration/schema. Chưa chạy kiểm thử.
+
+## 15/12/2026 — Thêm thao tác trạng thái địa điểm Host
+
+- Thêm thao tác tạm ngưng/mở lại từ bảng Quản lý sân; backend chỉ cho Host chuyển địa điểm mình sở hữu giữa `approved` và `suspended`, các trạng thái draft/pending/rejected không thể tự đổi.
+- Sửa ánh xạ giao diện: `suspended` là “Tạm ngưng”, `rejected` là “Bị từ chối”; bộ lọc và thống kê phản ánh đúng trạng thái. Schema và hàm công khai hiện có đã hỗ trợ `suspended`; trạng thái này bị loại khỏi trang tìm kiếm và luồng tạo đặt sân vì các luồng đó chỉ nhận `approved`.
+- Chưa đổi trạng thái bản ghi nào trong database.

@@ -32,6 +32,7 @@ URL phát triển là `http://localhost:5292`. OpenAPI hiển thị tại `/swag
 | GET /api/host/revenue | Host | Sáu tháng doanh thu của các địa điểm sở hữu |
 | GET, POST /api/host/venues | Host | Liệt kê hoặc tạo địa điểm bản nháp |
 | PUT /api/host/venues/{id} | Host | Sửa địa điểm draft hoặc rejected thuộc sở hữu |
+| PUT /api/host/venues/{id}/status | Host | Tạm ngưng/mở lại địa điểm thuộc sở hữu; chỉ chuyển approved ↔ suspended |
 | POST /api/host/venues/{id}/submit | Host | Gửi địa điểm thuộc sở hữu để xét duyệt |
 | GET, POST /api/host/venues/{venueId}/courts | Host | Xem hoặc tạo sân thuộc địa điểm sở hữu |
 | PUT /api/host/venues/{venueId}/courts/{courtId} | Host | Chỉnh sửa sân |
