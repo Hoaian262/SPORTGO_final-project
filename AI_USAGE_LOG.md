@@ -262,6 +262,12 @@
 
 - Codex sửa cách đọc discountType và discountValue. Kiểm tra Chrome local với SPORTGO10, tải lại sau khi đóng và voucher cố định giả lập 50.000 đồng. Build và kiểm tra 27 trang thành công.
 
+## 15/12/2026 — Kiểm tra bảo mật SportGo
+
+- Codex kiểm tra cấu hình, phiên, phân quyền, đặt sân đồng thời trên Docker và đối chiếu cảnh báo thư viện. Kết quả và phạm vi trong docs/technical/SECURITY_REVIEW_2026-12-15.md.
+
+- 2026-12-15 – Codex phân tích Lighthouse trang chủ, tối ưu ảnh WebP, ưu tiên tải banner, đồng bộ URL phông chữ và giảm chi phí 3D. Kiểm tra Chrome headless 390/1366 px với API mô phỏng và chặn CDN, node --check và git diff --check. Chưa đo lại Lighthouse trên Vercel.
+
 ## 15/12/2026 — Đánh dấu khung giờ đã có đặt sân
 
 - Codex cập nhật truy vấn lịch sân để đánh dấu `booked` khi slot còn bị trả về `available` nhưng có booking đang chờ thanh toán còn hạn hoặc booking đã xác nhận gắn với slot đó. Khi dữ liệu có nhiều dòng cùng sân/giờ, giao diện ưu tiên trạng thái đã giữ/đặt để không chọn nhầm dòng `available`; cập nhật cache-bust trang chi tiết.

@@ -36,6 +36,16 @@ a {
 /* =========================================
    2. HEADER VÀ BANNER
 ========================================= */
+.site-header[data-hero-3d] {
+    --hero-image: url("../images/home/banner.webp");
+}
+
+@media (width <= 768px) {
+    .site-header[data-hero-3d] {
+        --hero-image: url("../images/home/mobile.webp");
+    }
+}
+
 .site-header {
     width: 100%;
     min-height: 500px;
@@ -47,7 +57,7 @@ a {
             rgba(3, 40, 31, 0.5) 60%,
             rgba(3, 40, 31, 0.15) 85%,
             rgba(3, 40, 31, 0) 100%),
-        url("../images/court-header.jpeg");
+        var(--hero-image, url("../images/court-header.jpeg"));
     background-size: cover;
     background-position: center;
     background-repeat: no-repeat;

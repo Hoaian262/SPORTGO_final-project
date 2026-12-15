@@ -114,6 +114,15 @@ function legacyVenueFor(venue) {
         : null;
 }
 
+const featuredImages = new Map([
+    ['images/396.jpg', 'images/home/396.webp'],
+    ['images/flik.jpg', 'images/home/flik.webp'],
+    ['images/rian-sports.jpg', 'images/home/rian-sports.webp'],
+    ['images/san-pickleball-pooc-1.webp', 'images/home/san-pickleball-pooc-1.webp'],
+    ['images/atc.webp', 'images/home/atc.webp'],
+    ['images/joy.webp', 'images/home/joy.webp']
+]);
+
 function venueCard(venue, date, featured = false, favoriteIds = new Set()) {
     const card = node('article', null, {
         class: featured ? 'home-court-card' : 'court-card',
@@ -123,8 +132,11 @@ function venueCard(venue, date, featured = false, favoriteIds = new Set()) {
     });
     const image = node('div', null, { class: featured ? 'home-court-image' : 'court-card-image' });
     const imageUrl = imageSource(venue.coverImage) ?? 'images/court-header.jpeg';
-    const photo = node('img', null, { src: imageUrl, alt: venue.name, loading: 'lazy' });
-    photo.addEventListener('error', () => { photo.src = 'images/court-header.jpeg'; }, { once: true });
+    const thumbnail = featured && featuredImages.get(imageUrl);
+    const photo = node('img', null, {
+        loading: 'lazy', decoding: 'async', src: thumbnail || imageUrl, alt: venue.name
+    });
+    photo.addEventListener('error', () => { photo.src = thumbnail ? imageUrl : 'images/court-header.jpeg'; }, { once: true });
     const venueId = String(venue.id);
     const isFavorite = favoriteIds.has(venueId);
     const favorite = node('button', null, {
