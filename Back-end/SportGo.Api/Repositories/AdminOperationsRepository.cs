@@ -310,6 +310,12 @@ public sealed class AdminOperationsRepository(DbConnectionFactory database)
                 'expiresAt', b.expires_at, 'courtSubtotal', b.court_subtotal,
                 'serviceSubtotal', b.service_subtotal, 'discountAmount', b.discount_amount,
                 'totalAmount', b.total_amount, 'cancellationReason', b.cancellation_reason,
+                'cancellationRequest', (SELECT jsonb_build_object(
+                    'id', cr.id, 'status', cr.status::text, 'reason', cr.reason,
+                    'rejectionReason', cr.rejection_reason, 'createdAt', cr.created_at)
+                    FROM public.cancellation_requests cr
+                    WHERE cr.booking_id = b.id
+                    ORDER BY cr.created_at DESC, cr.id DESC LIMIT 1),
                 'voucherCode', (SELECT v.code FROM public.voucher_usages vu
                     JOIN public.vouchers v ON v.id = vu.voucher_id
                     WHERE vu.booking_id = b.id LIMIT 1),
@@ -446,6 +452,8 @@ public sealed class AdminOperationsRepository(DbConnectionFactory database)
                         WHERE r.booking_id = b.id ORDER BY r.created_at DESC, r.id DESC LIMIT 1) AS "refundStatus",
                        (SELECT r.reason FROM public.refunds r
                         WHERE r.booking_id = b.id ORDER BY r.created_at DESC, r.id DESC LIMIT 1) AS "refundReason",
+                       (SELECT cr.id FROM public.cancellation_requests cr
+                        WHERE cr.booking_id = b.id AND cr.status = 'pending' LIMIT 1) AS "cancelRequestId",
                        b.total_amount AS amount
                 FROM public.bookings b JOIN public.venues v ON v.id = b.venue_id
                 ORDER BY b.created_at DESC, b.id

@@ -1,4 +1,5 @@
-import { api, query, currency, secured, write, node, field, action, message, link, section, wire, requireSession, run } from './live-pages.js';
+import { api, query, currency, secured, write, venueLink, node, field, action, message, link, section, wire, requireSession, run } from './live-pages.js';
+import { showError } from './error-dialog.js';
 import { confirmAction } from './ui-components.js';
 import { formatShortCode } from './booking-codes.js';
 
@@ -8,9 +9,11 @@ const shortDate = new Intl.DateTimeFormat('vi-VN', {
 const clock = new Intl.DateTimeFormat('vi-VN', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Ho_Chi_Minh' });
 
 function displayDate(value) {
-    if (!value) return 'Đang cập nhật';
+    const unavailable = 'Đang cập nhật';
+    if (!value) return unavailable;
     const normalized = /^\d{4}-\d{2}-\d{2}$/.test(value) ? `${value}T12:00:00+07:00` : value;
-    return shortDate.format(new Date(normalized));
+    const date = new Date(normalized);
+    return Number.isNaN(date.getTime()) ? unavailable : shortDate.format(date);
 }
 
 function slotTime(slot) {
@@ -51,17 +54,55 @@ const ERRORS = {
     CANCELLATION_REQUEST_ALREADY_PENDING: 'Đơn này đã có yêu cầu hủy đang chờ xử lý.',
     BOOKING_ALREADY_STARTED: 'Đơn đã bắt đầu nên không thể gửi yêu cầu hủy.',
     SUCCESSFUL_PAYMENT_NOT_FOUND: 'Không tìm thấy giao dịch thanh toán thành công của đơn.',
+    ACCESS_DENIED: 'Bạn không có quyền thực hiện thao tác này.',
+    DATABASE_MIGRATION_REQUIRED: 'Hệ thống đang cập nhật dữ liệu. Vui lòng thử lại sau.',
     INVALID_CANCELLATION_REASON: 'Vui lòng nhập lý do hủy từ 1 đến 300 ký tự.'
 };
 const friendly = error => new Error(ERRORS[error?.message] || error?.message || 'Có lỗi xảy ra. Vui lòng thử lại.');
 
+function reportBookingError(error, status, returnFocus, venueId, date) {
+    const options = { returnFocus };
+    switch (error.message) {
+        case 'SLOT_NOT_AVAILABLE':
+        case 'SLOT_UNAVAILABLE':
+        case 'SLOT_NOT_FOUND':
+        case 'SLOT_IN_THE_PAST':
+        case 'BOOKING_EXPIRED':
+            options.backHref = venueLink(venueId) + (date ? '&date=' + encodeURIComponent(date) : '') + '#court-booking';
+            break;
+        case 'COURT_NOT_AVAILABLE':
+        case 'VENUE_NOT_AVAILABLE':
+            options.backHref = 'courts.html';
+            break;
+        case 'PAYMENT_ALREADY_INITIATED':
+        case 'INVALID_BOOKING_STATUS':
+            break;
+        default:
+            if (!(error instanceof TypeError && /failed to fetch|networkerror|load failed/i.test(error.message))) {
+                throw friendly(error);
+            }
+    }
+    status.textContent = '';
+    return showError(error, options);
+}
+
 const STATUS = {
     pending_payment: ['Chờ thanh toán', 'wait'], confirmed: ['Đã xác nhận', 'ok'], completed: ['Hoàn thành', 'ok'],
     cancelled: ['Đã hủy', 'bad'], expired: ['Hết hạn', 'bad'],
-    cancelled_refund_pending: ['Đã hủy · Chờ hoàn tiền', 'wait'], refunded: ['Đã hoàn tiền', 'ok']
+    cancelled_refund_pending: ['Đã hủy · Đang chờ hoàn tiền', 'wait'], refunded: ['Đã hủy · Đã hoàn tiền', 'ok']
 };
 
 const el = (tag, className, text) => node(tag, text ?? null, className ? { class: className } : {});
+
+function bookingStatusLine(booking) {
+    const request = booking.cancellationRequest;
+    if (booking.status === 'confirmed') {
+        if (request?.status === 'pending') return 'Đã thanh toán · Yêu cầu hủy đang chờ Admin xử lý';
+        if (request?.status === 'rejected') return `Đã thanh toán · Yêu cầu hủy bị từ chối${request.rejectionReason ? ` (${request.rejectionReason})` : ''}`;
+        return 'Đã thanh toán';
+    }
+    return (STATUS[booking.status] || [booking.status || 'Không xác định'])[0];
+}
 
 function stepper(panel, active) {
     const list = el('ol', 'co-steps');
@@ -110,7 +151,7 @@ function summaryHead(venueName, meta) {
     return head;
 }
 
-async function checkout() {
+async function checkout(draft) {
     const bookingId = query.get('booking');
     const panel = section(bookingId ? 'Thanh toán đặt sân' : 'Xác nhận đặt sân');
     panel.classList.add('co');
@@ -130,10 +171,8 @@ async function checkout() {
             return;
         }
         const venue = await api.request('catalog/venues/' + encodeURIComponent(venueId));
-        let pending = null;
-        try { pending = JSON.parse(sessionStorage.getItem('sportgoApiPendingBooking')); } catch { /* bỏ qua */ }
-        if (pending?.venueId !== venueId || !Array.isArray(pending.slots) || pending.slots.length !== slotIds.length ||
-            !pending.slots.every(slot => slotIds.includes(slot.id))) pending = null;
+        const selectedDate = query.get('date') || draft?.date;
+        const date = displayDate(selectedDate);
         stepper(panel, 1);
 
         const grid = el('div', 'co-grid');
@@ -141,11 +180,10 @@ async function checkout() {
         const aside = el('aside', 'co-aside');
         const summary = el('section', 'co-card co-summary');
         summary.append(el('h2', null, 'Đơn đặt sân'),
-            summaryHead(venue.name, 'Ngày đặt: ' + displayDate(pending?.date || query.get('date'))));
-        const date = displayDate(pending?.date || query.get('date'));
-        if (pending?.slots?.length) {
-            summary.append(slotList(pending.slots, date));
-            const sum = pending.slots.reduce((total, slot) => total + Number(slot.price || 0), 0);
+            summaryHead(venue.name, 'Ngày đặt: ' + date));
+        if (draft?.slots?.length) {
+            summary.append(slotList(draft.slots, date));
+            const sum = draft.slots.reduce((total, slot) => total + Number(slot.price || 0), 0);
             const line = priceLine('Tiền sân');
             line.value.textContent = currency.format(sum);
             const total = priceLine('Tạm tính', 'co-total');
@@ -169,7 +207,6 @@ async function checkout() {
         const returnToVenue = () => {
             const destination = new URL('courts-details.html', location.href);
             destination.searchParams.set('id', venueId);
-            const selectedDate = pending?.date || query.get('date');
             if (selectedDate) destination.searchParams.set('date', selectedDate);
             location.replace(destination.href);
         };
@@ -193,7 +230,7 @@ async function checkout() {
             try {
                 result = await write('bookings', 'POST', { ...body, venueId, slotIds });
             } catch (error) {
-                throw friendly(error);
+                return reportBookingError(error, status, submit, venueId, selectedDate);
             }
             sessionStorage.removeItem('sportgoApiPendingBooking');
             location.replace('checkout.html?booking=' + encodeURIComponent(result.booking_id));
@@ -205,7 +242,8 @@ async function checkout() {
     const route = 'bookings/' + encodeURIComponent(bookingId);
     const booking = await api.request(route, secured);
     const pending = booking.status === 'pending_payment';
-    const [statusText, statusTone] = STATUS[booking.status] || [booking.status || 'Không xác định', 'bad'];
+    const statusText = (STATUS[booking.status] || [booking.status])[0];
+    const statusTone = (STATUS[booking.status] || [booking.status || 'Không xác định', 'bad'])[1];
     stepper(panel, pending ? 2 : 3);
 
     const grid = el('div', 'co-grid');
@@ -281,8 +319,9 @@ async function checkout() {
     contact.append(info);
 
     const statusLabel = node('p', null, { class: 'checkout-booking-status' });
+    let doneCard = null;
     statusLabel.append(node('span', 'Trạng thái: ', { class: 'co-status-label' }),
-        node('span', statusText, { class: `co-pill co-pill--${statusTone}` }));
+        node('span', bookingStatusLine(booking), { class: `co-pill co-pill--${statusTone}` }));
     contact.append(statusLabel);
 
     if (booking.status === 'confirmed' && booking.cancellationRequest?.status !== 'pending') {
@@ -294,30 +333,30 @@ async function checkout() {
         cancelAction.append(cancelForm);
         contact.append(cancelAction);
         wire(cancelForm, status, async values => {
-            if (!await confirmAction('Bạn có muốn hủy đơn này?')) return;
             const reason = String(values.get('reason') || '').trim();
             if (!reason) throw new Error('INVALID_CANCELLATION_REASON');
-            let cancellation;
+            if (!await confirmAction('Bạn có muốn gửi yêu cầu hủy đơn này?')) { status.textContent = ''; return; }
             try {
-                cancellation = await write('bookings/' + bookingId + '/cancel', 'POST', { reason });
+                await write('bookings/' + bookingId + '/cancel', 'POST', { reason });
             } catch (error) {
                 throw friendly(error);
             }
-            booking.cancellationRequest = {
-                status: cancellation?.requestStatus || 'pending',
-                reason
-            };
+            booking.status = 'cancelled_refund_pending';
+            booking.cancellationRequest = { status: 'pending', reason };
             statusLabel.replaceChildren(
                 node('span', 'Trạng thái: ', { class: 'co-status-label' }),
-                node('span', 'Đã gửi yêu cầu hủy · Chờ xử lý', { class: 'co-pill co-pill--wait' }));
+                node('span', bookingStatusLine(booking), { class: 'co-pill co-pill--wait' }));
+            holdLabel.textContent = 'Trạng thái đơn';
+            holdClock.textContent = 'Đã hủy · Chờ hoàn tiền';
+            if (doneCard) {
+                doneCard.querySelector('h2').textContent = bookingStatusLine(booking);
+                doneCard.querySelector('p').textContent = 'Đã ghi nhận lý do hủy. Đơn đang chờ Admin hoàn tiền.';
+            }
             cancelAction.remove();
-            if (timerId) clearInterval(timerId);
-            holdBanner.classList.add('is-inactive');
-            holdLabel.textContent = 'Trạng thái giữ sân:';
-            holdClock.textContent = 'Chờ xử lý hủy';
-            for (const control of paymentForm.querySelectorAll('input, button')) control.disabled = true;
-            status.textContent = 'Yêu cầu hủy đã được gửi đến Admin để xử lý.';
+            status.textContent = 'Đã ghi nhận hủy đơn. Đơn đang chờ Admin hoàn tiền.';
         });
+    } else if (booking.status === 'confirmed' && booking.cancellationRequest?.status === 'pending') {
+        contact.append(node('p', 'Yêu cầu hủy đã được gửi và đang chờ Admin xử lý.', { class: 'co-note' }));
     }
     main.append(contact);
 
@@ -500,11 +539,11 @@ async function checkout() {
         const voucherMsg = node('p', null, { id: 'co-voucher-msg', class: 'co-voucher-msg', role: 'status', 'aria-live': 'polite' });
         const applied = el('div', 'co-ticket');
         applied.hidden = true;
-        const offerBox = el('div', 'co-offer');
+        const offerBox = el('div', 'co-offer-list');
         offerBox.hidden = true;
         voucherCard.append(applied, inputRow, voucherMsg, offerBox);
 
-        let offer = null;
+        const offers = [];
         const estimate = (order, o) => {
             let value = o.discountType === 'percentage' ? Math.round(order * Number(o.discountValue) / 100) : Number(o.discountValue);
             if (o.maximum) value = Math.min(value, Number(o.maximum));
@@ -528,20 +567,36 @@ async function checkout() {
                 applied.replaceChildren(left, saving, remove);
             }
             const order = state.court + state.service;
-            offerBox.hidden = has || !offer;
+            offerBox.hidden = has || !offers.length;
+            offerBox.replaceChildren();
             if (!offerBox.hidden) {
-                const short = Number(offer.minimum || 0) - order;
-                const rule = offer.discountType === 'percentage' ? `Giảm ${Number(offer.discountValue)}%` : `Giảm ${currency.format(offer.discountValue)}`;
-                const terms = [offer.maximum ? `tối đa ${currency.format(offer.maximum)}` : '',
-                    Number(offer.minimum) > 0 ? `đơn từ ${currency.format(offer.minimum)}` : '',
-                    offer.expiresAt ? `HSD ${shortDate.format(new Date(offer.expiresAt))}` : ''].filter(Boolean).join(' · ');
-                const text = el('div');
-                text.append(el('small', null, 'Ưu đãi dành cho bạn'), el('strong', null, offer.code), el('span', null, `${rule}${terms ? ' · ' + terms : ''}`));
-                const use = node('button', short > 0 ? `Còn thiếu ${currency.format(short)}` : 'Dùng mã', { type: 'button', class: 'co-use' });
-                use.disabled = short > 0;
-                if (short <= 0) text.append(el('em', null, `Tiết kiệm khoảng ${currency.format(estimate(order, offer))} cho đơn này`));
-                use.addEventListener('click', () => applyVoucher(offer.code));
-                offerBox.replaceChildren(text, use);
+                for (const offer of offers) {
+                    const short = Number(offer.minimum || 0) - order;
+                    const unavailableLabels = {
+                        not_started: 'Chưa bắt đầu', expired: 'Đã hết hạn',
+                        usage_limit: 'Đã hết lượt', user_limit: 'Bạn đã dùng hết lượt'
+                    };
+                    const unavailable = offer.unavailableReason
+                        ? unavailableLabels[offer.unavailableReason] || 'Chưa thể áp dụng' : '';
+                    const rule = offer.discountType === 'percentage' ? `Giảm ${Number(offer.discountValue)}%` : `Giảm ${currency.format(offer.discountValue)}`;
+                    const terms = [offer.maximum ? `tối đa ${currency.format(offer.maximum)}` : '',
+                        Number(offer.minimum) > 0 ? `đơn từ ${currency.format(offer.minimum)}` : '',
+                        offer.expiresAt ? `HSD ${shortDate.format(new Date(offer.expiresAt))}` : ''].filter(Boolean).join(' · ');
+                    const text = el('div');
+                    text.append(el('small', null, offer.name || 'Voucher toàn hệ thống'),
+                        el('strong', null, offer.code),
+                        el('span', null, `${rule}${terms ? ' · ' + terms : ''}`));
+                    const use = node('button', unavailable || (short > 0 ? `Còn thiếu ${currency.format(short)}` : 'Dùng mã'), {
+                        type: 'button', class: 'co-use'
+                    });
+                    const canApply = !unavailable && short <= 0;
+                    use.disabled = !canApply;
+                    if (canApply) text.append(el('em', null, `Tiết kiệm khoảng ${currency.format(estimate(order, offer))} cho đơn này`));
+                    use.addEventListener('click', () => applyVoucher(offer.code));
+                    const offerItem = el('div', 'co-offer');
+                    offerItem.append(text, use);
+                    offerBox.append(offerItem);
+                }
             }
         };
 
@@ -675,8 +730,11 @@ async function checkout() {
         main.append(paymentForm);
 
         // Ưu đãi gợi ý (không bắt buộc, lỗi thì bỏ qua)
-        api.request('customer/welcome-offer', secured).then(data => {
-            if (data?.code) { offer = data; render(); }
+        api.request('customer/vouchers/available', secured).then(data => {
+            if (Array.isArray(data)) {
+                offers.push(...data.filter(item => item?.code));
+                render();
+            }
         }).catch(() => {});
 
         wire(paymentForm, status, async () => {
@@ -706,7 +764,10 @@ async function checkout() {
                 location.assign(target.href);
             } catch (error) {
                 paymentForm.inert = booking.status !== 'pending_payment' || Date.parse(booking.expiresAt) <= Date.now();
-                throw friendly(error);
+                const day = slots[0]?.startAt && new Intl.DateTimeFormat('sv-SE', {
+                    timeZone: 'Asia/Ho_Chi_Minh'
+                }).format(new Date(slots[0].startAt));
+                return reportBookingError(error, status, pay, booking.venueId, day);
             }
         });
     } else {
@@ -714,9 +775,9 @@ async function checkout() {
         holdLabel.textContent = 'Trạng thái giữ sân';
         holdClock.textContent = booking.status === 'confirmed' || booking.status === 'completed'
             ? 'Đã thanh toán' : statusText;
-        const done = card(statusText);
-        done.append(el('p', 'co-note', 'Đơn đặt sân này không còn ở bước thanh toán.'));
-        main.append(done);
+        doneCard = card(statusText);
+        doneCard.append(el('p', 'co-note', 'Đơn đặt sân này không còn ở bước thanh toán.'));
+        main.append(doneCard);
     }
     render();
 
@@ -747,4 +808,6 @@ async function checkout() {
     }
 }
 
-run(checkout);
+export function startCheckout(draft) {
+    run(() => checkout(draft));
+}

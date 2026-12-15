@@ -750,10 +750,6 @@ a {
     white-space: nowrap;
 }
 
-.court-card-button:hover {
-    background-color: #145344;
-}
-
 /* =========================================
    10. COURTS PAGINATION - PHÂN TRANG
 ========================================= */
@@ -1037,9 +1033,7 @@ a {
     }
 
     .header-container {
-        flex-wrap: wrap;
         gap: 10px 16px;
-        padding: 10px 16px;
     }
     .header-logo {
         flex: 0 0 auto;
@@ -1051,7 +1045,6 @@ a {
     }
 
     .main-nav {
-        order: 3;
         flex-basis: 100%;
     }
 
@@ -2011,17 +2004,6 @@ a {
     padding: 0 14px;
 }
 
-.home-search-input input {
-    width: 100%;
-    min-width: 0;
-    height: 48px;
-    border: 0;
-    outline: none;
-    color: #202a26;
-    font-family: var(--font-main);
-    font-size: 13px;
-}
-
 .home-search-input i {
     color: #668174;
     font-size: 18px;
@@ -2221,7 +2203,6 @@ a {
     display: flex;
     flex: 1;
     flex-direction: column;
-    padding: 17px;
 }
 
 .home-court-type {
@@ -2679,14 +2660,6 @@ a {
 .home-booking-step p {
     max-width: 250px;
     margin: 0;
-    color: #61736A;
-    font-size: 13px;
-    line-height: 1.7;
-}
-
-.home-booking-step p {
-    max-width: 250px;
-    margin: 0;
     color: #77837b;
     font-size: 12px;
     line-height: 1.6;
@@ -2711,11 +2684,6 @@ a {
     font-weight: 800;
     text-decoration: none;
     transition: all 0.3s ease;
-}
-
-.home-booking-cta a:hover {
-    background: #D0F58F;
-    transform: translateY(-3px);
 }
 
 .home-booking-cta a:hover {

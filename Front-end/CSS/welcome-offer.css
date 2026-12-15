@@ -14,8 +14,8 @@
 /* ---------- Trái: 4 tầng thông tin ---------- */
 .sg-promo-copy { display: flex; flex-direction: column; justify-content: center; padding: clamp(20px, 4.5vw, 40px); }
 .sg-promo h2 {
-    margin: 0; font-size: clamp(1.7rem, 5.2vw, 3.1rem); line-height: .98; font-weight: 800;
-    font-style: italic; text-transform: uppercase; letter-spacing: -.02em;
+    margin: 0; font-weight: 800;
+    font-style: italic; text-transform: uppercase;
 }
 .sg-promo h2 > span { display: block; }
 .sg-promo h2 > span:last-child { color: #b7ed62; }
@@ -43,7 +43,7 @@
                   radial-gradient(var(--notch) at left bottom, #0000 98%, #000) bottom / 100% 51% no-repeat;
 }
 .sg-ticket-label { display: block; font-size: .65rem; font-weight: 700; color: #50645b; letter-spacing: .06em; }
-.sg-ticket-value { display: block; font-size: clamp(1.6rem, 4.4vw, 2.5rem); line-height: 1.15; font-weight: 800; font-style: italic; color: #096047; white-space: nowrap; }
+.sg-ticket-value { display: block; font-size: clamp(1.6rem, 4.4vw, 2.5rem); font-weight: 800; color: #096047; white-space: nowrap; }
 .sg-ticket-code { display: block; font-size: clamp(.85rem, 2vw, 1rem); font-weight: 800; letter-spacing: .12em; user-select: all; }
 .sg-ticket-bars { width: 62px; height: 30px; background: repeating-linear-gradient(90deg, #082d25 0 2px, #0000 2px 4px, #082d25 4px 5px, #0000 5px 8px, #082d25 8px 11px, #0000 11px 13px); }
 .sg-ticket-copy {

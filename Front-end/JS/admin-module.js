@@ -33,6 +33,7 @@ const STATUS_MAP = {
     confirmed: 'Đã xác nhận',
     completed: 'Hoàn thành',
     cancelled: 'Đã hủy',
+    cancelled_refund_pending: 'Đã hủy · Chờ hoàn tiền',
     expired: 'Hết hạn',
     success: 'Thành công',
     failed: 'Thất bại',
@@ -43,6 +44,7 @@ const STATUS_MAP = {
     host: 'Chủ sân',
     admin: 'Quản trị viên'
 };
+const CANCEL_REQUEST_MAP = { pending: 'Đã ghi nhận · Chờ hoàn tiền', approved: 'Đã chấp nhận', rejected: 'Đã từ chối' };
 
 const labelStatus = val => STATUS_MAP[val] || val || '—';
 const REFUND_STATUS_MAP = {
@@ -1622,6 +1624,56 @@ async function renderBookings(container) {
                 : (merged.refundId ? { id: merged.refundId, status: merged.refundStatus, reason: merged.refundReason, amount: merged.amount } : null);
             const refundPending = (merged.status === 'cancelled_refund_pending' || merged.status === 'cancelled') &&
                 (merged.paymentStatus || matchedPay?.status) === 'success' && refund?.status === 'pending';
+            let cancelBox = null;
+            const cancelRequest = merged.cancellationRequest;
+            if (cancelRequest) {
+                cancelBox = node('section', null, { style: 'margin-top:16px;padding:12px;border:1px solid #cbded5;border-radius:10px;background:#f5faf7;' });
+                cancelBox.append(node('strong', `Yêu cầu hủy: ${CANCEL_REQUEST_MAP[cancelRequest.status] || cancelRequest.status}`));
+                cancelBox.append(node('p', `Lý do khách nêu: ${cancelRequest.reason || '—'}`, { style: 'margin:6px 0;' }));
+                if (cancelRequest.rejectionReason) cancelBox.append(node('p', `Lý do từ chối: ${cancelRequest.rejectionReason}`, { style: 'margin:6px 0;' }));
+                if (cancelRequest.status === 'pending' && merged.status === 'confirmed') {
+                    const decisionForm = node('form', null, { class: 'sg-live-form', style: 'margin-top:10px;' });
+                    const rejectionField = field(decisionForm, 'Lý do từ chối', 'reason', { maxlength: 500 });
+                    const approveBtn = action('Chấp nhận hủy & hoàn tiền qua VNPay');
+                    approveBtn.className = 'sg-button-danger';
+                    const rejectBtn = action('Từ chối yêu cầu hủy', 'button');
+                    rejectBtn.type = 'button';
+                    rejectBtn.className = 'sg-button-secondary';
+                    const decisionNotice = message('');
+                    decisionForm.append(approveBtn, rejectBtn, decisionNotice);
+                    rejectBtn.addEventListener('click', async () => {
+                        const reason = rejectionField.value.trim();
+                        if (!reason) { decisionNotice.textContent = 'Vui lòng nhập lý do từ chối.'; rejectionField.focus(); return; }
+                        if (!await confirmAction(`Từ chối yêu cầu hủy đơn ${shortOrder}?`)) return;
+                        rejectBtn.disabled = true;
+                        try {
+                            await write(`admin/cancellation-requests/${cancelRequest.id}/reject`, 'POST', { reason });
+                            decisionNotice.textContent = 'Đã từ chối yêu cầu hủy.';
+                            setTimeout(async () => { close(); await showBookings(1); }, 500);
+                        } catch (err) { decisionNotice.textContent = err.message || 'Không thể từ chối yêu cầu.'; rejectBtn.disabled = false; }
+                    });
+                    decisionForm.addEventListener('submit', async event => {
+                        event.preventDefault();
+                        if (!await confirmAction(`Chấp nhận hủy đơn ${shortOrder} và hoàn tiền qua VNPay?`)) return;
+                        approveBtn.disabled = true;
+                        try {
+                            const approved = await write(`admin/cancellation-requests/${cancelRequest.id}/approve`, 'POST');
+                            const refundId = approved?.refundId || approved?.refund?.id;
+                            if (!refundId) throw new Error('Đơn đã hủy nhưng API không trả về mã hoàn tiền. Mở lại đơn để kiểm tra.');
+                            try {
+                                await write(`admin/bookings/${row.id}/refunds/${refundId}/process`, 'POST', { note: '' });
+                            } catch (err) {
+                                decisionNotice.textContent = 'Đã hủy đơn nhưng chưa hoàn tiền được. Mở lại đơn và bấm Xác nhận hoàn tiền để thử lại.';
+                                approveBtn.disabled = false;
+                                return;
+                            }
+                            close();
+                            await showBookings(1);
+                        } catch (err) { decisionNotice.textContent = err.message || 'Không thể chấp nhận yêu cầu hủy.'; approveBtn.disabled = false; }
+                    });
+                    cancelBox.append(decisionForm);
+                }
+            }
             const refundBox = node('div', null, { style: 'margin-top:16px;padding:12px;border:1px solid #f0d7a1;border-radius:10px;background:#fffaf0;' });
             refundBox.append(node('strong', refund ? `Yêu cầu hoàn tiền: ${labelRefundStatus(refund.status)}` : 'Không có yêu cầu hoàn tiền'));
             if (refund?.reason) refundBox.append(node('p', `Lý do: ${refund.reason}`, { style: 'margin:6px 0 0;' }));
@@ -1685,7 +1737,7 @@ async function renderBookings(container) {
             });
 
             linkBar.append(toPayBtn, toVenueBtn);
-            body.replaceChildren(grid, refundBox, linkBar);
+            body.replaceChildren(...[grid, cancelBox, refundBox, linkBar].filter(Boolean));
         });
     }
 
@@ -1709,6 +1761,7 @@ async function renderBookings(container) {
             ['confirmed', 'Đã xác nhận'],
             ['completed', 'Hoàn thành'],
             ['cancelled', 'Đã hủy'],
+            ['cancel_request', 'Yêu cầu hủy đã ghi nhận'],
             ['refund_pending', 'Đã hủy · Chờ hoàn tiền'],
             ['expired', 'Hết hạn']
         ]) {
@@ -1727,8 +1780,9 @@ async function renderBookings(container) {
         function draw() {
             const st = statusSelect.value;
             const eligible = rows.filter(r => {
-                if (st === 'refund_pending' && !(r.status === 'cancelled' && r.refundStatus === 'pending')) return false;
-                if (st !== 'all' && st !== 'refund_pending' && r.status !== st) return false;
+                if (st === 'refund_pending' && !(['cancelled', 'cancelled_refund_pending'].includes(r.status) && r.refundStatus === 'pending')) return false;
+                if (st === 'cancel_request' && !(r.cancelRequestId && r.status === 'cancelled_refund_pending' && r.refundStatus === 'pending')) return false;
+                if (st !== 'all' && st !== 'refund_pending' && st !== 'cancel_request' && r.status !== st) return false;
                 return true;
             });
             const filtered = searchRows(eligible, searchInput, r => ({
@@ -1768,15 +1822,15 @@ async function renderBookings(container) {
                     node('td', null),
                     node('td', currency.format(r.amount || 0))
                 );
-                const bookingStatus = (r.status === 'cancelled_refund_pending' || r.status === 'cancelled') && r.refundStatus === 'pending'
-                    ? 'Đã hủy · Chờ hoàn tiền' : labelStatus(r.status);
+                const refundPending = (r.status === 'cancelled_refund_pending' || r.status === 'cancelled') && r.refundStatus === 'pending';
+                const bookingStatus = refundPending ? 'Đã hủy · Chờ hoàn tiền'
+                    : r.cancelRequestId ? 'Khách yêu cầu hủy · Chờ Admin xử lý' : labelStatus(r.status);
                 tr.children[2].append(node('span', bookingStatus, {
                     class: 'sg-venue-status ' + (r.status === 'confirmed' || r.status === 'completed' ? 'approved' : (r.status === 'cancelled' || r.status === 'expired') ? 'rejected' : 'pending')
                 }));
                 const btn = action('Xem đơn', 'button');
-                if ((r.status === 'cancelled_refund_pending' || r.status === 'cancelled') && r.refundStatus === 'pending') {
-                    btn.textContent = 'Xem & hoàn tiền';
-                }
+                if (refundPending) btn.textContent = 'Xem & hoàn tiền';
+                else if (r.cancelRequestId) btn.textContent = 'Xem & duyệt hủy';
                 btn.addEventListener('click', () => openDetail(r));
                 tr.insertCell().append(btn);
             }
@@ -2076,7 +2130,38 @@ async function renderVouchers(container) {
                 notice.textContent = 'Đã cập nhật trạng thái voucher.';
                 await loadVouchers(page);
             });
-            tr.insertCell().append(btn);
+
+            const detailBtn = action('Chi tiết', 'button');
+            detailBtn.className = 'sg-button-secondary';
+            detailBtn.addEventListener('click', () => openQuickModal(`Chi tiết voucher ${v.code}`, body => {
+                const usage = v.usageLimit
+                    ? `${used} / ${Number(v.usageLimit)} lượt`
+                    : `${used} lượt (không giới hạn)`;
+                const rows = [
+                    ['Mã voucher', v.code],
+                    ['Tên chương trình', v.name || '—'],
+                    ['Phạm vi', isPlatform ? 'Toàn hệ thống (Admin)' : `Riêng sân: ${v.venue}`],
+                    ['Trạng thái bật/tắt', v.active ? 'Đang bật' : 'Đã tắt'],
+                    ['Trạng thái hiện tại', state.label],
+                    ['Loại giảm giá', v.discountType === 'percentage' ? 'Phần trăm' : 'Số tiền cố định'],
+                    ['Mức giảm', discount],
+                    ['Đơn hàng tối thiểu', currency.format(v.minOrderAmount || 0)],
+                    ['Mức giảm tối đa', v.maxDiscount ? currency.format(v.maxDiscount) : 'Không giới hạn'],
+                    ['Bắt đầu', v.startsAt ? dateTime.format(new Date(v.startsAt)) : '—'],
+                    ['Hết hạn', v.expiresAt ? dateTime.format(new Date(v.expiresAt)) : '—'],
+                    ['Lượt sử dụng', usage],
+                    ['Giới hạn mỗi khách', `${Number(v.perUserLimit || 1)} lượt`]
+                ];
+                const detailGrid = node('dl', null, { class: 'sg-booking-detail-grid' });
+                for (const [label, value] of rows) {
+                    detailGrid.append(node('dt', label), node('dd', value));
+                }
+                body.append(detailGrid);
+            }));
+
+            const actions = node('div', null, { class: 'sg-voucher-row-actions' });
+            actions.append(detailBtn, btn);
+            tr.insertCell().append(actions);
         }
         scroll.append(table);
         listCard.append(scroll);

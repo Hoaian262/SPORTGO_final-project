@@ -71,6 +71,7 @@ a {
     display: flex;
     align-items: center;
     justify-content: space-between;
+    flex-direction: row-reverse;
     padding: 0 0 30px 5px;
     gap: 15px;
 }

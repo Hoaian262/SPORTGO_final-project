@@ -64,6 +64,7 @@ body {
 
 .sg-sidebar-header {
     display: flex;
+    flex-direction: row-reverse;
     align-items: center;
     justify-content: space-between;
     gap: 10px;
@@ -1156,6 +1157,13 @@ textarea:focus {
     display: grid;
     gap: 4px;
     min-width: 110px;
+}
+
+.sg-voucher-row-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
 }
 
 .sg-voucher-progress small {
