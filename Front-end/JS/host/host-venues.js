@@ -1,3 +1,4 @@
+import { searchRows } from '../search.js';
 
 document.addEventListener("DOMContentLoaded", async () => {
     if (window.hostReady && !(await window.hostReady)) return;
@@ -48,13 +49,13 @@ document.addEventListener("DOMContentLoaded", async () => {
     }
 
     function render() {
-        const keyword = document.getElementById("venueSearch").value.toLowerCase();
+        const searchInput = document.getElementById("venueSearch");
         const status = document.getElementById("venueStatusFilter").value;
 
-        const filtered = venues.filter(v =>
-            v.name.toLowerCase().includes(keyword) &&
+        const eligible = venues.filter(v =>
             (!status || v.status === status)
         );
+        const filtered = searchRows(eligible, searchInput);
 
         body.innerHTML = filtered.length ? filtered.map(v => `
             <tr>
