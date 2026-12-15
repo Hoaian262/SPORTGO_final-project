@@ -1,5 +1,19 @@
 # Nhật ký sử dụng AI
 
+## 15/12/2026 — Chỉ cho đánh giá sau khi khung giờ đặt sân kết thúc
+
+- **Công cụ** Codex.
+- **Yêu cầu** Khách chỉ được đánh giá sau ngày/giờ đã đặt, không phải ngay khi thanh toán.
+- **Thay đổi** Lịch sử chỉ hiện nút đánh giá khi mọi khung giờ của đơn đã kết thúc; API cũng bắt buộc đơn đã thanh toán và không còn khung giờ tương lai trước khi ghi nhận đánh giá.
+- **Xác minh** Chưa chạy test; đã rà soát điều kiện API/UI và kiểm tra whitespace.
+
+## 15/12/2026 — Ẩn nhãn chờ đánh giá
+
+- **Công cụ** Codex.
+- **Yêu cầu** Không hiện dòng giải thích chờ; chỉ hiện nút đánh giá với đơn đủ điều kiện.
+- **Thay đổi** Bỏ nhãn chờ khỏi lịch sử đặt sân; đơn chưa đủ điều kiện không hiện nút đánh giá hay dòng thay thế.
+- **Xác minh** `git diff --check`.
+
 ## 15/12/2026 — Cuộn tới đầu kết quả khi chuyển trang danh sách sân
 
 - **Công cụ** Codex.

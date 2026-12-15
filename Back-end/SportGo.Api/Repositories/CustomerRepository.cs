@@ -56,6 +56,9 @@ public sealed class CustomerRepository(DbConnectionFactory database)
             SELECT b.customer_id, b.id, b.venue_id, @rating, @comment
             FROM public.bookings b WHERE b.id = @bookingId AND b.customer_id = @customerId
               AND b.status IN ('confirmed', 'completed')
+              AND EXISTS (SELECT 1 FROM public.booking_items i WHERE i.booking_id = b.id)
+              AND NOT EXISTS (SELECT 1 FROM public.booking_items i
+                              WHERE i.booking_id = b.id AND i.end_at > now())
               AND EXISTS (SELECT 1 FROM public.payments p
                           WHERE p.booking_id = b.id AND p.status = 'success')
             ON CONFLICT (booking_id) DO NOTHING RETURNING id
