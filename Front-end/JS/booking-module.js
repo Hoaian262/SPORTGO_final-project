@@ -1,5 +1,5 @@
 import { api, currency, secured, write, node, field, action, message, link, section, requireSession, run } from './live-pages.js';
-import { createAccountShell, accountHeader } from './account-ui.js?v=3';
+import { createAccountShell, accountHeader } from './account-ui.js?v=4';
 
 async function history() {
     const loginPanel = section('Lịch sử đặt sân');
@@ -121,8 +121,12 @@ async function history() {
             const stateActions = node('div', null, { class: 'account-booking-state-actions' });
             stateActions.append(badge);
             const review = details?.review;
+            const slotsHaveElapsed = slots.length > 0
+                && slots.every(slot => Number.isFinite(new Date(slot.endAt).getTime())
+                    && new Date(slot.endAt).getTime() <= Date.now());
             const canReview = ['confirmed', 'completed'].includes(booking.status)
-                && details?.paymentStatus === 'success';
+                && details?.paymentStatus === 'success'
+                && slotsHaveElapsed;
             if (review) {
                 const reviewed = node('span', 'Đã đánh giá', { class: 'account-review-done' });
                 reviewed.prepend(node('i', null, { class: 'fa-solid fa-star', 'aria-hidden': 'true' }));
