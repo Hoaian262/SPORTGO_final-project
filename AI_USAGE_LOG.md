@@ -371,3 +371,9 @@
 - Thêm điều hướng theo lịch sử phiên cho các trang Host: khi chuyển tới trang Host đã mở trước đó, quay lại đúng history entry để trình duyệt khôi phục tài liệu, bộ lọc và vị trí cuộn; trang mới vẫn tải lần đầu như trước.
 - Theo dõi liên kết menu, thẻ số liệu, thông báo và thao tác mở Hồ sơ/Đổi mật khẩu; xóa danh sách điều hướng khi đăng xuất và tách theo tài khoản đăng nhập.
 
+## 15/12/2026 — Rút gọn và làm rõ mã đặt sân
+
+- Theo xác nhận người dùng, Leader đã đồng ý đổi quy tắc. Mã mới có dạng `SG-YYYYMMDD-NNNN`: ngày tạo theo múi giờ Việt Nam và số thứ tự trong ngày; bộ đếm database tăng nguyên tử để tránh trùng khi tạo đơn đồng thời.
+- Chỉ đơn mới không truyền mã sẵn nhận định dạng mới; mã lịch sử và cấu trúc response API được giữ nguyên. Thêm migration, cập nhật schema Docker, hợp đồng API và ví dụ mã ở form báo sự cố.
+- Chưa áp dụng migration vào database và chưa chạy kiểm thử.
+

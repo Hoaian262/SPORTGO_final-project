@@ -51,6 +51,49 @@ CREATE TYPE "public"."venue_status" AS ENUM (
     'suspended'
 );
 
+CREATE TABLE IF NOT EXISTS "public"."booking_code_counters" (
+    "booking_day" date NOT NULL,
+    "last_sequence" bigint NOT NULL,
+    CONSTRAINT "booking_code_counters_last_sequence_check" CHECK (("last_sequence" > 0)),
+    CONSTRAINT "booking_code_counters_pkey" PRIMARY KEY ("booking_day")
+);
+
+ALTER TABLE "public"."booking_code_counters" ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON TABLE "public"."booking_code_counters" FROM PUBLIC, anon, authenticated;
+
+CREATE OR REPLACE FUNCTION "public"."assign_booking_code"() RETURNS trigger
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $function$
+DECLARE
+    v_booking_day date;
+    v_sequence bigint;
+    v_sequence_text text;
+BEGIN
+    IF NEW.booking_code IS NOT NULL THEN
+        RETURN NEW;
+    END IF;
+
+    v_booking_day := (COALESCE(NEW.created_at, pg_catalog.transaction_timestamp())
+        AT TIME ZONE 'Asia/Ho_Chi_Minh')::date;
+
+    INSERT INTO public.booking_code_counters AS counter (booking_day, last_sequence)
+    VALUES (v_booking_day, 1)
+    ON CONFLICT (booking_day) DO UPDATE
+        SET last_sequence = counter.last_sequence + 1
+    RETURNING last_sequence INTO v_sequence;
+
+    v_sequence_text := v_sequence::text;
+    NEW.booking_code := 'SG-' || pg_catalog.to_char(v_booking_day, 'YYYYMMDD') || '-'
+        || pg_catalog.lpad(v_sequence_text,
+            GREATEST(4, pg_catalog.char_length(v_sequence_text)), '0');
+
+    RETURN NEW;
+END;
+$function$;
+
+REVOKE ALL ON FUNCTION "public"."assign_booking_code"() FROM PUBLIC, anon, authenticated;
+
 CREATE OR REPLACE FUNCTION "public"."can_read_booking"("p_booking_id" "uuid") RETURNS boolean
     LANGUAGE "sql" STABLE SECURITY DEFINER
     SET "search_path" TO ''
@@ -1365,7 +1408,7 @@ CREATE TABLE IF NOT EXISTS "public"."booking_services" (
 
 CREATE TABLE IF NOT EXISTS "public"."bookings" (
     "id" "uuid" DEFAULT "gen_random_uuid"() NOT NULL,
-    "booking_code" "text" DEFAULT ('SG-'::"text" || "upper"("replace"(("gen_random_uuid"())::"text", '-'::"text", ''::"text"))) NOT NULL,
+    "booking_code" "text" NOT NULL,
     "customer_id" "uuid" NOT NULL,
     "venue_id" "uuid" NOT NULL,
     "status" "public"."booking_status" DEFAULT 'pending_payment'::"public"."booking_status" NOT NULL,
@@ -1390,6 +1433,13 @@ CREATE TABLE IF NOT EXISTS "public"."bookings" (
     CONSTRAINT "bookings_discount_amount_check" CHECK (("discount_amount" >= (0)::numeric)),
     CONSTRAINT "bookings_service_subtotal_check" CHECK (("service_subtotal" >= (0)::numeric))
 );
+
+CREATE TRIGGER "bookings_assign_booking_code"
+    BEFORE INSERT ON "public"."bookings"
+    FOR EACH ROW EXECUTE FUNCTION "public"."assign_booking_code"();
+
+COMMENT ON COLUMN "public"."bookings"."booking_code" IS
+    'Human-readable reference: SG-YYYYMMDD-NNNN, using the Vietnam-local creation date and daily sequence. Existing codes are retained.';
 
 CREATE TABLE IF NOT EXISTS "public"."cart_items" (
     "id" "uuid" DEFAULT "gen_random_uuid"() NOT NULL,
