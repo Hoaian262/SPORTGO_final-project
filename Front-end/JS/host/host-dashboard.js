@@ -1,3 +1,5 @@
+import { formatShortCode } from '../booking-codes.js';
+
 document.addEventListener("DOMContentLoaded", async () => {
     if (window.hostReady && !(await window.hostReady)) return;
 
@@ -31,7 +33,8 @@ document.addEventListener("DOMContentLoaded", async () => {
         }
         recentBody?.replaceChildren(...bookings.slice(0, 5).map(booking => {
             const row = document.createElement("tr");
-            row.innerHTML = `<td>#${escapeHtml(booking.bookingCode || booking.id || "—")}</td><td>${escapeHtml(booking.venue || "—")}</td><td>${escapeHtml(booking.customer || "—")}</td><td>${formatDate(booking.startAt)}</td><td>${formatTime(booking.startAt)} - ${formatTime(booking.endAt)}</td><td>${formatMoney(booking.totalAmount)}</td><td>${window.hostBookingStatus.badge(booking.status)}</td>`;
+            const bookingCode = formatShortCode(booking.bookingCode || booking.id, "SG-");
+            row.innerHTML = `<td title="Mã hệ thống: ${escapeHtml(booking.bookingCode || booking.id || "—")}">#${escapeHtml(bookingCode)}</td><td>${escapeHtml(booking.venue || "—")}</td><td>${escapeHtml(booking.customer || "—")}</td><td>${formatDate(booking.startAt)}</td><td>${formatTime(booking.startAt)} - ${formatTime(booking.endAt)}</td><td>${formatMoney(booking.totalAmount)}</td><td>${window.hostBookingStatus.badge(booking.status)}</td>`;
             return row;
         }));
         const upcoming = bookings.filter(booking => ["confirmed", "paid"].includes(booking.status) && booking.startAt && Date.parse(booking.startAt) > Date.now()).sort((a, b) => Date.parse(a.startAt) - Date.parse(b.startAt)).slice(0, 5);
