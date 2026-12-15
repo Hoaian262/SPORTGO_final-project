@@ -319,3 +319,10 @@
 - Codex kiểm tra dữ liệu development theo sân chính: có sân con đã có lịch tuần/slot thật nhưng chưa có `pricing_rules` (ví dụ Sân Tennis Kỳ Hòa: 1 sân con, 7 lịch tuần, 411 slot tương lai, 0 quy tắc giá). Bảng trước đây chỉ liệt kê quy tắc giá nên hiện trống.
 - API lịch tuần trả thêm giá cơ sở và cờ sân đã có quy tắc giá. Với sân chưa có quy tắc riêng, UI hiển thị giờ mở cửa/giá cơ sở từ dữ liệu thật và cho phép bắt đầu thiết lập giá riêng; không thêm hay giả lập bản ghi giá tự động.
 - Xác minh cú pháp JavaScript, `dotnet build --no-restore` (0 lỗi/0 cảnh báo) và `git diff --check` đạt.
+# 15/12/2026 — Việt hóa Tổng quan và tách nhóm dịch vụ Host
+
+- **Yêu cầu** Người dùng duyệt bản sửa tiếng Việt, tách nhóm dịch vụ khỏi đơn vị tính; sau đó yêu cầu commit, merge main và chụp nghiệm thu bằng cloud browser.
+- **Thay đổi** Bổ sung đầy đủ nhãn trạng thái; loại đơn hủy/hết hạn khỏi lịch sắp tới; thêm category độc lập trong API, SQL, form và bảng dịch vụ; giữ tương thích client cũ và bảo toàn đơn vị/giá.
+- **Kiểm thử** 18 ca hồi quy giao diện/SQL đạt; API build không lỗi/cảnh báo, Frontend 27 trang và quét bí mật đạt. Migration đã áp dụng trên database nhóm với đối chiếu đơn vị/giá trước và sau. Không phân loại tự động hoặc sửa dịch vụ hiện có để tạo ảnh đẹp.
+- **Giới hạn** Cần kiểm tra phiên bản triển khai Backend/Frontend riêng sau merge. Chi tiết tại docs/technical/HOST_VI_SERVICE_CATEGORIES.md. Không đưa cấu hình riêng, mật khẩu hay token lên Git.
+
