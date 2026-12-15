@@ -36,7 +36,8 @@
             location.replace('checkout.html?' + canonical.toString());
             return;
         }
-        import('./checkout-module.js?v=13').catch(() => {
+        import('./checkout-module.js?v=14').catch(error => {
+            console.error('SportGo checkout module failed to load', error);
             message.textContent = 'Không tải được thông tin đặt sân. Vui lòng tải lại trang.';
             message.classList.add('checkout-message--error');
         });

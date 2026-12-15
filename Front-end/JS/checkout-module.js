@@ -44,23 +44,14 @@ const ERRORS = {
     INVALID_DISCOUNT_AMOUNT: 'Số tiền giảm giá không hợp lệ.',
     INVALID_PAYMENT_AMOUNT: 'Số tiền thanh toán không hợp lệ. Vui lòng thử lại.',
     BOOKING_EXPIRED: 'Thời gian giữ chỗ đã hết. Vui lòng thực hiện đặt sân lại.',
-<<<<<<< HEAD
-    PAYMENT_ALREADY_INITIATED: 'Đơn đã có giao dịch thanh toán nên không thể xóa. Vui lòng kiểm tra trạng thái thanh toán.',
-=======
-    PAYMENT_ALREADY_INITIATED: 'Đơn đã tạo giao dịch thanh toán nên không thể đổi mã hoặc dịch vụ. Hãy kiểm tra kết quả thanh toán.',
-<<<<<<< HEAD
-    INVALID_BOOKING_STATUS: 'Đơn này không còn ở bước thanh toán.',
+    PAYMENT_ALREADY_INITIATED: 'Đơn đã có giao dịch thanh toán nên không thể đổi thông tin hoặc xóa. Vui lòng kiểm tra trạng thái thanh toán.',
+    INVALID_BOOKING_STATUS: 'Đơn đặt sân hiện không thể thực hiện thanh toán.',
     SERVICE_NOT_AVAILABLE: 'Một dịch vụ đã chọn hiện không còn khả dụng.',
     CANCELLATION_NOT_ALLOWED: 'Đơn này không đủ điều kiện để gửi yêu cầu hủy.',
     CANCELLATION_REQUEST_ALREADY_PENDING: 'Đơn này đã có yêu cầu hủy đang chờ xử lý.',
     BOOKING_ALREADY_STARTED: 'Đơn đã bắt đầu nên không thể gửi yêu cầu hủy.',
     SUCCESSFUL_PAYMENT_NOT_FOUND: 'Không tìm thấy giao dịch thanh toán thành công của đơn.',
     INVALID_CANCELLATION_REASON: 'Vui lòng nhập lý do hủy từ 1 đến 300 ký tự.'
-=======
->>>>>>> e1175e301b1d3d2a5b03d70328f736038b85527b
-    INVALID_BOOKING_STATUS: 'Đơn đặt sân hiện không thể thực hiện thanh toán.',
-    SERVICE_NOT_AVAILABLE: 'Một dịch vụ đã chọn hiện không còn khả dụng.'
->>>>>>> c78c1a24cbb7f16b35461c8fb11555f4ba5f2ee5
 };
 const friendly = error => new Error(ERRORS[error?.message] || error?.message || 'Có lỗi xảy ra. Vui lòng thử lại.');
 
@@ -267,7 +258,6 @@ async function checkout() {
         ['Họ và tên', booking.contactName || profile.fullName], ['Điện thoại', booking.contactPhone || profile.phone],
         ['Email', booking.contactEmail || sessionEmail]
     ]) {
-<<<<<<< HEAD
         const row = el('div');
         row.append(el('dt', null, label), el('dd', null, value || 'Chưa cập nhật'));
         info.append(row);
@@ -277,13 +267,6 @@ async function checkout() {
     const statusLabel = node('p', null, { class: 'checkout-booking-status' });
     statusLabel.append(node('span', 'Trạng thái: ', { class: 'co-status-label' }),
         node('span', statusText, { class: `co-pill co-pill--${statusTone}` }));
-=======
-        info.append(node('dt', label), node('dd', value || 'Chưa cập nhật'));
-    }
-    contact.append(info);
-
-    const statusLabel = node('p', 'Trạng thái: ' + booking.status, { class: 'checkout-booking-status' });
->>>>>>> c78c1a24cbb7f16b35461c8fb11555f4ba5f2ee5
     contact.append(statusLabel);
 
     if (booking.status === 'confirmed' && booking.cancellationRequest?.status !== 'pending') {
