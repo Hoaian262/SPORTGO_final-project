@@ -475,3 +475,5 @@
 ## 2026-12-15 - Khởi tạo Docker và kiểm tra bỏ đơn chờ thanh toán
 - Theo phê duyệt của Leader, thêm service_role NOLOGIN vào docker/bootstrap.sql cho DB mới. Sửa docker/smoke.mjs để xác nhận pending_payment trước khi DELETE, kiểm tra trả slot và voucher. Giữ kiểm tra email đăng ký, bỏ kỳ vọng email hủy cho đơn chưa thanh toán.
 - Docker QA mới khởi tạo thành công (init 0, backend healthy, rolcanlogin false). Smoke đạt hai lần liên tiếp, gồm hai khách tranh một slot. 8/8 test Node đạt. Đã dọn Docker QA. Chưa kiểm tra hủy đơn đã thanh toán.
+
+- 2026-12-15 — Thêm chuyển trang 180 ms và ổn định vị trí thanh cuộn trong responsive.css. Chrome headless xác nhận hiệu ứng khi đi từ about đến courts và quay lại, tự tắt khi giảm chuyển động.
