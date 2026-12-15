@@ -17,6 +17,8 @@ document.addEventListener("DOMContentLoaded", () => {
                 return false;
             }
             window.hostProfile = profile;
+            document.querySelectorAll(".profile-info strong, .dropdown-user strong").forEach(el => { el.textContent = profile.fullName || "Chủ sân SportGo"; });
+            document.querySelectorAll(".dropdown-user span").forEach(el => { el.textContent = profile.email || api.session()?.user?.email || "Tài khoản chủ sân"; });
             return true;
         } catch {
             api.save(null);
