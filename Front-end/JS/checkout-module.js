@@ -171,7 +171,7 @@ async function checkout() {
             destination.searchParams.set('id', venueId);
             const selectedDate = pending?.date || query.get('date');
             if (selectedDate) destination.searchParams.set('date', selectedDate);
-            location.assign(destination.href);
+            location.replace(destination.href);
         };
         back.addEventListener('click', () => {
             const previous = document.referrer ? new URL(document.referrer) : null;
@@ -644,29 +644,31 @@ async function checkout() {
             el('p', 'co-note', 'Nếu quay lại, đơn đang giữ sân và dữ liệu liên quan sẽ bị xóa.'));
 
         back.addEventListener('click', async () => {
-            if (!await confirmAction('Quay lại và xóa đơn đang giữ sân? Khung giờ sẽ được mở lại cho khách khác.')) return;
+            if (!await confirmAction('Quay lại và gửi yêu cầu xóa đơn đang giữ sân? Nếu đơn đã có giao dịch thanh toán, khung giờ có thể vẫn được giữ đến khi hết hạn.')) return;
             back.disabled = true;
-            status.textContent = 'Đang xóa đơn và giải phóng khung giờ…';
-            try {
-                await write(route, 'DELETE');
-                sessionStorage.removeItem('sportgoApiPendingBooking');
-                sessionStorage.removeItem('sportgo.paymentBooking');
-                const destination = new URL('courts-details.html', location.href);
-                destination.searchParams.set('id', booking.venueId);
-                destination.searchParams.set('source', 'api');
-                if (slots[0]?.startAt) {
-                    destination.searchParams.set('date', new Intl.DateTimeFormat('sv-SE', {
-                        timeZone: 'Asia/Ho_Chi_Minh'
-                    }).format(new Date(slots[0].startAt)));
-                }
-                location.replace(destination.href);
-            } catch (error) {
-                sessionStorage.removeItem('sportgoApiPendingBooking');
-                sessionStorage.setItem('sportgo.checkoutBackNotice', error.message === 'PAYMENT_ALREADY_INITIATED'
-                    ? 'Đơn đã có giao dịch thanh toán nên chưa thể xóa. Bạn đã quay lại; đơn vẫn giữ khung giờ đến khi hết hạn. Vui lòng kiểm tra Lịch sử đặt sân để theo dõi.'
-                    : 'Chưa xác nhận được việc xóa đơn. Bạn đã quay lại; đơn có thể vẫn giữ khung giờ. Vui lòng kiểm tra Lịch sử đặt sân để theo dõi.');
-                returnToVenue();
-            }
+            const releaseKey = 'sportgo.checkoutBackRelease';
+            const release = {
+                venueId: booking.venueId,
+                date: slots[0]?.startAt ? new Intl.DateTimeFormat('sv-SE', {
+                    timeZone: 'Asia/Ho_Chi_Minh'
+                }).format(new Date(slots[0].startAt)) : '',
+                slotIds: slots.map(slot => slot.id),
+                startedAt: Date.now(),
+                status: 'pending'
+            };
+            sessionStorage.setItem(releaseKey, JSON.stringify(release));
+            sessionStorage.removeItem('sportgoApiPendingBooking');
+
+            api.request(route, { method: 'DELETE', auth: true, keepalive: true })
+                .then(() => {
+                    sessionStorage.removeItem('sportgo.paymentBooking');
+                    sessionStorage.setItem(releaseKey, JSON.stringify({ ...release, status: 'released' }));
+                })
+                .catch(error => {
+                    sessionStorage.setItem(releaseKey, JSON.stringify({ ...release, status: 'failed', reason: error.message }));
+                });
+
+            returnToVenue();
         });
 
         paymentForm.append(servicesCard, voucherCard, payCard);

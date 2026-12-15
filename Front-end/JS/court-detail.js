@@ -360,13 +360,9 @@ async function loadApiVenue() {
     const scheduleMessage = document.querySelector('#booking-schedule-message');
     const summary = document.querySelector('#booking-selection-summary');
     const bookingMessage = document.querySelector('#booking-message');
-    const checkoutBackNotice = sessionStorage.getItem('sportgo.checkoutBackNotice');
-    if (checkoutBackNotice && bookingMessage) {
-        bookingMessage.textContent = checkoutBackNotice;
-        bookingMessage.classList.add('booking-message--error');
-        sessionStorage.removeItem('sportgo.checkoutBackNotice');
-    }
     const dateInput = document.querySelector('#booking-date');
+    const releaseKey = 'sportgo.checkoutBackRelease';
+    let releaseAttempt = null;
     const selected = new Map();
     const currency = value => `${Number(value).toLocaleString('vi-VN')}đ`;
     const clock = new Intl.DateTimeFormat('en-GB', {
@@ -542,6 +538,27 @@ async function loadApiVenue() {
             const availableIds = new Set(data.flatMap(({ slots }) => slots
                 .filter(slot => String(slot.status ?? slot.Status ?? '').toLowerCase() === 'available')
                 .map(slot => slot.id)));
+            try { releaseAttempt = JSON.parse(sessionStorage.getItem(releaseKey)); } catch { releaseAttempt = null; }
+            if (releaseAttempt?.venueId !== venue.id) releaseAttempt = null;
+            if (releaseAttempt && releaseAttempt.date === date && releaseAttempt.slotIds?.length) {
+                const allReleased = releaseAttempt.slotIds.every(id => availableIds.has(id));
+                if (allReleased) {
+                    bookingMessage.textContent = 'Đã giải phóng khung giờ. Bạn có thể chọn lại.';
+                    bookingMessage.classList.remove('booking-message--error');
+                    sessionStorage.removeItem(releaseKey);
+                    releaseAttempt = null;
+                } else if (releaseAttempt.status === 'failed' || Date.now() - releaseAttempt.startedAt > 15000) {
+                    bookingMessage.textContent = releaseAttempt.reason === 'PAYMENT_ALREADY_INITIATED'
+                        ? 'Đơn đã có giao dịch thanh toán nên khung giờ vẫn được giữ. Vui lòng kiểm tra Lịch sử đặt sân.'
+                        : 'Chưa xác nhận được việc giải phóng khung giờ. Vui lòng kiểm tra Lịch sử đặt sân.';
+                    bookingMessage.classList.add('booking-message--error');
+                    sessionStorage.removeItem(releaseKey);
+                    releaseAttempt = null;
+                } else {
+                    bookingMessage.textContent = 'Đang giải phóng khung giờ… Lịch sẽ tự cập nhật.';
+                    bookingMessage.classList.remove('booking-message--error');
+                }
+            }
             let selectionBecameUnavailable = false;
             for (const id of selected.keys()) {
                 if (!availableIds.has(id)) {

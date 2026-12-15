@@ -53,14 +53,14 @@
         }
     }
 
-    async function request(path, { method = 'GET', body, auth = false } = {}, retry = true) {
+    async function request(path, { method = 'GET', body, auth = false, keepalive = false } = {}, retry = true) {
         const version = sessionVersion;
         const current = auth ? session() : null;
         const headers = {};
         if (current?.access_token) headers.Authorization = 'Bearer ' + current.access_token;
         if (body !== undefined) headers['Content-Type'] = 'application/json';
         const response = await fetch(base + '/api/' + path, {
-            method, headers, body: body === undefined ? undefined : JSON.stringify(body)
+            method, headers, body: body === undefined ? undefined : JSON.stringify(body), keepalive
         });
         if (response.status === 401 && current?.refresh_token && retry) {
             // A delayed 401 may arrive after another request has already refreshed.
@@ -68,7 +68,7 @@
                 refreshing ??= refresh(current, version);
                 await refreshing;
             }
-            if (version === sessionVersion) return request(path, { method, body, auth }, false);
+            if (version === sessionVersion) return request(path, { method, body, auth, keepalive }, false);
         }
         const data = response.headers.get('content-type')?.includes('json') ? await response.json() : null;
         if (!response.ok) {
