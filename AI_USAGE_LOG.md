@@ -346,3 +346,10 @@
 - Thêm thao tác tạm ngưng/mở lại từ bảng Quản lý sân; backend chỉ cho Host chuyển địa điểm mình sở hữu giữa `approved` và `suspended`, các trạng thái draft/pending/rejected không thể tự đổi.
 - Sửa ánh xạ giao diện: `suspended` là “Tạm ngưng”, `rejected` là “Bị từ chối”; bộ lọc và thống kê phản ánh đúng trạng thái. Schema và hàm công khai hiện có đã hỗ trợ `suspended`; trạng thái này bị loại khỏi trang tìm kiếm và luồng tạo đặt sân vì các luồng đó chỉ nhận `approved`.
 - Chưa đổi trạng thái bản ghi nào trong database.
+
+## 15/12/2026 — Đồng bộ trạng thái và đủ đơn ở Quản lý đặt sân
+
+- Sửa trang Host dùng mã trạng thái API làm giá trị lọc, Việt hóa nhãn theo cùng ánh xạ với Tổng quan (`confirmed` là “Đã xác nhận”); hiển thị “Đã hết hạn” trong danh sách Tất cả nhưng không thêm bộ lọc riêng theo yêu cầu.
+- UI trước đây chỉ gọi `page=1`, trong khi API trả tối đa 30 đơn/trang. Trang nay tải tuần tự các trang và loại trùng theo id. API khi đọc hiển thị `pending_payment` đã quá hạn là `expired`, và `confirmed` có toàn bộ khung sân kết thúc là `completed`, cùng quy tắc với luồng lịch sử Customer; không ghi cập nhật trạng thái vào DB trong truy vấn này.
+- Đối chiếu chỉ đọc database development của SportGo Host 01: 5 đơn (1 confirmed, 1 cancelled, 3 expired); không có pending quá hạn, confirmed đã kết thúc chưa hoàn thành hoặc đơn thiếu chi tiết sân. Tổng 5 nhỏ hơn giới hạn 30 nên dữ liệu hiện tại không thiếu ở trang đầu; lỗi phân trang sẽ gây thiếu nếu sau này vượt 30.
+- Không chỉnh sửa bản ghi booking nào.

@@ -44,7 +44,7 @@ URL phát triển là `http://localhost:5292`. OpenAPI hiển thị tại `/swag
 | PUT /api/host/venues/{venueId}/services/{id} | Host | Chỉnh sửa dịch vụ |
 | GET, POST /api/host/courts/{courtId}/pricing | Host | Liệt kê hoặc thêm quy tắc giá |
 | PUT /api/host/courts/{courtId}/pricing/{id} | Host | Chỉnh sửa quy tắc giá |
-| GET /api/host/bookings | Host | Đơn của các địa điểm thuộc sở hữu |
+| GET /api/host/bookings?page=1.. | Host | Tối đa 30 đơn mỗi trang của địa điểm thuộc sở hữu; trạng thái được chuẩn hóa theo hạn thanh toán và thời gian kết thúc sân khi đọc |
 | GET /api/host/services | Host | Dịch vụ của toàn bộ địa điểm thuộc sở hữu |
 | DELETE /api/host/venues/{venueId}/services/{id} | Host | Xóa dịch vụ thuộc địa điểm sở hữu |
 | GET /api/host/pricing | Host | Quy tắc giá của các sân thuộc sở hữu |

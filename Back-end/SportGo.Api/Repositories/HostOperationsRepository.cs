@@ -100,7 +100,15 @@ public sealed class HostOperationsRepository(DbConnectionFactory database)
 
     public Task<JsonElement> BookingsAsync(Guid hostId, int page, CancellationToken cancellationToken) =>
         ListAsync("""
-            SELECT b.id, b.booking_code AS "bookingCode", v.name AS venue, b.status::text,
+            SELECT b.id, b.booking_code AS "bookingCode", v.name AS venue,
+                   CASE
+                       WHEN b.status = 'pending_payment' AND b.expires_at <= now() THEN 'expired'
+                       WHEN b.status = 'confirmed'
+                            AND EXISTS (SELECT 1 FROM public.booking_items i WHERE i.booking_id = b.id)
+                            AND NOT EXISTS (SELECT 1 FROM public.booking_items i
+                                            WHERE i.booking_id = b.id AND i.end_at > now()) THEN 'completed'
+                       ELSE b.status::text
+                   END AS status,
                    COALESCE(p.full_name, 'Khách hàng') AS customer,
                    details.courts, details.start_at AS "startAt", details.end_at AS "endAt",
                    b.total_amount AS "totalAmount", b.created_at AS "createdAt"
@@ -112,7 +120,7 @@ public sealed class HostOperationsRepository(DbConnectionFactory database)
                        min(i.start_at) AS start_at, max(i.end_at) AS end_at
                 FROM public.booking_items i WHERE i.booking_id = b.id
             ) details ON true
-            WHERE v.host_id = @hostId ORDER BY b.created_at DESC, b.id
+            WHERE v.host_id = @hostId ORDER BY b.created_at DESC, b.id DESC
             LIMIT 30 OFFSET ((@page - 1) * 30)
             """, new { hostId, page }, cancellationToken);
 

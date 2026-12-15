@@ -8,20 +8,30 @@ document.addEventListener("DOMContentLoaded", async () => {
 
     const api = window.sportGoApi;
     const statusNames = {
-        pending_payment: "Chờ thanh toán", paid: "Đã thanh toán", completed: "Đã hoàn thành",
-        cancelled: "Đã hủy", expired: "Đã hết hạn"
+        pending_payment: "Chờ thanh toán", confirmed: "Đã đặt", in_progress: "Đang sử dụng sân",
+        completed: "Hoàn tất sử dụng sân", cancelled: "Đã hủy đặt sân", expired: "Đã hết hạn", paid: "Đã xác nhận"
     };
+    const pageSize = 30;
 
     async function load() {
-        const response = await api.request("host/bookings?page=1", { auth: true });
-        bookings = (response.items || response).map(item => ({
+        const items = [];
+        for (let page = 1; ; page++) {
+            const response = await api.request("host/bookings?page=" + page, { auth: true });
+            const batch = Array.isArray(response) ? response : response.items;
+            if (!Array.isArray(batch)) throw new Error("Dữ liệu đặt sân không đúng định dạng.");
+            items.push(...batch);
+            if (batch.length < pageSize) break;
+        }
+        const uniqueItems = [...new Map(items.map(item => [item.id, item])).values()];
+        bookings = uniqueItems.map(item => ({
             ...item,
+            rawStatus: item.status,
             bookingId: item.id,
             id: item.bookingCode || item.id,
             date: item.startAt ? item.startAt.slice(0, 10) : "",
             time: item.startAt && item.endAt ? `${new Date(item.startAt).toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" })} - ${new Date(item.endAt).toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" })}` : "—",
             total: Number(item.totalAmount || 0),
-            status: statusNames[item.status] || item.status,
+            status: statusNames[item.status] || "Không xác định",
             method: "—"
         }));
         updateVenueFilter();
@@ -52,19 +62,21 @@ document.addEventListener("DOMContentLoaded", async () => {
 
     function statusBadge(status) {
         const classes = {
-            "Đã thanh toán": "success",
+            "Đã xác nhận": "success",
+            "Đang diễn ra": "info",
             "Chờ thanh toán": "warning",
             "Đã hoàn thành": "info",
-            "Đã hủy": "danger"
+            "Đã hủy": "danger",
+            "Đã hết hạn": "neutral"
         };
-        return `<span class="status-badge ${classes[status] || "neutral"}">${status}</span>`;
+        return `<span class="status-badge ${classes[status] || "neutral"}">${escapeHTML(status)}</span>`;
     }
 
     function updateStats() {
         document.getElementById("bookingTotal").textContent = bookings.length;
-        document.getElementById("bookingPending").textContent = bookings.filter(b => b.status === "Chờ thanh toán").length;
-        document.getElementById("bookingPaid").textContent = bookings.filter(b => b.status === "Đã thanh toán").length;
-        document.getElementById("bookingCompleted").textContent = bookings.filter(b => b.status === "Đã hoàn thành").length;
+        document.getElementById("bookingPending").textContent = bookings.filter(b => b.rawStatus === "pending_payment").length;
+        document.getElementById("bookingPaid").textContent = bookings.filter(b => ["confirmed", "in_progress", "paid"].includes(b.rawStatus)).length;
+        document.getElementById("bookingCompleted").textContent = bookings.filter(b => b.rawStatus === "completed").length;
     }
 
     function render() {
@@ -73,10 +85,10 @@ document.addEventListener("DOMContentLoaded", async () => {
         const venue = document.getElementById("bookingVenueFilter").value;
 
         const filtered = bookings.filter(b =>
-            (b.id.toLowerCase().includes(keyword) ||
-                b.customer.toLowerCase().includes(keyword) ||
-                b.venue.toLowerCase().includes(keyword)) &&
-            (!status || b.status === status) &&
+            (String(b.id || "").toLowerCase().includes(keyword) ||
+                String(b.customer || "").toLowerCase().includes(keyword) ||
+                String(b.venue || "").toLowerCase().includes(keyword)) &&
+            (!status || b.rawStatus === status) &&
             (!venue || b.venue === venue)
         );
 
@@ -119,6 +131,12 @@ document.addEventListener("DOMContentLoaded", async () => {
         content.querySelector('[data-close-modal="bookingDetailModal"]').addEventListener("click", () => {
             document.getElementById("bookingDetailModal").classList.remove("show");
         });
+    }
+
+    function escapeHTML(value) {
+        return String(value ?? "").replace(/[&<>"']/g, character => ({
+            "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+        }[character]));
     }
 
     body.addEventListener("click", event => {

@@ -51,7 +51,7 @@
         <div class="page-toolbar">
             <div class="toolbar-left">
                 <div class="search-box"><i class="fa-solid fa-search"></i><input class="form-control" id="bookingSearch" placeholder="Mã đơn, tên khách hàng, tên sân..."></div>
-                <select class="form-select filter-select" id="bookingStatusFilter"><option value="">Tất cả trạng thái</option><option>Chờ thanh toán</option><option>Đã thanh toán</option><option>Đã hoàn thành</option><option>Đã hủy</option></select>
+                <select class="form-select filter-select" id="bookingStatusFilter"><option value="">Tất cả trạng thái</option><option value="pending_payment">Chờ thanh toán</option><option value="confirmed">Đã đặt</option><option value="in_progress">Đang sử dụng sân</option><option value="completed">Hoàn tất sử dụng sân</option><option value="cancelled">Đã hủy đặt sân</option></select>
                 <select class="form-select filter-select" id="bookingVenueFilter"><option value="">Chưa có dữ liệu</option></select>
             </div>
         </div>
