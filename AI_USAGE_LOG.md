@@ -1,5 +1,19 @@
 # Nhật ký sử dụng AI
 
+## 15/12/2026 — Đổi vị trí nút menu Admin
+
+- **Công cụ** Codex.
+- **Yêu cầu** Đặt nút ba gạch bên trái logo, tương tự giao diện Host.
+- **Thay đổi** Đảo hướng flex phần đầu sidebar Admin và tăng cache version stylesheet; trạng thái sidebar thu gọn tiếp tục căn nút giữa.
+- **Xác minh** Chưa chạy test; đã rà soát CSS và diff.
+
+## 15/12/2026 — Đổi vị trí nút menu Host
+
+- **Công cụ** Codex.
+- **Yêu cầu** Chuyển nút ba gạch sang bên trái logo trên giao diện Host.
+- **Thay đổi** Đảo hướng flex của phần đầu sidebar Host, giữ riêng kiểu xếp dọc khi sidebar thu gọn và tăng cache version CSS trên các trang Host dùng sidebar.
+- **Xác minh** Chưa chạy test; đã rà soát các trang Host tham chiếu `host.css` và diff.
+
 ## 15/12/2026 — Ghi nhận hủy đơn và chờ hoàn tiền
 
 - **Công cụ** Codex.

@@ -1,5 +1,13 @@
 # Nhật ký thay đổi
 
+## 15/12/2026 — Chuyển nút thu gọn sidebar Admin
+
+- Đặt nút menu ba gạch bên trái logo trong sidebar Admin; giữ căn giữa ở trạng thái thu gọn và cập nhật cache version stylesheet.
+
+## 15/12/2026 — Chuyển nút thu gọn sidebar Host
+
+- Đảo vị trí hai phần tử trong đầu sidebar Host để nút menu ba gạch nằm bên trái logo; giữ bố cục sidebar thu gọn và tăng phiên bản cache stylesheet trên các trang Host.
+
 ## 15/12/2026 — Ghi nhận hủy ngay và chờ hoàn tiền
 
 - Khi khách gửi yêu cầu hủy hợp lệ, lưu lý do vào yêu cầu và booking, chuyển booking sang `cancelled_refund_pending`, mở lại slot và tạo refund pending trong một transaction. Admin xử lý hoặc từ chối yêu cầu hoàn tiền.
