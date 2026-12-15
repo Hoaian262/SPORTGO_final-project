@@ -498,16 +498,19 @@ async function renderWishlist(panel, status) {
         const body = node('div', null, { class: 'account-favorite-body' });
         body.append(node('h3', venue.name));
         body.append(node('p', venue.address || 'Địa chỉ đang cập nhật', { class: 'account-favorite-address' }));
-        if (Number(venue.reviewCount) > 0 && Number.isFinite(Number(venue.averageRating))) {
-            const rating = node('p', null, { class: 'account-favorite-rating' });
+        const rating = node('p', null, { class: 'account-favorite-rating' });
+        if (Number(venue.reviewCount) > 0 && venue.averageRating != null && Number.isFinite(Number(venue.averageRating))) {
             rating.append(node('i', null, { class: 'fa-solid fa-star', 'aria-hidden': 'true' }),
                 document.createTextNode(` ${Number(venue.averageRating).toLocaleString('vi-VN', { maximumFractionDigits: 1 })} (${venue.reviewCount})`));
-            body.append(rating);
+        } else {
+            rating.textContent = 'Chưa có đánh giá';
         }
+        body.append(rating);
         const price = Number(venue.minimumPrice || Math.min(...(venue.courts || []).map(court => Number(court.basePrice)).filter(Number.isFinite)));
-        if (Number.isFinite(price) && price > 0) {
-            body.append(node('strong', `${new Intl.NumberFormat('vi-VN').format(price)}đ/giờ`, { class: 'account-favorite-price' }));
-        }
+        const priceLabel = Number.isFinite(price) && price > 0
+            ? `${new Intl.NumberFormat('vi-VN').format(price)}đ/giờ`
+            : 'Giá đang cập nhật';
+        body.append(node('strong', priceLabel, { class: 'account-favorite-price' }));
         const actions = node('div', null, { class: 'account-favorite-actions' });
         actions.append(link('Xem sân', venueLink(venue.id)));
         body.append(actions);
