@@ -33,7 +33,8 @@ public sealed class EmailService(HttpClient client, IConfiguration config, IWebH
             "booking" => ("Đặt sân thành công", "Sân đã được xác nhận. Bạn có thể xem lại lịch và thông tin đặt sân bên dưới."),
             "payment" => ("Thanh toán VNPay thành công", "SportGo đã ghi nhận thanh toán qua VNPay Sandbox. Đây là giao dịch thử nghiệm, không trừ tiền thật."),
             "host" => ("Có đơn đặt sân mới", "Một khách hàng vừa đặt sân thành công. Vui lòng kiểm tra lịch để chuẩn bị đón khách."),
-            "cancel" => ("Đơn đặt sân đã hủy", "Đơn này đã được hủy. Nếu có yêu cầu hoàn tiền, vui lòng theo dõi riêng trong tài khoản."),
+            "cancel" => ("Đơn đặt sân đã hủy", "Đơn này đã được hủy. Nếu đơn đã thanh toán, SportGo sẽ hoàn tiền và gửi email xác nhận khi hoàn tất."),
+            "refund" => ("Đơn đã hủy và đã hoàn tiền", "Đơn này đã được hủy và khoản thanh toán đã được hoàn tiền thành công."),
             _ => throw new ArgumentException("Unknown mail kind")
         };
         var subject = $"[SportGo] {title} · {job.Reference}";

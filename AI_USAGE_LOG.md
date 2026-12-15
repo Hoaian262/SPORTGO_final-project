@@ -1,5 +1,12 @@
 # Nhật ký sử dụng AI
 
+## 15/12/2026 — Ghi nhận hủy đơn và chờ hoàn tiền
+
+- **Công cụ** Codex.
+- **Yêu cầu** Khách gửi yêu cầu hủy phải được ghi nhận lý do và trạng thái `cancelled_refund_pending` ngay, sau đó Admin xử lý hoàn tiền.
+- **Thay đổi** Cập nhật function DB để lưu yêu cầu, đổi trạng thái booking, mở lại slot và tạo refund pending trong transaction; cập nhật checkout/Admin, email, thông báo, cache frontend và phản hồi lỗi migration.
+- **Xác minh** `dotnet build --no-restore`, `node --check` và `git diff --check` đạt. Thêm migrations `2026121602` và `2026121603`; chưa áp dụng DB do môi trường không có Docker, `psql`, `docker/.env` hoặc cấu hình kết nối database. Chưa kiểm thử tay VNPay/email.
+
 ## 15/12/2026 — Tạo link bản đồ theo đúng sân đang mở
 
 - **Công cụ** Codex.

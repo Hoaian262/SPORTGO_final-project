@@ -12,7 +12,8 @@ namespace SportGo.Api.Controllers;
 [Authorize(Policy = "customer")]
 [Route("api/bookings")]
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
-public sealed class BookingsController(BookingRepository bookings, BookingService service) : ControllerBase
+public sealed class BookingsController(BookingRepository bookings, BookingService service,
+    ILogger<BookingsController> logger) : ControllerBase
 {
     [HttpGet]
     public async Task<IActionResult> List(CancellationToken cancellationToken,
@@ -100,6 +101,13 @@ public sealed class BookingsController(BookingRepository bookings, BookingServic
                 throw;
             }
             return Problem(statusCode: status, title: error.MessageText);
+        }
+        catch (PostgresException error) when (error.SqlState == PostgresErrorCodes.UndefinedFunction ||
+            error.SqlState == PostgresErrorCodes.UndefinedTable ||
+            error.SqlState == PostgresErrorCodes.InvalidTextRepresentation)
+        {
+            logger.LogError(error, "Booking operation requires the latest database migration. SQL state: {SqlState}", error.SqlState);
+            return Problem(statusCode: 503, title: "DATABASE_MIGRATION_REQUIRED");
         }
     }
 

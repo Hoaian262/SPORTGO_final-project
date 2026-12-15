@@ -9,6 +9,7 @@ async function history() {
     const panel = shell.content;
     const statuses = {
         pending_payment: 'Chờ thanh toán', cancelled: 'Đã hủy',
+        cancelled_refund_pending: 'Đã hủy · Đang chờ hoàn tiền', refunded: 'Đã hủy · Đã hoàn tiền',
         confirmed: 'Đã xác nhận', expired: 'Đã hết hạn', completed: 'Hoàn thành'
     };
     panel.append(accountHeader('Lịch sử đặt sân'));
@@ -50,7 +51,7 @@ async function history() {
             button.classList.toggle('is-active', button.dataset.status === activeFilter);
         }
         const matching = bookings.filter(item => {
-            if (activeFilter === cancelledOrExpired) return ['cancelled', 'expired'].includes(item.status);
+            if (activeFilter === cancelledOrExpired) return ['cancelled', 'cancelled_refund_pending', 'refunded', 'expired'].includes(item.status);
             return activeFilter === 'all' || item.status === activeFilter;
         });
         body.replaceChildren();
@@ -110,7 +111,9 @@ async function history() {
                 node('td', currency.format(booking.totalAmount)),
             );
             const refundStatus = details?.refundStatus;
-            const displayStatus = booking.status === 'cancelled' && refundStatus === 'pending'
+            const displayStatus = booking.status === 'confirmed' && details?.cancellationRequest?.status === 'pending'
+                ? 'Đã xác nhận · Chờ duyệt yêu cầu hủy'
+                : booking.status === 'cancelled' && refundStatus === 'pending'
                 ? 'Đã hủy · Chờ hoàn tiền'
                 : booking.status === 'cancelled' && refundStatus === 'processing'
                     ? 'Đã hủy · Đang xử lý hoàn tiền'
