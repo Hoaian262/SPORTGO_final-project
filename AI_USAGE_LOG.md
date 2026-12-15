@@ -326,3 +326,10 @@
 - **Kiểm thử** 18 ca hồi quy giao diện/SQL đạt; API build không lỗi/cảnh báo, Frontend 27 trang và quét bí mật đạt. Migration đã áp dụng trên database nhóm với đối chiếu đơn vị/giá trước và sau. Không phân loại tự động hoặc sửa dịch vụ hiện có để tạo ảnh đẹp.
 - **Giới hạn** Cần kiểm tra phiên bản triển khai Backend/Frontend riêng sau merge. Chi tiết tại docs/technical/HOST_VI_SERVICE_CATEGORIES.md. Không đưa cấu hình riêng, mật khẩu hay token lên Git.
 
+
+## 15/12/2026 — Rà soát ba sân Host thiếu lịch vận hành
+
+- Đối chiếu dữ liệu development theo venue: Sân cầu lông Minh Võ hiện không có sân con; Sân cầu lông Chu Văn An có 4 sân con nhưng chưa có lịch tuần, khung giá hoặc slot tương lai; Sân cầu lông Hàng Dương có 1 sân con nhưng chưa có lịch tuần, khung giá hoặc slot tương lai.
+- Không ghi dữ liệu giả vào database vì chưa có giờ mở cửa và giá thực tế được xác nhận. Trang Giá & khung giờ hiện phân biệt rõ sân con chưa có lịch, lịch ngày tạm đóng và ngày đã có lịch nhưng chưa tạo khung bán.
+- Thêm form Host thiết lập lịch hoạt động theo sân con/ngày, dùng API Host hiện có; độ dài mặc định 60 phút và Host phải nhập giờ thật trước khi lưu. Từng sân không có cấu hình có nút mở form phù hợp.
+- Chưa tạo sân con cho Minh Võ hoặc thiết lập lịch cho Chu Văn An/Hàng Dương trong database; cần thông tin sân con/giờ hoạt động thực tế, và không có phiên Host để xác nhận dữ liệu đó.

@@ -16,6 +16,7 @@
 .schedule-rule-status.closed { color: #7b5a13; background: #fff4d9; }
 .schedule-source-label { display: block; margin-top: 4px; color: #829087; font-size: 9px; font-weight: 500; }
 .schedule-state { display: grid; min-height: 76px; place-items: center; padding: 18px; color: #748279; text-align: center; }
+.schedule-setup-button { margin-top: 10px; }
 .schedule-state.loading::before { width: 20px; height: 20px; margin-bottom: 9px; border: 2px solid #d7e8dd; border-top-color: #00884f; border-radius: 50%; content: ""; animation: schedule-spin .7s linear infinite; }
 .schedule-state.error { color: #a43a3a; }
 @keyframes schedule-spin { to { transform: rotate(360deg); } }
