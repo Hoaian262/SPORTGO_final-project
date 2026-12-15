@@ -71,7 +71,8 @@ a {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 0 5px 30px;
+    padding: 0 0 30px 5px;
+    gap: 15px;
 }
 
 .logo {
@@ -98,6 +99,7 @@ a {
 }
 
 .sidebar-toggle {
+    flex-shrink: 0;
     width: 32px;
     height: 32px;
     border: 0;
@@ -244,6 +246,7 @@ a {
 }
 
 .sidebar.collapsed .sidebar-logo {
+    padding-left: 0;
     flex-direction: column;
     gap: 18px;
 }
