@@ -79,7 +79,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     function updateStats() {
         document.getElementById("bookingTotal").textContent = bookings.length;
         document.getElementById("bookingPending").textContent = bookings.filter(b => b.rawStatus === "pending_payment").length;
-        document.getElementById("bookingPaid").textContent = bookings.filter(b => ["confirmed", "in_progress", "paid"].includes(b.rawStatus)).length;
+        document.getElementById("bookingConfirmed").textContent = bookings.filter(b => window.hostBookingStatus.key(b.rawStatus) === "confirmed").length;
         document.getElementById("bookingCompleted").textContent = bookings.filter(b => b.rawStatus === "completed").length;
     }
 
@@ -91,9 +91,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         const today = vietnamDate(new Date());
 
         const eligible = bookings.filter(b =>
-            (!status || (status === "paid"
-                ? ["confirmed", "in_progress", "paid"].includes(window.hostBookingStatus.key(b.rawStatus))
-                : window.hostBookingStatus.key(b.rawStatus) === window.hostBookingStatus.key(status))) &&
+            (!status || window.hostBookingStatus.key(b.rawStatus) === window.hostBookingStatus.key(status)) &&
             (period !== "today" || vietnamDate(b.startAt) === today) &&
             (!venue || b.venue === venue)
         );
