@@ -36,10 +36,39 @@
             location.replace('checkout.html?' + canonical.toString());
             return;
         }
-        import('./checkout-module.js?v=14').catch(error => {
+        const main = document.querySelector('#main-content');
+        const renderLoadState = (title, detail, href, linkText) => {
+            const container = document.createElement('div');
+            container.className = 'checkout-container';
+            const card = document.createElement('section');
+            card.className = 'checkout-card';
+            const heading = document.createElement('h2');
+            heading.textContent = title;
+            const text = document.createElement('p');
+            text.className = 'checkout-message';
+            text.setAttribute('role', 'status');
+            text.textContent = detail;
+            card.append(heading, text);
+            if (href) {
+                const back = document.createElement('a');
+                back.className = 'checkout-back';
+                back.href = href;
+                back.textContent = linkText;
+                card.append(back);
+            }
+            container.append(card);
+            main.replaceChildren(container);
+        };
+        renderLoadState('Đang tải đặt sân', 'Vui lòng chờ trong giây lát…');
+        import('./checkout-module.js?v=15').catch(error => {
             console.error('SportGo checkout module failed to load', error);
-            message.textContent = 'Không tải được thông tin đặt sân. Vui lòng tải lại trang.';
-            message.classList.add('checkout-message--error');
+            const detail = location.protocol === 'file:'
+                ? 'Hãy mở SportGo qua máy chủ HTTP (ví dụ http://localhost:5500), không mở trực tiếp tệp.'
+                : 'Không tải được phần đặt sân. Chi tiết lỗi: ' + (error?.message || 'không xác định');
+            const href = apiVenueId
+                ? 'courts-details.html?id=' + encodeURIComponent(apiVenueId) + '&source=api' + (date ? '&date=' + encodeURIComponent(date) : '')
+                : 'courts.html';
+            renderLoadState('Chưa tải được checkout', detail, href, 'Quay lại chọn sân');
         });
         return;
     }
