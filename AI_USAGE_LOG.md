@@ -1,5 +1,17 @@
 # Nhật ký sử dụng AI
 
+## 15/12/2026 — Sửa lỗi mở chi tiết đơn từ lịch sử đặt sân
+
+- **Công cụ** Codex.
+- **Yêu cầu** Khi khách hàng mở một đơn trong lịch sử đặt sân, trang chi tiết bị lỗi và không hiển thị hóa đơn.
+- **Thay đổi** Sửa `checkout-module.js` để dùng đúng danh sách thông tin người đặt và gắn danh sách này vào thẻ liên hệ; loại bỏ các tham chiếu không còn tồn tại sau khi chuyển giao diện checkout.
+- **Xác minh** Kiểm tra cú pháp JavaScript bằng `node --check` và kiểm tra diff.
+
+## 15/12/2026 — Hiển thị đầy đủ chi tiết đơn đã đặt
+
+- **Công cụ** Codex.
+- **Thay đổi** Khắc phục lỗi biến trạng thái khiến trang chỉ render thanh tiến trình; hiển thị nhãn trạng thái dễ hiểu và các dịch vụ bổ trợ trong phần tóm tắt đơn.
+
 ## 15/12/2026 — Luồng duyệt sân và thông báo Host/Admin
 
 - **Công cụ** Codex.

@@ -164,6 +164,7 @@ async function checkout() {
     const route = 'bookings/' + encodeURIComponent(bookingId);
     const booking = await api.request(route, secured);
     const pending = booking.status === 'pending_payment';
+    const [statusText, statusTone] = STATUS[booking.status] || [booking.status || 'Không xác định', 'bad'];
     stepper(panel, pending ? 2 : 3);
 
     const grid = el('div', 'co-grid');
@@ -182,6 +183,20 @@ async function checkout() {
     summary.append(holdBanner,
         summaryHead(booking.venueName, `Mã đơn ${formatShortCode(booking.bookingCode)} · ${bookingDate}`),
         slotList(slots, bookingDate));
+
+    if (booking.services?.length) {
+        const services = el('div', 'co-order-services');
+        services.append(el('strong', null, 'Dịch vụ bổ trợ'));
+        const serviceList = el('ul');
+        for (const service of booking.services) {
+            const item = el('li');
+            item.append(el('span', null, `${service.name} × ${service.quantity}`),
+                el('span', null, currency.format(service.subtotal ?? (Number(service.unitPrice || 0) * Number(service.quantity || 0)))));
+            serviceList.append(item);
+        }
+        services.append(serviceList);
+        summary.append(services);
+    }
 
     // Bảng giá: tiền sân, dịch vụ, giảm giá, tổng
     const lines = el('dl', 'co-lines');
@@ -218,17 +233,15 @@ async function checkout() {
         ['Họ và tên', booking.contactName || profile.fullName], ['Điện thoại', booking.contactPhone || profile.phone],
         ['Email', booking.contactEmail || sessionEmail]
     ]) {
-        totals.append(node('dt', label), value);
+        const row = el('div');
+        row.append(el('dt', null, label), el('dd', null, value || 'Chưa cập nhật'));
+        info.append(row);
     }
-    summary.append(totals);
+    contact.append(info);
 
-    showContact(contact, {
-        fullName: booking.contactName || profile.fullName,
-        phone: booking.contactPhone || profile.phone,
-        email: booking.contactEmail || sessionEmail,
-    });
-
-    const statusLabel = node('p', 'Trạng thái: ' + booking.status, { class: 'checkout-booking-status' });
+    const statusLabel = node('p', null, { class: 'checkout-booking-status' });
+    statusLabel.append(node('span', 'Trạng thái: ', { class: 'co-status-label' }),
+        node('span', statusText, { class: `co-pill co-pill--${statusTone}` }));
     contact.append(statusLabel);
 
     if (booking.status === 'confirmed' && booking.cancellationRequest?.status !== 'pending') {
@@ -243,9 +256,9 @@ async function checkout() {
             if (!await confirmAction('Bạn có muốn hủy đơn này?')) return;
             const cancellation = await write('bookings/' + bookingId + '/cancel', 'POST', { reason: values.get('reason') });
             booking.status = 'cancelled';
-            statusLabel.textContent = cancellation?.refundRequired
-                ? 'Trạng thái: Đã hủy · Đang chờ Admin xử lý hoàn tiền'
-                : 'Trạng thái: Đã hủy';
+            statusLabel.replaceChildren(
+                node('span', 'Trạng thái: ', { class: 'co-status-label' }),
+                node('span', cancellation?.refundRequired ? 'Đã hủy · Đang chờ hoàn tiền' : 'Đã hủy', { class: 'co-pill co-pill--bad' }));
             cancelAction.remove();
             if (timerId) clearInterval(timerId);
             holdBanner.classList.add('checkout-hold-banner--inactive');
