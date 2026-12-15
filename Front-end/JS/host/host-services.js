@@ -27,7 +27,15 @@ document.addEventListener("DOMContentLoaded", async () => {
         venueSelect.replaceChildren(...(venues.length
             ? venues.map(venue => new Option(venue.name, venue.id))
             : [new Option("Chưa có dữ liệu", "")]));
+        const params = new URLSearchParams(window.location.search);
+        const requestedStatus = ({ active: "Đang cung cấp", paused: "Tạm ngưng" })[params.get("status")];
+        if (requestedStatus) document.getElementById("serviceStatusFilter").value = requestedStatus;
+        const category = params.get("category") || "";
+        if ([...document.getElementById("serviceCategoryFilter").options].some(option => option.value === category)) {
+            document.getElementById("serviceCategoryFilter").value = category;
+        }
         render();
+        if (params.get("focus") === "category") document.getElementById("serviceCategoryFilter").focus({ preventScroll: true });
     }
 
     const modal = document.getElementById("serviceModal");
@@ -49,10 +57,12 @@ document.addEventListener("DOMContentLoaded", async () => {
     function render() {
         const keyword = document.getElementById("serviceSearch").value.toLowerCase();
         const status = document.getElementById("serviceStatusFilter").value;
+        const category = document.getElementById("serviceCategoryFilter").value;
 
         const filtered = services.filter(s =>
             s.name.toLowerCase().includes(keyword) &&
-            (!status || s.status === status)
+            (!status || s.status === status) &&
+            (!category || s.category === category)
         );
 
         body.innerHTML = filtered.length ? filtered.map(s => `
@@ -155,6 +165,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
     document.getElementById("serviceSearch").addEventListener("input", render);
     document.getElementById("serviceStatusFilter").addEventListener("change", render);
+    document.getElementById("serviceCategoryFilter").addEventListener("change", render);
 
     document.querySelectorAll('[data-close-modal="serviceModal"]').forEach(btn => {
         btn.addEventListener("click", () => modal.classList.remove("show"));

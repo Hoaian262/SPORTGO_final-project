@@ -30,6 +30,14 @@ document.addEventListener("DOMContentLoaded", async () => {
             status: window.hostBookingStatus.label(item.status),
             method: "—"
         }));
+        const params = new URLSearchParams(window.location.search);
+        const requestedStatus = params.get("status") || "";
+        const statusFilter = document.getElementById("bookingStatusFilter");
+        if ([...statusFilter.options].some(option => option.value === requestedStatus)) statusFilter.value = requestedStatus;
+        const periodFilter = document.getElementById("bookingPeriodFilter");
+        if ([...periodFilter.options].some(option => option.value === params.get("period"))) {
+            periodFilter.value = params.get("period") || "";
+        }
         updateVenueFilter();
         render();
 
@@ -58,6 +66,15 @@ document.addEventListener("DOMContentLoaded", async () => {
 
     function statusBadge(status) { return window.hostBookingStatus.badge(status); }
 
+    function vietnamDate(value) {
+        if (!value) return "";
+        const parts = new Intl.DateTimeFormat("en-CA", {
+            timeZone: "Asia/Ho_Chi_Minh", year: "numeric", month: "2-digit", day: "2-digit"
+        }).formatToParts(new Date(value));
+        const date = Object.fromEntries(parts.map(part => [part.type, part.value]));
+        return `${date.year}-${date.month}-${date.day}`;
+    }
+
     function updateStats() {
         document.getElementById("bookingTotal").textContent = bookings.length;
         document.getElementById("bookingPending").textContent = bookings.filter(b => b.rawStatus === "pending_payment").length;
@@ -69,12 +86,17 @@ document.addEventListener("DOMContentLoaded", async () => {
         const keyword = document.getElementById("bookingSearch").value.toLowerCase();
         const status = document.getElementById("bookingStatusFilter").value;
         const venue = document.getElementById("bookingVenueFilter").value;
+        const period = document.getElementById("bookingPeriodFilter").value;
+        const today = vietnamDate(new Date());
 
         const filtered = bookings.filter(b =>
             (String(b.id || "").toLowerCase().includes(keyword) ||
                 String(b.customer || "").toLowerCase().includes(keyword) ||
                 String(b.venue || "").toLowerCase().includes(keyword)) &&
-            (!status || window.hostBookingStatus.key(b.rawStatus) === window.hostBookingStatus.key(status)) &&
+            (!status || (status === "paid"
+                ? ["confirmed", "in_progress", "paid"].includes(window.hostBookingStatus.key(b.rawStatus))
+                : window.hostBookingStatus.key(b.rawStatus) === window.hostBookingStatus.key(status))) &&
+            (period !== "today" || vietnamDate(b.startAt) === today) &&
             (!venue || b.venue === venue)
         );
 
@@ -135,6 +157,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
     document.getElementById("bookingSearch").addEventListener("input", render);
     document.getElementById("bookingStatusFilter").addEventListener("change", render);
+    document.getElementById("bookingPeriodFilter").addEventListener("change", render);
     document.getElementById("bookingVenueFilter").addEventListener("change", render);
 
     // Xuất CSV

@@ -25,6 +25,9 @@ document.addEventListener("DOMContentLoaded", async () => {
             quantity: venue.courtCount ?? 0,
             status: statusLabel(venue.status)
         }));
+        const requestedStatus = new URLSearchParams(window.location.search).get("status");
+        const statusLabels = { approved: "Đang hoạt động", pending: "Chờ kiểm duyệt", suspended: "Tạm ngưng", rejected: "Bị từ chối", draft: "Bản nháp" };
+        if (statusLabels[requestedStatus]) document.getElementById("venueStatusFilter").value = statusLabels[requestedStatus];
         render();
     }
 

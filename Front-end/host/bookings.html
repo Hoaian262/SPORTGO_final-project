@@ -40,18 +40,19 @@
     <section class="page-heading"><div><p class="welcome-text">THEO DÕI GIAO DỊCH</p><h1>Quản lý đặt sân</h1><p class="page-description">Theo dõi các lượt đặt sân phát sinh tại những sân bạn quản lý.</p></div></section>
 
     <section class="stats-grid">
-        <div class="stat-card"><div class="stat-card-top"><div class="stat-icon green"><i class="fa-solid fa-clipboard-list"></i></div><span class="stat-label">TỔNG LƯỢT ĐẶT</span></div><h2 id="bookingTotal">-</h2><p>Tất cả lượt đặt</p></div>
-        <div class="stat-card"><div class="stat-card-top"><div class="stat-icon orange"><i class="fa-solid fa-hourglass-half"></i></div><span class="stat-label">CHỜ THANH TOÁN</span></div><h2 id="bookingPending">-</h2><p>Đang chờ thanh toán</p></div>
-        <div class="stat-card"><div class="stat-card-top"><div class="stat-icon blue"><i class="fa-solid fa-circle-check"></i></div><span class="stat-label">ĐÃ THANH TOÁN</span></div><h2 id="bookingPaid">-</h2><p>Đã thanh toán thành công</p></div>
-        <div class="stat-card"><div class="stat-card-top"><div class="stat-icon lime"><i class="fa-solid fa-flag-checkered"></i></div><span class="stat-label">ĐÃ HOÀN THÀNH</span></div><h2 id="bookingCompleted">-</h2><p>Đã sử dụng sân</p></div>
+        <a class="stat-card stat-card-link" href="/host/bookings.html#bookingList"><div class="stat-card-top"><div class="stat-icon green"><i class="fa-solid fa-clipboard-list"></i></div><span class="stat-label">TỔNG LƯỢT ĐẶT</span></div><h2 id="bookingTotal">-</h2><p>Tất cả lượt đặt</p></a>
+        <a class="stat-card stat-card-link" href="/host/bookings.html?status=pending_payment#bookingList"><div class="stat-card-top"><div class="stat-icon orange"><i class="fa-solid fa-hourglass-half"></i></div><span class="stat-label">CHỜ THANH TOÁN</span></div><h2 id="bookingPending">-</h2><p>Đang chờ thanh toán</p></a>
+        <a class="stat-card stat-card-link" href="/host/bookings.html?status=paid#bookingList"><div class="stat-card-top"><div class="stat-icon blue"><i class="fa-solid fa-circle-check"></i></div><span class="stat-label">ĐÃ THANH TOÁN</span></div><h2 id="bookingPaid">-</h2><p>Đã thanh toán thành công</p></a>
+        <a class="stat-card stat-card-link" href="/host/bookings.html?status=completed#bookingList"><div class="stat-card-top"><div class="stat-icon lime"><i class="fa-solid fa-flag-checkered"></i></div><span class="stat-label">ĐÃ HOÀN THÀNH</span></div><h2 id="bookingCompleted">-</h2><p>Đã sử dụng sân</p></a>
     </section>
 
-    <section class="content-card">
+    <section class="content-card" id="bookingList">
         <div class="card-heading"><div><h3>Danh sách lượt đặt sân</h3><p>Tra cứu và theo dõi thông tin đặt sân</p></div><button class="btn btn-secondary" id="exportBookings"><i class="fa-solid fa-file-export"></i>Xuất CSV</button></div>
         <div class="page-toolbar">
             <div class="toolbar-left">
                 <div class="search-box"><i class="fa-solid fa-search"></i><input class="form-control" id="bookingSearch" placeholder="Mã đơn, tên khách hàng, tên sân..."></div>
-                <select class="form-select filter-select" id="bookingStatusFilter"><option value="">Tất cả trạng thái</option><option value="pending_payment">Chờ thanh toán</option><option value="confirmed">Đã đặt</option><option value="in_progress">Đang sử dụng sân</option><option value="completed">Hoàn tất sử dụng sân</option><option value="cancelled">Đã hủy đặt sân</option></select>
+                <select class="form-select filter-select" id="bookingStatusFilter"><option value="">Tất cả trạng thái</option><option value="pending_payment">Chờ thanh toán</option><option value="paid">Đã thanh toán (gồm đã xác nhận và đang sử dụng)</option><option value="confirmed">Đã đặt</option><option value="in_progress">Đang sử dụng sân</option><option value="completed">Hoàn tất sử dụng sân</option><option value="cancelled">Đã hủy đặt sân</option></select>
+                <select class="form-select filter-select" id="bookingPeriodFilter"><option value="">Tất cả thời gian</option><option value="today">Hôm nay</option></select>
                 <select class="form-select filter-select" id="bookingVenueFilter"><option value="">Chưa có dữ liệu</option></select>
             </div>
         </div>

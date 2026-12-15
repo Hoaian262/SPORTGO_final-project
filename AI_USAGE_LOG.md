@@ -353,3 +353,9 @@
 - UI trước đây chỉ gọi `page=1`, trong khi API trả tối đa 30 đơn/trang. Trang nay tải tuần tự các trang và loại trùng theo id. API khi đọc hiển thị `pending_payment` đã quá hạn là `expired`, và `confirmed` có toàn bộ khung sân kết thúc là `completed`, cùng quy tắc với luồng lịch sử Customer; không ghi cập nhật trạng thái vào DB trong truy vấn này.
 - Đối chiếu chỉ đọc database development của SportGo Host 01: 5 đơn (1 confirmed, 1 cancelled, 3 expired); không có pending quá hạn, confirmed đã kết thúc chưa hoàn thành hoặc đơn thiếu chi tiết sân. Tổng 5 nhỏ hơn giới hạn 30 nên dữ liệu hiện tại không thiếu ở trang đầu; lỗi phân trang sẽ gây thiếu nếu sau này vượt 30.
 - Không chỉnh sửa bản ghi booking nào.
+
+## 15/12/2026 — Điều hướng từ các thẻ số liệu Host
+
+- Biến các thẻ KPI trên Tổng quan, Quản lý sân, Dịch vụ bổ trợ và Quản lý đặt sân thành liên kết bàn phím/click được, dẫn tới khu vực danh sách và áp dụng trạng thái phù hợp.
+- Bổ sung lọc nhóm dịch vụ, lọc đơn đặt hôm nay theo múi giờ Việt Nam; thẻ đã thanh toán lọc cùng nhóm trạng thái mà KPI đang đếm.
+- Xác minh bằng rà soát thay đổi, kiểm tra cú pháp JavaScript và `git diff --check`
