@@ -21,11 +21,15 @@ document.addEventListener("DOMContentLoaded", async () => {
                 article.classList.add("notification-item-link");
                 article.tabIndex = 0;
                 article.setAttribute("role", "link");
-                article.addEventListener("click", () => window.location.assign(bookingLink));
+                article.addEventListener("click", () => {
+                    if (window.hostNavigate) window.hostNavigate(bookingLink);
+                    else window.location.assign(bookingLink);
+                });
                 article.addEventListener("keydown", event => {
                     if (event.key === "Enter" || event.key === " ") {
                         event.preventDefault();
-                        window.location.assign(bookingLink);
+                        if (window.hostNavigate) window.hostNavigate(bookingLink);
+                        else window.location.assign(bookingLink);
                     }
                 });
             }
@@ -33,7 +37,8 @@ document.addEventListener("DOMContentLoaded", async () => {
             return article;
         }));
     } catch (error) {
-        list.innerHTML = `<div class="empty-state"><p>${escapeHtml(error.message)}</p></div>`;
+        console.error("Host notifications could not be loaded", error);
+        list.innerHTML = '<div class="empty-state"><i class="fa-solid fa-triangle-exclamation"></i><p>Không tải được thông báo. Vui lòng tải lại trang.</p></div>';
     }
 
     function escapeHtml(value) {

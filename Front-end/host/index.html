@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Host Dashboard | SportGo</title>
+    <title>Tổng quan chủ sân | SportGo</title>
     <link rel="icon" type="image/x-icon" href="../images/favicon-sportgo.ico">
 
     <!-- Google Fonts -->
@@ -17,7 +17,7 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
 
     <!-- CSS -->
-    <link rel="stylesheet" href="../CSS/host.css">
+    <link rel="stylesheet" href="../CSS/host.css?v=5">
     <link rel="stylesheet" href="../CSS/host-support.css">
     <link rel="stylesheet" href="../CSS/host-business-advisor.css">
     <link rel="stylesheet" href="../CSS/responsive.css?v=4">
@@ -40,7 +40,7 @@
                 </button>
             </div>
 
-            <div class="sidebar-label">MENU CHÍNH</div>
+            <div class="sidebar-label">CHỨC NĂNG CHÍNH</div>
 
             <nav class="sidebar-menu">
 
@@ -108,7 +108,7 @@
                     </button>
 
                     <div class="breadcrumb">
-                        <span>Host</span>
+                        <span>Chủ sân</span>
                         <i class="fa-solid fa-chevron-right"></i>
                         <strong>Tổng quan</strong>
                     </div>
@@ -131,12 +131,12 @@
 
                             <img
                                 src="https://ui-avatars.com/api/?name=Host+SportGo&background=005B3B&color=fff"
-                                alt="Avatar"
+                                alt="Ảnh đại diện"
                                 class="header-avatar"
                             >
 
                             <div class="profile-info">
-                                <strong>Host SportGo</strong>
+                                <strong>Chủ sân SportGo</strong>
                                 <span>Chủ sân</span>
                             </div>
 
@@ -150,11 +150,11 @@
                             <div class="dropdown-user">
                                 <img
                                     src="https://ui-avatars.com/api/?name=Host+SportGo&background=005B3B&color=fff"
-                                    alt="Avatar"
+                                    alt="Ảnh đại diện"
                                 >
 
                                 <div>
-                                    <strong>Host SportGo</strong>
+                                    <strong>Chủ sân SportGo</strong>
                                     <span>host@sportgo.vn</span>
                                 </div>
                             </div>
@@ -214,7 +214,7 @@
                 <!-- STATISTICS -->
                 <section class="stats-grid">
 
-                    <div class="stat-card">
+                    <a class="stat-card stat-card-link" href="/host/venues.html#venueList">
                         <div class="stat-card-top">
                             <div class="stat-icon green">
                                 <i class="fa-solid fa-building"></i>
@@ -226,10 +226,10 @@
                         <h2 id="totalVenues">-</h2>
 
                         <p>Sân thuộc quyền quản lý</p>
-                    </div>
+                    </a>
 
 
-                    <div class="stat-card">
+                    <a class="stat-card stat-card-link" href="/host/venues.html?status=approved#venueList">
                         <div class="stat-card-top">
                             <div class="stat-icon lime">
                                 <i class="fa-solid fa-circle-check"></i>
@@ -241,10 +241,10 @@
                         <h2 id="activeVenues">-</h2>
 
                         <p>Sân đang cung cấp dịch vụ</p>
-                    </div>
+                    </a>
 
 
-                    <div class="stat-card">
+                    <a class="stat-card stat-card-link" href="/host/bookings.html#bookingList">
                         <div class="stat-card-top">
                             <div class="stat-icon blue">
                                 <i class="fa-solid fa-calendar-check"></i>
@@ -256,10 +256,10 @@
                         <h2 id="totalBookings">-</h2>
 
                         <p>Lượt đặt trong tháng</p>
-                    </div>
+                    </a>
 
 
-                    <div class="stat-card">
+                    <a class="stat-card stat-card-link" href="/host/bookings.html?period=today#bookingList">
                         <div class="stat-card-top">
                             <div class="stat-icon orange">
                                 <i class="fa-solid fa-clock"></i>
@@ -271,7 +271,7 @@
                         <h2 id="todayBookings">-</h2>
 
                         <p>Lượt đặt trong ngày</p>
-                    </div>
+                    </a>
 
                 </section>
 
@@ -296,7 +296,7 @@
                             <aside class="advisor-evidence"><h3>Nhìn nhanh vào dữ liệu</h3><div id="advisorBands"></div><div id="advisorVenues"></div></aside>
                         </div>
                         <details class="advisor-method"><summary>Cách đọc số liệu và giới hạn phân tích</summary>
-                            <p>Chỉ sử dụng dữ liệu của tài khoản Host đang đăng nhập, trên toàn bộ bản ghi trong kỳ. Kỳ gồm các ngày đã kết thúc, theo giờ Việt Nam; so sánh với số ngày tương đương ngay trước đó.</p>
+                            <p>Chỉ sử dụng dữ liệu của tài khoản chủ sân đang đăng nhập, trên toàn bộ bản ghi trong kỳ. Kỳ gồm các ngày đã kết thúc, theo giờ Việt Nam; so sánh với số ngày tương đương ngay trước đó.</p>
                             <p>Đơn mới tính theo ngày tạo; thanh toán tính theo ngày giao dịch thành công, chưa trừ hoàn tiền và chi phí. Tỷ lệ khung giờ là số khung có trạng thái đã đặt chia cho tổng khung đã mở bán trong kỳ, không tính khung bị khóa; không phải tỷ lệ sử dụng theo số giờ.</p>
                         </details>
                     </div>
@@ -348,35 +348,38 @@
 
                             <div class="status-item">
                                 <div class="status-item-info">
-                                    <span class="status-dot confirmed"></span>
-                                    <span>Đã thanh toán</span>
+                                    <span class="status-dot booking-status-dot booking-status--confirmed"></span>
+                                    <span>Đã đặt</span>
                                 </div>
-                                <strong>-</strong>
+                                <strong data-booking-status="confirmed">-</strong>
                             </div>
 
                             <div class="status-item">
                                 <div class="status-item-info">
-                                    <span class="status-dot pending"></span>
+                                    <span class="status-dot booking-status-dot booking-status--pending-payment"></span>
                                     <span>Chờ thanh toán</span>
                                 </div>
-                                <strong>-</strong>
+                                <strong data-booking-status="pending_payment">-</strong>
                             </div>
 
                             <div class="status-item">
                                 <div class="status-item-info">
-                                    <span class="status-dot completed"></span>
-                                    <span>Đã hoàn thành</span>
+                                    <span class="status-dot booking-status-dot booking-status--completed"></span>
+                                    <span>Hoàn tất sử dụng sân</span>
                                 </div>
-                                <strong>-</strong>
+                                <strong data-booking-status="completed">-</strong>
                             </div>
 
                             <div class="status-item">
                                 <div class="status-item-info">
-                                    <span class="status-dot cancelled"></span>
-                                    <span>Đã hủy</span>
+                                    <span class="status-dot booking-status-dot booking-status--cancelled"></span>
+                                    <span>Đã hủy đặt sân</span>
                                 </div>
-                                <strong>-</strong>
+                                <strong data-booking-status="cancelled">-</strong>
                             </div>
+
+                            <div class="status-item"><div class="status-item-info"><span class="status-dot booking-status-dot booking-status--expired"></span><span>Đã hết hạn</span></div><strong data-booking-status="expired">-</strong></div>
+                            <div class="status-item"><div class="status-item-info"><span class="status-dot booking-status-dot booking-status--in-progress"></span><span>Đang sử dụng sân</span></div><strong data-booking-status="in_progress">-</strong></div>
 
                         </div>
 
@@ -462,10 +465,12 @@
     <script src="../JS/api.js?v=2"></script>
     <script src="../JS/host/host-layout.js"></script>
     <script src="../JS/host/host-support.js"></script>
+    <script src="../JS/host/host-booking-status.js?v=1"></script>
 
     <!-- DASHBOARD JS -->
-    <script src="../JS/host/host-dashboard.js"></script>
+    <script type="module" src="../JS/host/host-dashboard.js?v=3"></script>
     <script src="../JS/host/host-business-advisor.js"></script>
+    <script src="../JS/host/host-navigation-cache.js?v=1"></script>
 
 </body>
 </html>

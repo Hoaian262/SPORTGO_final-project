@@ -1,3 +1,4 @@
+import { searchRows } from '../search.js';
 
 document.addEventListener("DOMContentLoaded", async () => {
     if (window.hostReady && !(await window.hostReady)) return;
@@ -5,6 +6,8 @@ document.addEventListener("DOMContentLoaded", async () => {
     if (!body) return;
 
     let services = [];
+    const categoryNames = { equipment: "Dụng cụ thể thao", drinks: "Đồ uống", amenities: "Tiện ích", other: "Khác", unclassified: "Chưa phân nhóm" };
+    const categoryLabel = value => categoryNames[value] || categoryNames.unclassified;
     const api = window.sportGoApi;
 
     function statusLabel(active) {
@@ -18,14 +21,22 @@ document.addEventListener("DOMContentLoaded", async () => {
         ]);
         services = serviceRows.map(service => ({
             ...service,
-            category: service.unit || "Dịch vụ",
+            category: service.category || "unclassified",
             status: statusLabel(service.active)
         }));
         const venueSelect = document.getElementById("serviceVenue");
         venueSelect.replaceChildren(...(venues.length
             ? venues.map(venue => new Option(venue.name, venue.id))
             : [new Option("Chưa có dữ liệu", "")]));
+        const params = new URLSearchParams(window.location.search);
+        const requestedStatus = ({ active: "Đang cung cấp", paused: "Tạm ngưng" })[params.get("status")];
+        if (requestedStatus) document.getElementById("serviceStatusFilter").value = requestedStatus;
+        const category = params.get("category") || "";
+        if ([...document.getElementById("serviceCategoryFilter").options].some(option => option.value === category)) {
+            document.getElementById("serviceCategoryFilter").value = category;
+        }
         render();
+        if (params.get("focus") === "category") document.getElementById("serviceCategoryFilter").focus({ preventScroll: true });
     }
 
     const modal = document.getElementById("serviceModal");
@@ -41,24 +52,27 @@ document.addEventListener("DOMContentLoaded", async () => {
         document.getElementById("serviceCount").textContent = services.length;
         document.getElementById("serviceActive").textContent = services.filter(s => s.status === "Đang cung cấp").length;
         document.getElementById("servicePaused").textContent = services.filter(s => s.status === "Tạm ngưng").length;
-        document.getElementById("serviceTypes").textContent = new Set(services.map(s => s.category)).size;
+        document.getElementById("serviceTypes").textContent = new Set(services.filter(s => s.category !== "unclassified" && categoryNames[s.category]).map(s => s.category)).size;
     }
 
     function render() {
-        const keyword = document.getElementById("serviceSearch").value.toLowerCase();
+        const searchInput = document.getElementById("serviceSearch");
         const status = document.getElementById("serviceStatusFilter").value;
+        const category = document.getElementById("serviceCategoryFilter").value;
 
-        const filtered = services.filter(s =>
-            s.name.toLowerCase().includes(keyword) &&
-            (!status || s.status === status)
+        const eligible = services.filter(s =>
+            (!status || s.status === status) &&
+            (!category || s.category === category)
         );
+        const filtered = searchRows(eligible, searchInput, s => ({ name: s.name }));
 
         body.innerHTML = filtered.length ? filtered.map(s => `
             <tr>
                 <td><strong>${escapeHTML(s.name)}</strong></td>
-                <td>${escapeHTML(s.category)}</td>
+                <td>${escapeHTML(categoryLabel(s.category))}</td>
+                <td>${escapeHTML(s.unit || "Chưa có đơn vị")}</td>
                 <td>${escapeHTML(s.venue)}</td>
-                <td><strong>${s.price.toLocaleString("vi-VN")}đ</strong></td>
+                <td><strong>${s.price.toLocaleString("vi-VN")}đ${s.unit ? "/" + escapeHTML(s.unit) : ""}</strong></td>
                 <td>${escapeHTML(s.description || "")}</td>
                 <td><span class="status-badge ${s.status === "Đang cung cấp" ? "success" : "neutral"}">${s.status}</span></td>
                 <td>
@@ -69,7 +83,7 @@ document.addEventListener("DOMContentLoaded", async () => {
                     </div>
                 </td>
             </tr>
-        `).join("") : `<tr><td colspan="7"><div class="empty-state"><i class="fa-solid fa-concierge-bell"></i><p>Không tìm thấy dịch vụ.</p></div></td></tr>`;
+        `).join("") : `<tr><td colspan="8"><div class="empty-state"><i class="fa-solid fa-concierge-bell"></i><p>Không tìm thấy dịch vụ.</p></div></td></tr>`;
 
         updateStats();
     }
@@ -81,7 +95,8 @@ document.addEventListener("DOMContentLoaded", async () => {
 
         if (service) {
             document.getElementById("serviceName").value = service.name;
-            document.getElementById("serviceCategory").value = service.unit || "";
+            document.getElementById("serviceCategory").value = service.category || "unclassified";
+            document.getElementById("serviceUnit").value = service.unit || "";
             document.getElementById("serviceVenue").value = service.venueId;
             document.getElementById("servicePrice").value = service.price;
             document.getElementById("serviceDescription").value = service.description;
@@ -106,14 +121,14 @@ document.addEventListener("DOMContentLoaded", async () => {
             active: document.getElementById("serviceStatus").value === "Đang cung cấp"
         };
 
-        if (!data.name || data.price < 0) return;
+        if (!data.name || !Number.isFinite(data.price) || data.price < 0 || !document.getElementById("serviceUnit").value.trim()) return;
 
         try {
             const path = "host/venues/" + encodeURIComponent(data.venueId) + "/services" + (id ? "/" + encodeURIComponent(id) : "");
             await api.request(path, {
                 method: id ? "PUT" : "POST", auth: true,
                 body: { name: data.name, description: data.description || null,
-                    price: data.price, unit: document.getElementById("serviceCategory").value || null,
+                    price: data.price, category: document.getElementById("serviceCategory").value, unit: document.getElementById("serviceUnit").value.trim(),
                     active: data.active }
             });
             modal.classList.remove("show");
@@ -137,7 +152,7 @@ document.addEventListener("DOMContentLoaded", async () => {
             api.request("host/venues/" + encodeURIComponent(service.venueId) + "/services/" + encodeURIComponent(id), {
                 method: "PUT", auth: true,
                 body: { name: service.name, description: service.description || null,
-                    price: service.price, unit: service.unit || null, active: !service.active }
+                    price: service.price, unit: service.unit || null, category: service.category || "unclassified", active: !service.active }
             }).then(load).then(() => showToast("Đã cập nhật trạng thái dịch vụ."))
                 .catch(error => showToast(error.message, "error"));
         }
@@ -151,6 +166,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
     document.getElementById("serviceSearch").addEventListener("input", render);
     document.getElementById("serviceStatusFilter").addEventListener("change", render);
+    document.getElementById("serviceCategoryFilter").addEventListener("change", render);
 
     document.querySelectorAll('[data-close-modal="serviceModal"]').forEach(btn => {
         btn.addEventListener("click", () => modal.classList.remove("show"));

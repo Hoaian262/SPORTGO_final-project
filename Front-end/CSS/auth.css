@@ -35,6 +35,14 @@ main .sg-live-panel.sg-auth {
 }
 .sg-auth * { box-sizing: border-box; }
 
+@media (min-width: 769px) {
+    main .sg-live-panel.sg-auth:is([data-mode="register"], [data-mode="login"]) {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .sg-auth[data-mode="register"] .sg-auth-brand { order: 1; }
+    .sg-auth .sg-auth-brand { z-index: 1; }
+}
+
 /* ---------- Nửa thương hiệu ---------- */
 .sg-auth-brand {
     position: relative; isolation: isolate; display: flex; flex-direction: column; justify-content: flex-end;
@@ -43,9 +51,13 @@ main .sg-live-panel.sg-auth {
                 url('../images/court-header.jpeg') center / cover;
 }
 .sg-auth-court {
-    position: absolute; z-index: -1; top: 24px; left: 10%; width: 104%;
-    fill: none; stroke: #b7ed62; stroke-width: 1.6; opacity: .75;
-    transform: perspective(600px) rotateX(48deg) rotateZ(-24deg);
+    align-self: flex-end;
+    width: min(65%, 250px);
+    height: auto;
+    flex: none;
+    margin: -24px 0 12px;
+    fill: none; stroke: #b7ed62; stroke-width: 1.6; opacity: .6;
+    transform: scaleY(.7) skewX(-18deg) rotate(-10deg);
 }
 .sg-auth-court path { stroke-dasharray: 100; animation: auth-draw 1.8s ease-out backwards; }
 .sg-auth-court path:nth-child(2) { animation-delay: .4s; }
@@ -155,7 +167,6 @@ main .sg-live-panel.sg-auth {
     }
     .auth-page .sg-auth .sg-auth-headline { font-size: clamp(2.25rem, 11vw, 3.5rem); }
     .auth-page .sg-auth-lead { max-width: 32rem; margin: 8px 0 0; font-size: .84rem; }
-    .auth-page .sg-auth-court { top: -35px; left: 30%; width: 72%; opacity: .42; }
     .auth-page .sg-auth-brand ul { display: none; }
     .auth-page .sg-auth-main { max-width: 520px; padding: 28px clamp(20px, 6vw, 36px); }
     .auth-page .sg-auth .sg-auth-main h1 { font-size: clamp(1.5rem, 5vw, 1.9rem); }
@@ -177,7 +188,7 @@ main .sg-live-panel.sg-auth {
     .sg-auth-headline span { display: inline; }
     .sg-auth-lead { margin: 8px 0 0; font-size: .9rem; }
     .sg-auth-brand ul { display: none; }
-    .sg-auth-court { top: -10px; left: 40%; width: 75%; opacity: .45; }
+    .sg-auth-court { display: none; }
     .sg-auth-main { padding: 28px 20px; }
 }
 .auth-page .header-actions--guest .auth-link--primary { background: transparent; }
@@ -188,7 +199,6 @@ main .sg-live-panel.sg-auth {
     .auth-page .sg-auth-brand { min-height: 142px; padding: 14px 16px; }
     .auth-page .sg-auth .sg-auth-headline { font-size: clamp(2rem, 10vw, 2.8rem); }
     .auth-page .sg-auth-lead { max-width: 19rem; font-size: .78rem; }
-    .auth-page .sg-auth-court { top: -38px; left: 28%; width: 78%; }
     .auth-page .sg-auth-main { padding: 20px 16px 18px; }
     .auth-page .sg-auth .sg-auth-main h1 { margin-bottom: 5px; font-size: 1.42rem; }
     .auth-page .sg-auth .sg-auth-main h1.sg-auth-display-title { margin-top: .2rem; margin-bottom: .55rem; font-size: clamp(1.85rem, 8vw, 2.25rem); line-height: 1.2; }

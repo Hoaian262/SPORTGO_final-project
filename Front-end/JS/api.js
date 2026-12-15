@@ -35,6 +35,7 @@
     function save(value) {
         sessionVersion++;
         refreshing = null;
+        sessionStorage.removeItem('sportgo.showWishlist');
         store(value);
     }
 
@@ -74,6 +75,11 @@
             const error = new Error(data?.title || 'Không thể xử lý yêu cầu. Vui lòng thử lại.');
             error.status = response.status;
             throw error;
+        }
+        // Presentation hint for the next page while the header rechecks auth/me.
+        if (path === 'auth/me' && auth && version === sessionVersion) {
+            if (data?.role === 'customer') sessionStorage.setItem('sportgo.showWishlist', '1');
+            else sessionStorage.removeItem('sportgo.showWishlist');
         }
         return data;
     }

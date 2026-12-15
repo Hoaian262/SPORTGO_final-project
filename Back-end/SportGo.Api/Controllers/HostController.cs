@@ -55,6 +55,17 @@ public sealed class HostController(ManagementRepository management) : Controller
         return venue is null ? NotFound() : Ok(venue);
     }
 
+    [HttpPut("venues/{id:guid}/status")]
+    public async Task<IActionResult> SetVenueStatus(Guid id, VenueStatusRequest request,
+        CancellationToken cancellationToken)
+    {
+        var venue = await management.SetVenueAvailabilityAsync(id, HostId, request.Active!.Value,
+            cancellationToken);
+        return venue is null
+            ? Conflict("Only an owned approved or suspended venue can change availability.")
+            : Ok(venue);
+    }
+
     [HttpDelete("venues/{id:guid}")]
     public async Task<IActionResult> Delete(Guid id, CancellationToken cancellationToken)
     {
@@ -70,4 +81,5 @@ public sealed class HostController(ManagementRepository management) : Controller
     public sealed record VenueUpdate([Required, StringLength(120)] string Name,
         [Required, StringLength(300)] string Address, [StringLength(120)] string? District,
         [StringLength(2000)] string? Description, [StringLength(500)] string? CoverImage);
+    public sealed record VenueStatusRequest([Required] bool? Active);
 }

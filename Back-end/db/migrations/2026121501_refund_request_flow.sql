@@ -9,16 +9,11 @@ BEGIN
     SELECT pg_get_functiondef('public.cancel_booking(uuid,uuid,text)'::regprocedure)
     INTO function_definition;
 
-    function_definition := replace(function_definition,
-        $$    -- Only Admin can cancel paid bookings
-    IF v_booking.status = 'confirmed'
-       AND v_actor.role <> 'admin'
-    THEN
-        RAISE EXCEPTION
-            'ADMIN_APPROVAL_REQUIRED';
-    END IF;$$,
-        $$    -- Customers may request cancellation and refund for their own paid booking.
-    -- The refund remains pending until an admin confirms it.$$);
+    -- Older installations contain an Admin-only guard. Remove that guard using
+    -- whitespace-tolerant matching so customers can submit their own request.
+    function_definition := regexp_replace(function_definition,
+        $$\s*-- Only Admin can cancel paid bookings\s*IF v_booking\.status = 'confirmed'\s*AND v_actor\.role <> 'admin'\s*THEN\s*RAISE EXCEPTION\s*'ADMIN_APPROVAL_REQUIRED';\s*END IF;$$,
+        E'\n', 'g');
 
     EXECUTE function_definition;
 END

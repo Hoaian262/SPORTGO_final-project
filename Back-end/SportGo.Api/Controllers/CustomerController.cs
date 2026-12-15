@@ -70,7 +70,7 @@ public sealed class CustomerController(CustomerRepository customer) : Controller
         var reviewId = await customer.CreateReviewAsync(CustomerId, bookingId, request.Rating,
             request.Comment?.Trim(), cancellationToken);
         return reviewId is null
-            ? Problem(statusCode: 409, title: "A completed booking without an existing review is required.")
+            ? Problem(statusCode: 409, title: "A successfully paid booking without an existing review is required.")
             : StatusCode(201, new { id = reviewId });
     }
 
