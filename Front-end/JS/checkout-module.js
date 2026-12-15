@@ -44,7 +44,7 @@ const ERRORS = {
     INVALID_DISCOUNT_AMOUNT: 'Số tiền giảm giá không hợp lệ.',
     INVALID_PAYMENT_AMOUNT: 'Số tiền thanh toán không hợp lệ. Vui lòng thử lại.',
     BOOKING_EXPIRED: 'Thời gian giữ chỗ đã hết. Vui lòng thực hiện đặt sân lại.',
-    PAYMENT_ALREADY_INITIATED: 'Đơn đã tạo giao dịch thanh toán nên không thể đổi mã hoặc dịch vụ. Hãy kiểm tra kết quả thanh toán.',
+    PAYMENT_ALREADY_INITIATED: 'Đơn đã có giao dịch thanh toán nên không thể xóa. Vui lòng kiểm tra trạng thái thanh toán.',
     INVALID_BOOKING_STATUS: 'Đơn đặt sân hiện không thể thực hiện thanh toán.',
     SERVICE_NOT_AVAILABLE: 'Một dịch vụ đã chọn hiện không còn khả dụng.'
 };
@@ -606,7 +606,32 @@ async function checkout() {
         const pay = node('button', null, { type: 'submit', class: 'co-pay' });
         const lock = node('span', '🔒', { 'aria-hidden': 'true' });
         pay.append(lock, payLabel);
-        payCard.append(method, pay, el('p', 'co-note', 'Bạn sẽ được chuyển sang cổng VNPay để hoàn tất thanh toán.'));
+        const back = node('button', 'Quay lại', { type: 'button', class: 'co-back' });
+        payCard.append(method, pay, back,
+            el('p', 'co-note', 'Nếu quay lại, đơn đang giữ sân và dữ liệu liên quan sẽ bị xóa.'));
+
+        back.addEventListener('click', async () => {
+            if (!await confirmAction('Quay lại và xóa đơn đang giữ sân? Khung giờ sẽ được mở lại cho khách khác.')) return;
+            back.disabled = true;
+            status.textContent = 'Đang xóa đơn và giải phóng khung giờ…';
+            try {
+                await write(route, 'DELETE');
+                sessionStorage.removeItem('sportgoApiPendingBooking');
+                sessionStorage.removeItem('sportgo.paymentBooking');
+                const destination = new URL('courts-details.html', location.href);
+                destination.searchParams.set('id', booking.venueId);
+                destination.searchParams.set('source', 'api');
+                if (slots[0]?.startAt) {
+                    destination.searchParams.set('date', new Intl.DateTimeFormat('sv-SE', {
+                        timeZone: 'Asia/Ho_Chi_Minh'
+                    }).format(new Date(slots[0].startAt)));
+                }
+                location.replace(destination.href);
+            } catch (error) {
+                status.textContent = friendly(error).message;
+                back.disabled = false;
+            }
+        });
 
         paymentForm.append(servicesCard, voucherCard, payCard);
         main.append(paymentForm);

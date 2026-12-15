@@ -27,6 +27,12 @@ public sealed class BookingRepository(DbConnectionFactory database)
             SELECT public.request_booking_cancellation(@customerId, @id, @reason)::text
             """, new { customerId, id, reason }, cancellationToken);
 
+    public Task<JsonElement?> AbandonPendingAsync(Guid customerId, Guid id,
+        CancellationToken cancellationToken) =>
+        QueryJsonAsync("""
+            SELECT public.abandon_pending_booking(@customerId, @id)::text
+            """, new { customerId, id }, cancellationToken);
+
     public async Task<IEnumerable<BookingSummary>> ListAsync(Guid customerId, int page, int pageSize,
         CancellationToken cancellationToken)
     {

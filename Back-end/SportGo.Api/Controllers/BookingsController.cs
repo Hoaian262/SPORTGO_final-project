@@ -60,6 +60,11 @@ public sealed class BookingsController(BookingRepository bookings, BookingServic
         ExecuteAsync(() => bookings.RequestCancellationAsync(CustomerId, id, request.Reason.Trim(), cancellationToken),
             value => Ok(value));
 
+    [HttpDelete("{id:guid}")]
+    public Task<IActionResult> AbandonPending(Guid id, CancellationToken cancellationToken) =>
+        ExecuteAsync(() => bookings.AbandonPendingAsync(CustomerId, id, cancellationToken),
+            _ => NoContent());
+
     private Guid CustomerId => ((UserProfile)HttpContext.Items[typeof(UserProfile)]!).Id;
 
     private async Task<IActionResult> ExecuteAsync(Func<Task<JsonElement?>> operation,

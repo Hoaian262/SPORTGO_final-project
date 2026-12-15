@@ -21,6 +21,7 @@ URL phát triển là `http://localhost:5292`. OpenAPI hiển thị tại `/swag
 | GET /api/bookings | Customer | Danh sách đơn của người gọi, hỗ trợ page và pageSize |
 | GET /api/bookings/{id} | Customer | Chi tiết đơn, slot, dịch vụ, trạng thái thanh toán và `voucherCode` của mã đang giữ hoặc đã sử dụng (null nếu không có) |
 | POST /api/bookings | Customer | Nhận venueId, slotIds, contactName, contactPhone, contactEmail và note. Trả 201; mã mới theo dạng `SG-YYYYMMDD-NNNN` (ngày tạo theo giờ Việt Nam, số thứ tự đệm tối thiểu 4 chữ số), mã cũ được giữ nguyên |
+| DELETE /api/bookings/{id} | Customer | Xóa hẳn đơn `pending_payment` chưa tạo giao dịch, xóa dữ liệu liên quan và giải phóng các khung giờ; trả 204. Từ chối xóa nếu đơn đã có giao dịch thanh toán |
 | PUT /api/bookings/{id}/checkout | Customer | Nhận services gồm serviceId và quantity, cùng voucherCode tùy chọn |
 | POST /api/bookings/{id}/cancel | Customer | Nhận reason; đơn đã thanh toán hợp lệ sẽ chuyển `cancelled` và tạo refund `pending` để Admin xử lý |
 | GET /api/customer/wishlist | Customer | Địa điểm yêu thích đang công khai |
