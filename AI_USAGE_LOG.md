@@ -313,3 +313,9 @@
 - Codex truy vấn PostgreSQL trong transaction chỉ đọc: 115 quy tắc giá gồm 114 bản ghi `day_of_week = NULL` và 1 bản ghi `day_of_week = 0`; không thấy các giá trị ngày sai khác. `NULL` được API/website khách dùng cho quy tắc áp dụng mọi ngày, nên không sửa các bản ghi này.
 - Cập nhật bảng Host để hiện “Mọi ngày” cho quy tắc NULL, đưa quy tắc đó vào kết quả lọc từng thứ, và cho phép lưu/chỉnh sửa lại quy tắc áp dụng mọi ngày.
 - Chưa chạy tạo 7 khung giờ qua API: không có phiên hoặc token đăng nhập Host trong môi trường được cung cấp. Không tạo bản ghi giả qua SQL.
+
+## 15/12/2026 — Hiển thị khung giờ cho sân chưa có giá riêng
+
+- Codex kiểm tra dữ liệu development theo sân chính: có sân con đã có lịch tuần/slot thật nhưng chưa có `pricing_rules` (ví dụ Sân Tennis Kỳ Hòa: 1 sân con, 7 lịch tuần, 411 slot tương lai, 0 quy tắc giá). Bảng trước đây chỉ liệt kê quy tắc giá nên hiện trống.
+- API lịch tuần trả thêm giá cơ sở và cờ sân đã có quy tắc giá. Với sân chưa có quy tắc riêng, UI hiển thị giờ mở cửa/giá cơ sở từ dữ liệu thật và cho phép bắt đầu thiết lập giá riêng; không thêm hay giả lập bản ghi giá tự động.
+- Xác minh cú pháp JavaScript, `dotnet build --no-restore` (0 lỗi/0 cảnh báo) và `git diff --check` đạt.

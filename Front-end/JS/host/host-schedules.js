@@ -26,7 +26,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     const money = value => Number(value || 0).toLocaleString("vi-VN") + "đ";
     const dayLabel = value => value == null ? "Mọi ngày" : Number.isInteger(value) && value >= 0 && value <= 6 ? days[value] : "Không xác định (" + value + ")";
 
-    let venues = [], courts = [], rules = [], events = [], schedules = [];
+    let venues = [], courts = [], rules = [], events = [], schedules = [], presetCourtId = null;
     let version = 0, courtVersion = 0;
     const detailByKey = new Map();
 
@@ -148,10 +148,13 @@ document.addEventListener("DOMContentLoaded", async () => {
             rules = results[0].value.map(item => ({ ...item, day: dayLabel(item.dayOfWeek),
                 startTime: String(item.startTime || "").slice(0, 5), endTime: String(item.endTime || "").slice(0, 5),
                 price: Number(item.pricePerHour || 0) }));
-            renderRules();
         } else tableState(results[0].reason.message || "Không tải được khung giờ.", "error");
+        if (results[2].status === "fulfilled") schedules = results[2].value;
+        else schedules = [];
+        if (results[0].status === "fulfilled" && (results[2].status === "fulfilled" || rules.length)) renderRules();
+        else if (results[0].status === "fulfilled") tableState(results[2].reason.message || "Không tải được lịch hoạt động để hiển thị sân này.", "error");
         if (results[1].status === "fulfilled" && results[2].status === "fulfilled") {
-            events = results[1].value; schedules = results[2].value;
+            events = results[1].value;
             renderCalendar(paths.start, f);
         } else {
             const error = results[1].status === "rejected" ? results[1].reason : results[2].reason;
@@ -160,7 +163,15 @@ document.addEventListener("DOMContentLoaded", async () => {
     }
     function renderRules() {
         const grouped = new Map();
-        rules.forEach(rule => {
+        const activeFilter = filters().priceStatus;
+        const fallbackRules = schedules.filter(item => !item.hasPricingRules &&
+            (!activeFilter || (activeFilter === "open" ? item.active : !item.active))).map(item => ({
+            ...item, id: null, source: "schedule", day: dayLabel(item.dayOfWeek),
+            startTime: String(item.openTime || "").slice(0, 5), endTime: String(item.closeTime || "").slice(0, 5),
+            price: Number(item.basePrice || 0), active: item.active
+        }));
+        const displayRules = rules.concat(fallbackRules);
+        displayRules.forEach(rule => {
             if (!grouped.has(rule.courtId)) grouped.set(rule.courtId, []);
             grouped.get(rule.courtId).push(rule);
         });
@@ -176,6 +187,17 @@ document.addEventListener("DOMContentLoaded", async () => {
                 rows.push('<tr><td colspan="' + columns + '"><div class="schedule-state">Sân con này chưa có khung giờ phù hợp.</div></td></tr>');
             }
             courtRules.forEach(rule => {
+                if (rule.source === "schedule") {
+                    rows.push("<tr><td>" + escapeHtml(rule.day) + "<small class=\"schedule-source-label\">Lịch mở cửa</small></td>" +
+                        (showCourt ? "<td>" + escapeHtml(rule.court || court.name) + "</td>" : "") +
+                        "<td>" + escapeHtml(rule.startTime || "—") + "</td><td>" + escapeHtml(rule.endTime || "—") +
+                        "</td><td><strong>" + money(rule.price) + "</strong><small class=\"schedule-source-label\">Giá cơ sở</small></td>" +
+                        '<td><span class="schedule-rule-status ' + (rule.active ? "open" : "closed") +">" +
+                        (rule.active ? "Đang mở" : "Tạm đóng") +
+                        '</span></td><td><button class="icon-action" data-action="create-rule" data-court-id="' +
+                        escapeHtml(rule.courtId) + '" data-day-of-week="' + escapeHtml(rule.dayOfWeek) + '" title="Thiết lập giá riêng"><i class="fa-solid fa-sliders"></i></button></td></tr>');
+                    return;
+                }
                 rows.push("<tr><td>" + escapeHtml(rule.day) + "</td>" +
                     (showCourt ? "<td>" + escapeHtml(rule.court || court.name) + "</td>" : "") +
                     "<td>" + escapeHtml(rule.startTime || "—") + "</td><td>" + escapeHtml(rule.endTime || "—") +
@@ -188,7 +210,7 @@ document.addEventListener("DOMContentLoaded", async () => {
             });
         });
         tableBody.innerHTML = rows.length ? rows.join("") : '<tr><td colspan="' + columns + '"><div class="schedule-state">Không có khung giờ phù hợp với bộ lọc.</div></td></tr>';
-        document.getElementById("scheduleCount").textContent = rules.length + " quy tắc giá";
+        document.getElementById("scheduleCount").textContent = rules.length + " quy tắc giá" + (fallbackRules.length ? " · " + fallbackRules.length + " lịch sân chưa có giá riêng" : "");
     }
     function dateLabel(text) {
         const p = text.split("-").map(Number);
@@ -225,7 +247,7 @@ document.addEventListener("DOMContentLoaded", async () => {
             const rulerDay = document.createElement("div"); rulerDay.className = "schedule-timeline-day"; rulerDay.textContent = "Ngày / giờ"; ruler.append(rulerDay);
             const rulerTrack = document.createElement("div"); rulerTrack.className = "schedule-timeline-track";
             for (let hour = 0; hour < 24; hour++) {
-                const label = document.createElement("span"); label.style.gridColumn = (hour * 2 + 1) + " / span 2";
+                const label = document.createElement("span"); label.style.gridColumn = String(hour + 1);
                 label.textContent = String(hour).padStart(2, "0") + ":00"; rulerTrack.append(label);
             }
             ruler.append(rulerTrack); scroll.append(ruler);
@@ -242,28 +264,28 @@ document.addEventListener("DOMContentLoaded", async () => {
                 const day = document.createElement("div"); day.className = "schedule-timeline-day";
                 day.innerHTML = "<strong>" + escapeHtml(dateLabel(date)) + "</strong><span>" + date + "</span>"; row.append(day);
                 const track = document.createElement("div"); track.className = "schedule-timeline-track";
-                let tick = 0;
-                while (tick < 48) {
-                    const min = tick * 30, event = dayEvents.find(item => item.startMinute < min + 30 && item.endMinute > min);
-                    const status = event ? event.status : "not_open";
-                    let endTick = event ? Math.max(tick + 1, Math.ceil(event.endMinute / 30)) : tick + 1;
-                    if (!event) while (endTick < 48 && !dayEvents.some(item => item.startMinute < endTick * 30 + 30 && item.endMinute > endTick * 30)) endTick++;
+                for (let hour = 0; hour < 24; hour++) {
+                    const startMin = hour * 60, endMin = startMin + 60;
+                    const hourEvents = dayEvents.filter(item => item.startMinute < endMin && item.endMinute > startMin);
+                    const priority = { booked: 5, held: 4, blocked: 3, available: 2 };
+                    const hourEvent = hourEvents.slice().sort((a, b) => (priority[b.status] || 0) - (priority[a.status] || 0))[0];
+                    const status = hourEvent ? hourEvent.status : "not_open";
                     if (!f.calendarStatus || f.calendarStatus === status) {
                         const block = document.createElement("button"); block.type = "button";
                         block.className = "schedule-timeline-block " + status;
-                        const startMin = event ? event.startMinute : min, endMin = event ? event.endMinute : endTick * 30;
-                        block.style.gridColumn = (Math.max(0, Math.floor(startMin / 30)) + 1) + " / " + (Math.min(48, Math.ceil(endMin / 30)) + 1);
-                        block.textContent = event ? (shortLabels[status] || status) + " · " + String(Math.floor(event.startMinute / 60)).padStart(2, "0") + ":" + String(event.startMinute % 60).padStart(2, "0")
+                        block.style.gridColumn = String(hour + 1);
+                        block.textContent = hourEvent
+                            ? (shortLabels[status] || status) + (hourEvents.length > 1 ? " (" + hourEvents.length + ")" : "")
                             : "Chưa mở bán";
                         const withinOpening = schedule && startMin >= minuteOf(schedule.openTime) && startMin < minuteOf(schedule.closeTime);
                         const notOpenReason = status === "not_open" ? (withinOpening ? " · chưa tạo khung bán" : " · ngoài giờ hoạt động") : "";
-                        block.title = (labels[status] || status) + notOpenReason + " · " + date + " · " + String(Math.floor(startMin / 60)).padStart(2, "0") + ":" + String(startMin % 60).padStart(2, "0");
-                        const key = court.id + "|" + date + "|" + tick + "|" + (event ? event.id : "empty");
-                        detailByKey.set(key, event ? { ...event, _date: date, _court: court, _status: status }
-                            : { _date: date, _court: court, _status: "not_open", startMinute: startMin, endMinute: endMin });
+                        block.title = (labels[status] || status) + notOpenReason + " · " + date + " · " +
+                            String(hour).padStart(2, "0") + ":00–" + String(hour + 1).padStart(2, "0") + ":00";
+                        const key = court.id + "|" + date + "|" + hour;
+                        detailByKey.set(key, { _date: date, _court: court, _status: status,
+                            _hourStart: startMin, _hourEnd: endMin, _events: hourEvents });
                         block.dataset.eventKey = key; track.append(block);
                     }
-                    tick = Math.max(endTick, tick + 1);
                 }
                 row.append(track); scroll.append(row);
             }
@@ -274,8 +296,9 @@ document.addEventListener("DOMContentLoaded", async () => {
     }
     function openRule(rule) {
         slotForm.reset();
-        document.getElementById("slotId").value = rule ? rule.id : "";
-        document.getElementById("slotModalTitle").textContent = rule ? "Chỉnh sửa khung giờ" : "Thêm khung giờ";
+        presetCourtId = rule?.courtId || null;
+        document.getElementById("slotId").value = rule?.id || "";
+        document.getElementById("slotModalTitle").textContent = rule?.id ? "Chỉnh sửa khung giờ" : "Thêm khung giờ";
         if (rule) {
             document.getElementById("slotDay").value = rule.day;
             document.getElementById("slotStart").value = rule.startTime;
@@ -293,18 +316,28 @@ document.addEventListener("DOMContentLoaded", async () => {
         });
     }
     function showDetails(item) {
-        const start = item.startMinute == null ? eventMinute(item.startAt) : item.startMinute;
-        const end = item.endMinute == null ? eventMinute(item.endAt) : item.endMinute;
+        const start = item._hourStart, end = item._hourEnd;
         const values = [["Sân chính", venues.find(v => v.id === venueSelect.value)?.name || "—"],
-            ["Sân con", item._court?.name || item.court || "—"], ["Ngày", dateLabel(item._date)],
-            ["Giờ", String(Math.floor(start / 60)).padStart(2, "0") + ":" + String(start % 60).padStart(2, "0") +
-                " – " + String(Math.floor(end / 60)).padStart(2, "0") + ":" + String(end % 60).padStart(2, "0")],
+            ["Sân con", item._court?.name || "—"], ["Ngày", dateLabel(item._date)],
+            ["Giờ", String(Math.floor(start / 60)).padStart(2, "0") + ":00 – " + String(Math.floor(end / 60)).padStart(2, "0") + ":00"],
             ["Trạng thái", labels[item._status] || "Không xác định"]];
-        if (item.bookingCode) values.push(["Mã đơn", item.bookingCode]);
-        if (item.bookingStatus) values.push(["Trạng thái đơn", item.bookingStatus]);
-        if (item.customerName) values.push(["Khách hàng", item.customerName]);
-        if (item.bookingAmount != null) values.push(["Giá trị đơn", money(item.bookingAmount)]);
-        detailContent.innerHTML = values.map(pair => "<div><span>" + escapeHtml(pair[0]) + "</span><strong>" + escapeHtml(pair[1]) + "</strong></div>").join("");
+        let html = values.map(pair => "<div><span>" + escapeHtml(pair[0]) + "</span><strong>" + escapeHtml(pair[1]) + "</strong></div>").join("");
+        const hourEvents = item._events || [];
+        if (!hourEvents.length && item._status === "not_open") html += '<p class="schedule-no-booking">Trong ô một giờ này chưa có khung bán.</p>';
+        for (const booking of hourEvents) {
+            const actualStart = eventMinute(booking.startAt), actualEnd = eventMinute(booking.endAt);
+            html += '<section class="schedule-booking-detail"><strong>' + escapeHtml(labels[booking.status] || booking.status) +
+                " · " + String(Math.floor(actualStart / 60)).padStart(2, "0") + ":" + String(actualStart % 60).padStart(2, "0") +
+                "–" + String(Math.floor(actualEnd / 60)).padStart(2, "0") + ":" + String(actualEnd % 60).padStart(2, "0") + "</strong>";
+            if (booking.bookingCode) html += '<span>Mã đơn: #' + escapeHtml(booking.bookingCode) + "</span>";
+            if (booking.bookingStatus) html += '<span>Trạng thái đơn: ' + escapeHtml(booking.bookingStatus) + "</span>";
+            if (booking.customerName) html += '<span>Khách hàng: ' + escapeHtml(booking.customerName) + "</span>";
+            if (booking.bookingAmount != null) html += '<span>Giá trị đơn: ' + escapeHtml(money(booking.bookingAmount)) + "</span>";
+            if (booking.bookingId) html += '<a class="schedule-booking-link" href="/host/bookings.html?booking=' +
+                encodeURIComponent(booking.bookingId) + '">Mở đơn đặt và khách hàng</a>';
+            html += "</section>";
+        }
+        detailContent.innerHTML = html;
         detailModal.classList.add("show");
     }
 
@@ -320,11 +353,11 @@ document.addEventListener("DOMContentLoaded", async () => {
     slotForm.addEventListener("submit", async event => {
         event.preventDefault();
         const id = document.getElementById("slotId").value, existing = rules.find(rule => rule.id === id);
-        const data = { courtId: id ? existing?.courtId : courtSelect.value,
+        const data = { courtId: id ? existing?.courtId : (presetCourtId || courtSelect.value),
             day: document.getElementById("slotDay").value, start: document.getElementById("slotStart").value,
             end: document.getElementById("slotEnd").value, price: Number(document.getElementById("slotPrice").value),
             status: document.getElementById("slotStatus").value };
-        if (!venueSelect.value || !data.courtId || (!id && !courtSelect.value)) return showToast("Chọn sân chính và sân con trước khi lưu.", "error");
+        if (!venueSelect.value || !data.courtId || (!id && !courtSelect.value && !presetCourtId)) return showToast("Chọn sân chính và sân con trước khi lưu.", "error");
         if (data.start >= data.end || data.price < 0 || !dayNumbers.has(data.day)) return showToast("Vui lòng kiểm tra ngày, giờ và giá thuê.", "error");
         if (overlaps({ ...data, courtId: data.courtId }, id)) return showToast("Khung giờ bị trùng với lịch đã thiết lập.", "error");
         try {
@@ -335,11 +368,20 @@ document.addEventListener("DOMContentLoaded", async () => {
                     starts: data.start, ends: data.end, price: data.price, priority: existing?.priority || 0,
                     effectiveFrom: existing?.effectiveFrom || null, effectiveTo: existing?.effectiveTo || null,
                     active: data.status === "open" } });
-            slotModal.classList.remove("show"); showToast(id ? "Đã cập nhật khung giờ." : "Đã thêm khung giờ."); await reload();
+            slotModal.classList.remove("show"); presetCourtId = null;
+            showToast(id ? "Đã cập nhật khung giờ." : "Đã thêm khung giờ."); await reload();
         } catch (error) { showToast(error.message, "error"); }
     });
     tableBody.addEventListener("click", async event => {
         const button = event.target.closest("[data-action]"); if (!button) return;
+        if (button.dataset.action === "create-rule") {
+            const schedule = schedules.find(item => item.courtId === button.dataset.courtId &&
+                item.dayOfWeek === Number(button.dataset.dayOfWeek));
+            if (schedule) openRule({ courtId: schedule.courtId, day: dayLabel(schedule.dayOfWeek),
+                startTime: String(schedule.openTime).slice(0, 5), endTime: String(schedule.closeTime).slice(0, 5),
+                price: Number(schedule.basePrice || 0), active: schedule.active });
+            return;
+        }
         const rule = rules.find(item => item.id === button.dataset.id); if (!rule) return;
         if (button.dataset.action === "edit") return openRule(rule);
         if (button.dataset.action === "delete" && !confirm("Bạn có chắc muốn xóa khung giờ này?")) return;

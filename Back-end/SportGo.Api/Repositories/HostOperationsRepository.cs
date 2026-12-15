@@ -190,6 +190,8 @@ public sealed class HostOperationsRepository(DbConnectionFactory database)
         short? dayOfWeek, CancellationToken cancellationToken) =>
         ListAsync("""
             SELECT v.id AS "venueId", v.name AS venue, c.id AS "courtId", c.name AS court,
+                   c.base_price AS "basePrice",
+                   EXISTS (SELECT 1 FROM public.pricing_rules p WHERE p.court_id = c.id) AS "hasPricingRules",
                    s.day_of_week AS "dayOfWeek", s.open_time AS "openTime",
                    s.close_time AS "closeTime", s.slot_duration AS "slotDuration", s.is_active AS active
             FROM public.court_schedules s
@@ -214,13 +216,15 @@ public sealed class HostOperationsRepository(DbConnectionFactory database)
                        WHEN cs.status = 'held' AND cs.held_until <= now() THEN 'available'
                        ELSE cs.status::text
                    END AS status,
+                   booking.booking_id AS "bookingId", booking.customer_id AS "customerId",
                    booking.booking_code AS "bookingCode", booking.booking_status AS "bookingStatus",
                    booking.customer_name AS "customerName", booking.total_amount AS "bookingAmount"
             FROM public.court_slots cs
             JOIN public.courts c ON c.id = cs.court_id
             JOIN public.venues v ON v.id = c.venue_id
             LEFT JOIN LATERAL (
-                SELECT b.booking_code, b.status::text AS booking_status, b.expires_at,
+                SELECT b.id AS booking_id, b.customer_id, b.booking_code,
+                       b.status::text AS booking_status, b.expires_at,
                        COALESCE(p.full_name, 'Khách hàng') AS customer_name, b.total_amount
                 FROM public.booking_items bi
                 JOIN public.bookings b ON b.id = bi.booking_id
