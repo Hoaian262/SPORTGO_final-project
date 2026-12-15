@@ -166,18 +166,20 @@ async function checkout() {
         const submit = action('Xác nhận và giữ sân');
         submit.classList.add('co-pay');
         const back = node('button', 'Quay lại', { type: 'button', class: 'co-back' });
+        const returnToVenue = () => {
+            const destination = new URL('courts-details.html', location.href);
+            destination.searchParams.set('id', venueId);
+            const selectedDate = pending?.date || query.get('date');
+            if (selectedDate) destination.searchParams.set('date', selectedDate);
+            location.assign(destination.href);
+        };
         back.addEventListener('click', () => {
             const previous = document.referrer ? new URL(document.referrer) : null;
             if (previous?.origin === location.origin && previous.pathname.endsWith('/courts-details.html')) {
                 history.back();
                 return;
             }
-
-            const destination = new URL('courts-details.html', location.href);
-            destination.searchParams.set('id', venueId);
-            const selectedDate = pending?.date || query.get('date');
-            if (selectedDate) destination.searchParams.set('date', selectedDate);
-            location.assign(destination.href);
+            returnToVenue();
         });
         form.append(submit, back);
         contact.append(form, status);
@@ -659,8 +661,11 @@ async function checkout() {
                 }
                 location.replace(destination.href);
             } catch (error) {
-                status.textContent = friendly(error).message;
-                back.disabled = false;
+                sessionStorage.removeItem('sportgoApiPendingBooking');
+                sessionStorage.setItem('sportgo.checkoutBackNotice', error.message === 'PAYMENT_ALREADY_INITIATED'
+                    ? 'Đơn đã có giao dịch thanh toán nên chưa thể xóa. Bạn đã quay lại; đơn vẫn giữ khung giờ đến khi hết hạn. Vui lòng kiểm tra Lịch sử đặt sân để theo dõi.'
+                    : 'Chưa xác nhận được việc xóa đơn. Bạn đã quay lại; đơn có thể vẫn giữ khung giờ. Vui lòng kiểm tra Lịch sử đặt sân để theo dõi.');
+                returnToVenue();
             }
         });
 

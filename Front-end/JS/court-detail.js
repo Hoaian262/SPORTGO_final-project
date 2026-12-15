@@ -360,6 +360,12 @@ async function loadApiVenue() {
     const scheduleMessage = document.querySelector('#booking-schedule-message');
     const summary = document.querySelector('#booking-selection-summary');
     const bookingMessage = document.querySelector('#booking-message');
+    const checkoutBackNotice = sessionStorage.getItem('sportgo.checkoutBackNotice');
+    if (checkoutBackNotice && bookingMessage) {
+        bookingMessage.textContent = checkoutBackNotice;
+        bookingMessage.classList.add('booking-message--error');
+        sessionStorage.removeItem('sportgo.checkoutBackNotice');
+    }
     const dateInput = document.querySelector('#booking-date');
     const selected = new Map();
     const currency = value => `${Number(value).toLocaleString('vi-VN')}đ`;
