@@ -51,6 +51,8 @@ const ERRORS = {
     CANCELLATION_REQUEST_ALREADY_PENDING: 'Đơn này đã có yêu cầu hủy đang chờ xử lý.',
     BOOKING_ALREADY_STARTED: 'Đơn đã bắt đầu nên không thể gửi yêu cầu hủy.',
     SUCCESSFUL_PAYMENT_NOT_FOUND: 'Không tìm thấy giao dịch thanh toán thành công của đơn.',
+    ACCESS_DENIED: 'Bạn không có quyền thực hiện thao tác này.',
+    DATABASE_MIGRATION_REQUIRED: 'Hệ thống đang cập nhật dữ liệu. Vui lòng thử lại sau.',
     INVALID_CANCELLATION_REASON: 'Vui lòng nhập lý do hủy từ 1 đến 300 ký tự.'
 };
 const friendly = error => new Error(ERRORS[error?.message] || error?.message || 'Có lỗi xảy ra. Vui lòng thử lại.');
@@ -58,10 +60,20 @@ const friendly = error => new Error(ERRORS[error?.message] || error?.message || 
 const STATUS = {
     pending_payment: ['Chờ thanh toán', 'wait'], confirmed: ['Đã xác nhận', 'ok'], completed: ['Hoàn thành', 'ok'],
     cancelled: ['Đã hủy', 'bad'], expired: ['Hết hạn', 'bad'],
-    cancelled_refund_pending: ['Đã hủy · Chờ hoàn tiền', 'wait'], refunded: ['Đã hoàn tiền', 'ok']
+    cancelled_refund_pending: ['Đã hủy · Đang chờ hoàn tiền', 'wait'], refunded: ['Đã hủy · Đã hoàn tiền', 'ok']
 };
 
 const el = (tag, className, text) => node(tag, text ?? null, className ? { class: className } : {});
+
+function bookingStatusLine(booking) {
+    const request = booking.cancellationRequest;
+    if (booking.status === 'confirmed') {
+        if (request?.status === 'pending') return 'Đã thanh toán · Yêu cầu hủy đang chờ Admin xử lý';
+        if (request?.status === 'rejected') return `Đã thanh toán · Yêu cầu hủy bị từ chối${request.rejectionReason ? ` (${request.rejectionReason})` : ''}`;
+        return 'Đã thanh toán';
+    }
+    return (STATUS[booking.status] || [booking.status || 'Không xác định'])[0];
+}
 
 function stepper(panel, active) {
     const list = el('ol', 'co-steps');
@@ -205,7 +217,8 @@ async function checkout() {
     const route = 'bookings/' + encodeURIComponent(bookingId);
     const booking = await api.request(route, secured);
     const pending = booking.status === 'pending_payment';
-    const [statusText, statusTone] = STATUS[booking.status] || [booking.status || 'Không xác định', 'bad'];
+    const statusText = (STATUS[booking.status] || [booking.status])[0];
+    const statusTone = (STATUS[booking.status] || [booking.status || 'Không xác định', 'bad'])[1];
     stepper(panel, pending ? 2 : 3);
 
     const grid = el('div', 'co-grid');
@@ -281,8 +294,9 @@ async function checkout() {
     contact.append(info);
 
     const statusLabel = node('p', null, { class: 'checkout-booking-status' });
+    let doneCard = null;
     statusLabel.append(node('span', 'Trạng thái: ', { class: 'co-status-label' }),
-        node('span', statusText, { class: `co-pill co-pill--${statusTone}` }));
+        node('span', bookingStatusLine(booking), { class: `co-pill co-pill--${statusTone}` }));
     contact.append(statusLabel);
 
     if (booking.status === 'confirmed' && booking.cancellationRequest?.status !== 'pending') {
@@ -294,30 +308,30 @@ async function checkout() {
         cancelAction.append(cancelForm);
         contact.append(cancelAction);
         wire(cancelForm, status, async values => {
-            if (!await confirmAction('Bạn có muốn hủy đơn này?')) return;
             const reason = String(values.get('reason') || '').trim();
             if (!reason) throw new Error('INVALID_CANCELLATION_REASON');
-            let cancellation;
+            if (!await confirmAction('Bạn có muốn gửi yêu cầu hủy đơn này?')) { status.textContent = ''; return; }
             try {
-                cancellation = await write('bookings/' + bookingId + '/cancel', 'POST', { reason });
+                await write('bookings/' + bookingId + '/cancel', 'POST', { reason });
             } catch (error) {
                 throw friendly(error);
             }
-            booking.cancellationRequest = {
-                status: cancellation?.requestStatus || 'pending',
-                reason
-            };
+            booking.status = 'cancelled_refund_pending';
+            booking.cancellationRequest = { status: 'pending', reason };
             statusLabel.replaceChildren(
                 node('span', 'Trạng thái: ', { class: 'co-status-label' }),
-                node('span', 'Đã gửi yêu cầu hủy · Chờ xử lý', { class: 'co-pill co-pill--wait' }));
+                node('span', bookingStatusLine(booking), { class: 'co-pill co-pill--wait' }));
+            holdLabel.textContent = 'Trạng thái đơn';
+            holdClock.textContent = 'Đã hủy · Chờ hoàn tiền';
+            if (doneCard) {
+                doneCard.querySelector('h2').textContent = bookingStatusLine(booking);
+                doneCard.querySelector('p').textContent = 'Đã ghi nhận lý do hủy. Đơn đang chờ Admin hoàn tiền.';
+            }
             cancelAction.remove();
-            if (timerId) clearInterval(timerId);
-            holdBanner.classList.add('is-inactive');
-            holdLabel.textContent = 'Trạng thái giữ sân:';
-            holdClock.textContent = 'Chờ xử lý hủy';
-            for (const control of paymentForm.querySelectorAll('input, button')) control.disabled = true;
-            status.textContent = 'Yêu cầu hủy đã được gửi đến Admin để xử lý.';
+            status.textContent = 'Đã ghi nhận hủy đơn. Đơn đang chờ Admin hoàn tiền.';
         });
+    } else if (booking.status === 'confirmed' && booking.cancellationRequest?.status === 'pending') {
+        contact.append(node('p', 'Yêu cầu hủy đã được gửi và đang chờ Admin xử lý.', { class: 'co-note' }));
     }
     main.append(contact);
 
@@ -712,9 +726,9 @@ async function checkout() {
         holdLabel.textContent = 'Trạng thái giữ sân';
         holdClock.textContent = booking.status === 'confirmed' || booking.status === 'completed'
             ? 'Đã thanh toán' : statusText;
-        const done = card(statusText);
-        done.append(el('p', 'co-note', 'Đơn đặt sân này không còn ở bước thanh toán.'));
-        main.append(done);
+        doneCard = card(statusText);
+        doneCard.append(el('p', 'co-note', 'Đơn đặt sân này không còn ở bước thanh toán.'));
+        main.append(doneCard);
     }
     render();
 

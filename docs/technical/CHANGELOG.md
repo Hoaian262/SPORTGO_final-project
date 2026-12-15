@@ -1,5 +1,12 @@
 # Nhật ký thay đổi
 
+## 15/12/2026 — Ghi nhận hủy ngay và chờ hoàn tiền
+
+- Khi khách gửi yêu cầu hủy hợp lệ, lưu lý do vào yêu cầu và booking, chuyển booking sang `cancelled_refund_pending`, mở lại slot và tạo refund pending trong một transaction. Admin xử lý hoặc từ chối yêu cầu hoàn tiền.
+- Tăng phiên bản import module checkout để trình duyệt tải thay đổi mới thay vì dùng JS đã cache.
+- Thêm phản hồi lỗi migration chưa áp dụng, nhãn trạng thái hủy/hoàn tiền và mẫu email cho lúc đơn hủy và lúc hoàn tiền thành công.
+- Thêm migrations `2026121602` cho email/thông báo hoàn tiền và `2026121603` để ghi nhận trạng thái hủy ngay khi khách gửi yêu cầu. Chưa áp dụng trên DB: môi trường không có Docker, `psql`, `docker/.env` hoặc cấu hình kết nối database.
+
 ## 08/12/2026
 
 - Sửa xác minh TLS Npgsql bằng CA Supabase và tự động đọc DATABASE_URL ở môi trường local.
