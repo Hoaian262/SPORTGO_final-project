@@ -456,3 +456,22 @@
 - Kiểm tra source hiện tại và phát hiện `BookingRepository` vẫn gọi `cancel_booking`, trong khi migration ghi nhận yêu cầu hủy chưa tồn tại trong checkout hiện tại.
 - Bổ sung migration `2026121601_cancellation_approval_flow.sql`, hàm ghi nhận yêu cầu `pending`, API Admin xét duyệt/từ chối và cập nhật giao diện Customer hiển thị chờ kiểm duyệt.
 - Đã chạy build .NET, kiểm tra cú pháp JavaScript và `dotnet test`; chưa chạy integration test với Supabase/VNPay vì môi trường không có PostgreSQL/Docker.
+
+## 2026-12-15 - Rà soát CSS giao diện
+
+- Codex rà soát 22 tệp CSS, bỏ khai báo bị ghi đè trong style.css, auth.css, booking-flow.css và welcome-offer.css. Giữ dự phòng 100vh và 100svh.
+- Đối chiếu tĩnh giá trị cuối theo selector và media query, build và kiểm tra 27 trang bằng scripts/check-frontend.mjs. Chưa so sánh ảnh chụp giao diện.
+- Rà soát tĩnh 102 tổ hợp HTTP method và route trong controller, đối chiếu cách frontend ưu tiên địa chỉ, giá sân và ngày checkout. Chưa chạy kiểm thử tích hợp với cơ sở dữ liệu.
+
+## 2026-12-15 - Ưu tiên dữ liệu API và lựa chọn hiện tại
+- Codex điều chỉnh địa chỉ dự phòng, thứ tự tải dữ liệu sân và bước đọc bản nháp checkout. Chỉ dùng dữ liệu tạm khi khớp lựa chọn, giữ luồng đặt sân cục bộ và giá dự phòng.
+- Chạy node --test scripts/frontend-data.test.mjs docker/api-session.test.mjs, kiểm tra checkout bằng DOM và API mô phỏng, build và kiểm tra trang tĩnh. Chưa kiểm thử với Supabase hoặc VNPay thực.
+
+## 2026-12-15 - Kiểm thử tải và cập nhật dữ liệu
+- Chạy 8 test Node và kiểm thử API trên Docker riêng sportgo-qa-1215b. Khởi tạo mới lỗi do thiếu service_role ở migration 2026121701 dòng 88. Chỉ tạo role NOLOGIN trong DB tạm để tiếp tục.
+- Smoke gốc dừng ở POST cancel đơn pending_payment (409 CANCELLATION_NOT_ALLOWED). Chạy biến thể trong bộ nhớ dùng DELETE theo giao diện, xác nhận trả slot và voucher. Hai khách tranh cùng slot nhận 201 và 409.
+- Đã kiểm tra đăng ký, xác thực email, đăng nhập, danh mục, cập nhật và đọc lại hồ sơ, yêu thích, đơn, checkout và dashboard Host/Admin. Đã dọn môi trường QA. Chưa thử thanh toán thật hoặc hủy đơn đã thanh toán.
+
+## 2026-12-15 - Khởi tạo Docker và kiểm tra bỏ đơn chờ thanh toán
+- Theo phê duyệt của Leader, thêm service_role NOLOGIN vào docker/bootstrap.sql cho DB mới. Sửa docker/smoke.mjs để xác nhận pending_payment trước khi DELETE, kiểm tra trả slot và voucher. Giữ kiểm tra email đăng ký, bỏ kỳ vọng email hủy cho đơn chưa thanh toán.
+- Docker QA mới khởi tạo thành công (init 0, backend healthy, rolcanlogin false). Smoke đạt hai lần liên tiếp, gồm hai khách tranh một slot. 8/8 test Node đạt. Đã dọn Docker QA. Chưa kiểm tra hủy đơn đã thanh toán.

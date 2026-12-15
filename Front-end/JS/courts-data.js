@@ -447,11 +447,7 @@ window.sportGoFormatVenueAddress = function (venue, fallbackAddress = '') {
     const normalize = value => String(value || '').normalize('NFD')
         .replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D')
         .toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
-    let address = String(venue?.address || '').trim();
-    const fallback = String(fallbackAddress || '').trim();
-    const firstPart = value => normalize(value.split(',')[0]);
-    if (fallback && firstPart(address) && firstPart(address) === firstPart(fallback) &&
-        fallback.length > address.length) address = fallback;
+    let address = String(venue?.address || '').trim() || String(fallbackAddress || '').trim();
 
     const district = String(venue?.district || '').trim();
     if (district && !normalize(address).includes(normalize(district))) {

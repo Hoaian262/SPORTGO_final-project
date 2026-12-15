@@ -9,9 +9,11 @@ const shortDate = new Intl.DateTimeFormat('vi-VN', {
 const clock = new Intl.DateTimeFormat('vi-VN', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Ho_Chi_Minh' });
 
 function displayDate(value) {
-    if (!value) return 'Đang cập nhật';
+    const unavailable = 'Đang cập nhật';
+    if (!value) return unavailable;
     const normalized = /^\d{4}-\d{2}-\d{2}$/.test(value) ? `${value}T12:00:00+07:00` : value;
-    return shortDate.format(new Date(normalized));
+    const date = new Date(normalized);
+    return Number.isNaN(date.getTime()) ? unavailable : shortDate.format(date);
 }
 
 function slotTime(slot) {
@@ -149,7 +151,7 @@ function summaryHead(venueName, meta) {
     return head;
 }
 
-async function checkout() {
+async function checkout(draft) {
     const bookingId = query.get('booking');
     const panel = section(bookingId ? 'Thanh toán đặt sân' : 'Xác nhận đặt sân');
     panel.classList.add('co');
@@ -169,10 +171,8 @@ async function checkout() {
             return;
         }
         const venue = await api.request('catalog/venues/' + encodeURIComponent(venueId));
-        let pending = null;
-        try { pending = JSON.parse(sessionStorage.getItem('sportgoApiPendingBooking')); } catch { /* bỏ qua */ }
-        if (pending?.venueId !== venueId || !Array.isArray(pending.slots) || pending.slots.length !== slotIds.length ||
-            !pending.slots.every(slot => slotIds.includes(slot.id))) pending = null;
+        const selectedDate = query.get('date') || draft?.date;
+        const date = displayDate(selectedDate);
         stepper(panel, 1);
 
         const grid = el('div', 'co-grid');
@@ -180,11 +180,10 @@ async function checkout() {
         const aside = el('aside', 'co-aside');
         const summary = el('section', 'co-card co-summary');
         summary.append(el('h2', null, 'Đơn đặt sân'),
-            summaryHead(venue.name, 'Ngày đặt: ' + displayDate(pending?.date || query.get('date'))));
-        const date = displayDate(pending?.date || query.get('date'));
-        if (pending?.slots?.length) {
-            summary.append(slotList(pending.slots, date));
-            const sum = pending.slots.reduce((total, slot) => total + Number(slot.price || 0), 0);
+            summaryHead(venue.name, 'Ngày đặt: ' + date));
+        if (draft?.slots?.length) {
+            summary.append(slotList(draft.slots, date));
+            const sum = draft.slots.reduce((total, slot) => total + Number(slot.price || 0), 0);
             const line = priceLine('Tiền sân');
             line.value.textContent = currency.format(sum);
             const total = priceLine('Tạm tính', 'co-total');
@@ -208,7 +207,6 @@ async function checkout() {
         const returnToVenue = () => {
             const destination = new URL('courts-details.html', location.href);
             destination.searchParams.set('id', venueId);
-            const selectedDate = pending?.date || query.get('date');
             if (selectedDate) destination.searchParams.set('date', selectedDate);
             location.assign(destination.href);
         };
@@ -232,7 +230,7 @@ async function checkout() {
             try {
                 result = await write('bookings', 'POST', { ...body, venueId, slotIds });
             } catch (error) {
-                return reportBookingError(error, status, submit, venueId, pending?.date || query.get('date'));
+                return reportBookingError(error, status, submit, venueId, selectedDate);
             }
             sessionStorage.removeItem('sportgoApiPendingBooking');
             location.replace('checkout.html?booking=' + encodeURIComponent(result.booking_id));
@@ -808,4 +806,6 @@ async function checkout() {
     }
 }
 
-run(checkout);
+export function startCheckout(draft) {
+    run(() => checkout(draft));
+}

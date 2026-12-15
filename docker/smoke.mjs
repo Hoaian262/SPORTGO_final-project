@@ -30,10 +30,10 @@ for (const role of ['customer','host','admin']) await login(role+'@sportgo.test'
 bearer=null;
 const email='qa'+Date.now()+'@sportgo.test';
 const inbox='http://127.0.0.1:18025/api/v1/';
-async function mail(afterId){
+async function mail(){
     for(let i=0;i<30;i++){
         const list=await (await fetch(inbox+'messages')).json();
-        const msg=list.messages.find(m=>m.ID!==afterId && m.To.some(t=>t.Address===email));
+        const msg=list.messages.find(m=>m.To.some(t=>t.Address===email));
         if(msg) return (await fetch(inbox+'message/'+msg.ID)).json();
         await wait(1000);
     }
@@ -50,7 +50,15 @@ assert.equal((await api('customer/welcome-offer')).code,'SPORTGO10');
 const venue=(await api('catalog/venues')).items.find(v=>v.slug==='sportgo-demo');
 const court=(await api('catalog/venues/'+venue.id)).courts[0];
 const day=new Date(Date.now()+2*86400000).toISOString().slice(0,10);
-const slots=await api('catalog/courts/'+court.id+'/slots?date='+day);
+const slotsUrl='catalog/courts/'+court.id+'/slots?date='+day;
+const slots=(await api(slotsUrl)).filter(slot=>slot.status==='available');
+assert.ok(slots.length>=2,'Need two available demo slots');
+async function abandonPending(path,slotId) {
+    assert.equal((await api(path)).status,'pending_payment');
+    await api(path,undefined,'DELETE');
+    const released=(await api(slotsUrl)).find(slot=>slot.id===slotId);
+    assert.equal(released?.status,'available','Slot was not released');
+}
 const booking=await api('bookings',{venueId:venue.id,slotIds:[slots[0].id],contactName:'QA Local',contactPhone:'0900000000',contactEmail:email});
 const url='bookings/'+booking.booking_id;
 const checkout=await api(url+'/checkout',{services:[],voucherCode:'SPORTGO10'},'PUT');
@@ -58,10 +66,9 @@ assert.equal(checkout.discount_amount,15000);
 assert.equal(checkout.total_amount,135000);
 assert.equal(await api('customer/welcome-offer'),'');
 console.log('PASS booking, checkout, voucher reservation');
-await api(url+'/cancel',{reason:'Local smoke test'});
-const cancelled=await mail(confirmation.ID);
-assert.ok(cancelled.Subject.includes('SportGo'));
-console.log('PASS cancellation and transactional Mailpit email');
+await abandonPending(url,slots[0].id);
+assert.equal((await api('customer/welcome-offer')).code,'SPORTGO10');
+console.log('PASS pending booking removed, slot and voucher released');
 
 for (const path of ['host/dashboard','admin/dashboard']) {
     const result=await fetch(base+path,{headers:{Authorization:'Bearer '+bearer}});
@@ -79,7 +86,7 @@ assert.deepEqual(results.map(r=>r.status).sort(),[201,409]);
 const winner=results.findIndex(r=>r.status===201);
 const held=await results[winner].json();
 bearer=tokens[winner];
-await api('bookings/'+held.booking_id+'/cancel',{reason:'Local concurrency test'});
+await abandonPending('bookings/'+held.booking_id,slots[1].id);
 bearer=tokens[0];
 await api('auth/logout',undefined,'POST');
 bearer=null;

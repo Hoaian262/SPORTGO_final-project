@@ -13,25 +13,40 @@
     const message = document.getElementById("checkout-message");
     if (!infoBox || !form) return;
 
-    const apiPending = (() => {
-        try { return JSON.parse(sessionStorage.getItem("sportgoApiPendingBooking")); }
-        catch { return null; }
-    })();
     const checkoutQuery = new URLSearchParams(location.search);
-    const apiVenueId = checkoutQuery.get('venue') || apiPending?.venueId;
-    const apiSlotIds = checkoutQuery.getAll('slot').length
-        ? checkoutQuery.getAll('slot')
-        : (checkoutQuery.get('slots') || '').split(',').filter(Boolean).length
-            ? (checkoutQuery.get('slots') || '').split(',').filter(Boolean)
-            : (Array.isArray(apiPending?.slots) ? apiPending.slots.map(slot => slot.id).filter(Boolean) : []);
+    const bookingId = checkoutQuery.get('booking');
+    const venue = checkoutQuery.get('venue');
+    const requestedDate = checkoutQuery.get('date');
+    const slots = checkoutQuery.getAll('slot').filter(Boolean);
+    if (!slots.length) slots.push(...(checkoutQuery.get('slots') || '').split(',').filter(Boolean));
 
-    if (checkoutQuery.has('booking') || (apiVenueId && apiSlotIds.length)) {
+    // Only restore a draft belonging to the current selection.
+    function matchingDraft() {
+        if (bookingId) return null;
+        let draft;
+        try { draft = JSON.parse(sessionStorage.getItem('sportgoApiPendingBooking')); }
+        catch { return null; }
+        if (!draft?.venueId || (venue && venue !== draft.venueId) ||
+            (requestedDate && draft.date && requestedDate !== draft.date) ||
+            !Array.isArray(draft.slots) || !draft.slots.length) return null;
+
+        const ids = new Set(draft.slots.map(slot => slot?.id).filter(Boolean));
+        if (ids.size !== draft.slots.length) return null;
+        if (slots.length && (slots.length !== ids.size || new Set(slots).size !== ids.size || !slots.every(id => ids.has(id)))) return null;
+        return draft;
+    }
+
+    const draft = matchingDraft();
+    const apiVenueId = venue || draft?.venueId;
+    const apiSlotIds = slots.length ? slots : (draft?.slots.map(slot => slot.id) || []);
+
+    if (bookingId || venue || slots.length || draft) {
         const canonical = new URLSearchParams();
         if (apiVenueId) canonical.set('venue', apiVenueId);
-        const date = checkoutQuery.get('date') || apiPending?.date;
+        const date = requestedDate || draft?.date;
         if (date) canonical.set('date', date);
         apiSlotIds.forEach(id => canonical.append('slot', id));
-        if (checkoutQuery.get('booking')) canonical.set('booking', checkoutQuery.get('booking'));
+        if (bookingId) canonical.set('booking', bookingId);
         if (checkoutQuery.toString() !== canonical.toString()) {
             location.replace('checkout.html?' + canonical.toString());
             return;
@@ -60,7 +75,7 @@
             main.replaceChildren(container);
         };
         renderLoadState('Đang tải đặt sân', 'Vui lòng chờ trong giây lát…');
-        import('./checkout-module.js?v=20').catch(error => {
+        import('./checkout-module.js?v=21').then(module => module.startCheckout(draft)).catch(error => {
             console.error('SportGo checkout module failed to load', error);
             const detail = location.protocol === 'file:'
                 ? 'Hãy mở SportGo qua máy chủ HTTP (ví dụ http://localhost:5500), không mở trực tiếp tệp.'
