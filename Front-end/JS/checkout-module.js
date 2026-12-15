@@ -38,7 +38,8 @@ const friendly = error => new Error(ERRORS[error?.message] || error?.message || 
 
 const STATUS = {
     pending_payment: ['Chờ thanh toán', 'wait'], confirmed: ['Đã xác nhận', 'ok'], completed: ['Hoàn thành', 'ok'],
-    cancelled: ['Đã hủy', 'bad'], expired: ['Hết hạn', 'bad']
+    cancelled: ['Đã hủy', 'bad'], expired: ['Hết hạn', 'bad'],
+    cancelled_refund_pending: ['Đã hủy · Chờ hoàn tiền', 'wait'], refunded: ['Đã hoàn tiền', 'ok']
 };
 
 const el = (tag, className, text) => node(tag, text ?? null, className ? { class: className } : {});
@@ -233,15 +234,17 @@ async function checkout() {
         ['Họ và tên', booking.contactName || profile.fullName], ['Điện thoại', booking.contactPhone || profile.phone],
         ['Email', booking.contactEmail || sessionEmail]
     ]) {
-        const row = el('div');
-        row.append(el('dt', null, label), el('dd', null, value || 'Chưa cập nhật'));
-        info.append(row);
+        totals.append(node('dt', label), value);
     }
-    contact.append(info);
+    summary.append(totals);
 
-    const statusLabel = node('p', null, { class: 'checkout-booking-status' });
-    statusLabel.append(node('span', 'Trạng thái: ', { class: 'co-status-label' }),
-        node('span', statusText, { class: `co-pill co-pill--${statusTone}` }));
+    showContact(contact, {
+        fullName: booking.contactName || profile.fullName,
+        phone: booking.contactPhone || profile.phone,
+        email: booking.contactEmail || sessionEmail,
+    });
+
+    const statusLabel = node('p', 'Trạng thái: ' + booking.status, { class: 'checkout-booking-status' });
     contact.append(statusLabel);
 
     if (booking.status === 'confirmed' && booking.cancellationRequest?.status !== 'pending') {
@@ -261,7 +264,7 @@ async function checkout() {
                 node('span', cancellation?.refundRequired ? 'Đã hủy · Đang chờ hoàn tiền' : 'Đã hủy', { class: 'co-pill co-pill--bad' }));
             cancelAction.remove();
             if (timerId) clearInterval(timerId);
-            holdBanner.classList.add('checkout-hold-banner--inactive');
+            holdBanner.classList.add('is-inactive');
             holdLabel.textContent = 'Trạng thái giữ sân:';
             holdClock.textContent = 'Đã hủy';
             for (const control of paymentForm.querySelectorAll('input, button')) control.disabled = true;

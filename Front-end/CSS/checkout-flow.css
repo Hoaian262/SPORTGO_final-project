@@ -23,7 +23,36 @@
 .co-status { margin: .75rem 0 0; min-height: 1.2em; color: var(--sg-danger); font-size: .9rem; }
 
 /* Tóm tắt đơn */
-.co-summary { border-top: 4px solid var(--sg-lime); }
+.co-summary { position: relative; border-top: 4px solid var(--sg-lime); }
+
+@property --co-light-angle {
+    syntax: "<angle>";
+    inherits: false;
+    initial-value: 0deg;
+}
+
+@keyframes co-light-lap {
+    to { --co-light-angle: 360deg; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    @supports (mask-composite: exclude) {
+        .co-summary::before {
+            content: "";
+            position: absolute;
+            inset: -4px -1px -1px;
+            border-radius: inherit;
+            padding: 3px;
+            pointer-events: none;
+            background: conic-gradient(from var(--co-light-angle),
+                transparent 285deg, #65cb6433 307deg, #91e640 338deg,
+                #c5ff63 349deg, #fbffdf 354deg, #9de951 357deg, transparent);
+            mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+            mask-composite: exclude;
+            animation: co-light-lap 2s linear infinite;
+        }
+    }
+}
 .co-summary > h2 { margin-bottom: .9rem; }
 .co-hold { display: flex; justify-content: space-between; align-items: center; gap: 1rem; margin-bottom: 1rem; padding: .65rem .9rem; border-radius: .7rem; background: #fff4cf; color: #6b5710; font-size: .85rem; font-weight: 600; }
 .co-hold strong { font-size: 1.25rem; font-variant-numeric: tabular-nums; }
