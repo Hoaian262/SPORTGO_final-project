@@ -165,7 +165,21 @@ async function checkout() {
         field(form, 'Ghi chú (không bắt buộc)', 'note', { maxlength: 500 }, 'textarea');
         const submit = action('Xác nhận và giữ sân');
         submit.classList.add('co-pay');
-        form.append(submit);
+        const back = node('button', 'Quay lại', { type: 'button', class: 'co-back' });
+        back.addEventListener('click', () => {
+            const previous = document.referrer ? new URL(document.referrer) : null;
+            if (previous?.origin === location.origin && previous.pathname.endsWith('/courts-details.html')) {
+                history.back();
+                return;
+            }
+
+            const destination = new URL('courts-details.html', location.href);
+            destination.searchParams.set('id', venueId);
+            const selectedDate = pending?.date || query.get('date');
+            if (selectedDate) destination.searchParams.set('date', selectedDate);
+            location.assign(destination.href);
+        });
+        form.append(submit, back);
         contact.append(form, status);
         main.append(contact);
         grid.append(main, aside);
