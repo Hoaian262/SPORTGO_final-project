@@ -55,7 +55,9 @@ public sealed class CustomerRepository(DbConnectionFactory database)
             INSERT INTO public.reviews (customer_id, booking_id, venue_id, rating, comment)
             SELECT b.customer_id, b.id, b.venue_id, @rating, @comment
             FROM public.bookings b WHERE b.id = @bookingId AND b.customer_id = @customerId
-              AND b.status = 'completed'
+              AND b.status IN ('confirmed', 'completed')
+              AND EXISTS (SELECT 1 FROM public.payments p
+                          WHERE p.booking_id = b.id AND p.status = 'success')
             ON CONFLICT (booking_id) DO NOTHING RETURNING id
             """, new { customerId, bookingId, rating, comment }, cancellationToken: cancellationToken));
     }

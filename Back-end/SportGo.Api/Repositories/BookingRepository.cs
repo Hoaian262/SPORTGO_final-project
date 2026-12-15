@@ -66,6 +66,9 @@ public sealed class BookingRepository(DbConnectionFactory database)
                     FROM public.booking_services s WHERE s.booking_id = b.id), '[]'::jsonb),
                 'paymentStatus', (SELECT p.status FROM public.payments p WHERE p.booking_id = b.id
                     ORDER BY p.created_at DESC, p.id DESC LIMIT 1),
+                'review', (SELECT jsonb_build_object('rating', r.rating, 'comment', r.comment,
+                        'createdAt', r.created_at)
+                    FROM public.reviews r WHERE r.booking_id = b.id),
                 'refundStatus', (SELECT r.status FROM public.refunds r WHERE r.booking_id = b.id
                     ORDER BY r.created_at DESC, r.id DESC LIMIT 1),
                 'refundAmount', (SELECT r.amount FROM public.refunds r WHERE r.booking_id = b.id

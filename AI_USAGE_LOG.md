@@ -282,6 +282,26 @@
 - Codex xóa câu hướng dẫn lưu sân khỏi trạng thái danh sách yêu thích đang trống; giữ biểu tượng, tiêu đề và nút khám phá sân. Tăng phiên bản cache module trên trang hồ sơ.
 - Chưa chạy kiểm thử; đã rà diff để xác nhận chỉ thay đổi nội dung này.
 
+## 15/12/2026 — Đánh giá sân từ lịch sử tài khoản
+
+- Codex thêm form chấm 1–5 sao và nhận xét vào đơn hoàn thành, đã thanh toán trong lịch sử đặt sân. Backend chỉ nhận một đánh giá cho mỗi booking nếu đơn thuộc khách đó, đã hoàn thành và có thanh toán thành công; chi tiết booking trả về đánh giá đã gửi để ẩn nút gửi lại. Đánh giá mới dùng trạng thái công khai mặc định và được trang chi tiết sân tải từ API.
+- Chưa chạy kiểm thử; cần kiểm tra bằng đơn đã thanh toán/kết thúc, đơn chưa thanh toán và xem đánh giá công khai.
+- Đồng bộ điều kiện ở trang hóa đơn: chỉ hiện form đánh giá khi booking đã hoàn thành, paymentStatus thành công và chưa có review.
+
+## 15/12/2026 — Làm đẹp bộ sao và form đánh giá tài khoản
+
+- Codex tạo stylesheet riêng cho lịch sử đặt sân, đổi sao sang tông vàng có trạng thái hover/chọn rõ, bọc form thành thẻ trắng bo góc và căn lại nút trên desktop/mobile. Không commit theo yêu cầu của người dùng.
+- Chưa chạy kiểm thử giao diện.
+- Chỉnh lại lịch sử đặt sân theo góp ý: bỏ cột Đánh giá riêng, đặt nút và nhãn đã đánh giá cạnh trạng thái trong cùng hàng booking; hoàn thiện sao vàng và form riêng cho tài khoản. Không commit theo yêu cầu.
+
+## 15/12/2026 — Hoàn thiện giao diện viết đánh giá
+
+- Codex hoàn thiện bộ sao viền xanh đậm, rê chuột/focus tô vàng đến sao tương ứng và bấm chọn giữ mức sao; bỏ hướng dẫn dài và tải ảnh; thay tiêu chí chung bằng gợi ý ngắn như không gian mát mẻ, mặt sân sạch đẹp, phục vụ thân thiện, giá hợp lý, tiện ích đầy đủ và đặt sân thuận tiện. Ô nhận xét bắt buộc.
+- Tăng cache-busting cho module và stylesheet để tránh trình duyệt giữ bản form cũ.
+- Đồng bộ bộ sao ở My Account với form đánh giá trong chi tiết hóa đơn: cùng ký tự sao rỗng/đầy, CSS và cách rê/chọn; bỏ nền vàng dạng ô.
+- Sau khi làm rõ khác biệt giữa form trong My Account và chi tiết hóa đơn, đồng bộ bộ sao ở lịch sử đặt sân dùng đúng glyph, CSS và cách rê/chọn như form đánh giá trong chi tiết hóa đơn.
+- Không commit theo yêu cầu của người dùng.
+- Chưa chạy kiểm thử.
 ## 15/12/2026 — Sửa ánh xạ ngày khung giờ Host
 
 - Codex giữ quy ước API/database hiện tại Chủ nhật = 0 đến Thứ 7 = 6, ánh xạ tường minh hai chiều khi đọc, tạo và cập nhật khung giờ. Bản ghi thiếu/sai dayOfWeek giờ hiện “Không xác định”, không bị gán thành Chủ nhật; chặn đổi trạng thái với ngày không hợp lệ.
@@ -293,10 +313,3 @@
 - Codex truy vấn PostgreSQL trong transaction chỉ đọc: 115 quy tắc giá gồm 114 bản ghi `day_of_week = NULL` và 1 bản ghi `day_of_week = 0`; không thấy các giá trị ngày sai khác. `NULL` được API/website khách dùng cho quy tắc áp dụng mọi ngày, nên không sửa các bản ghi này.
 - Cập nhật bảng Host để hiện “Mọi ngày” cho quy tắc NULL, đưa quy tắc đó vào kết quả lọc từng thứ, và cho phép lưu/chỉnh sửa lại quy tắc áp dụng mọi ngày.
 - Chưa chạy tạo 7 khung giờ qua API: không có phiên hoặc token đăng nhập Host trong môi trường được cung cấp. Không tạo bản ghi giả qua SQL.
-
-## 15/12/2026 — Thiết kế lại trang Host Giá & khung giờ theo sân
-
-- Codex thêm bộ lọc sân chính/sân con/ngày/trạng thái giá/trạng thái lịch; chỉ tải dữ liệu trong sân chính đã chọn, xóa dữ liệu cũ khi lọc và khóa thao tác thêm nếu chưa chọn sân con. Danh sách nhóm theo sân con khi chọn tất cả.
-- Bổ sung lọc `venueId`, `courtId`, `dayOfWeek`, trạng thái cho API giá/lịch; thêm API lịch mở cửa theo sân để vẽ trạng thái chưa mở bán. Calendar trả trạng thái slot chuẩn hóa và thông tin đơn tối thiểu cho popup.
-- Thay lịch tuần bằng timeline theo sân chính, sân con, ngày và trục 30 phút, có chú giải trạng thái và modal chi tiết. Cập nhật API_CONTRACT.md.
-- Xác minh `node --check`, `dotnet build --no-restore` (0 lỗi/0 cảnh báo) và `git diff --check` đạt. Chưa chạy kiểm thử HTTP có Host token.
