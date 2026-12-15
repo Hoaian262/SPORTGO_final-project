@@ -1,0 +1,51 @@
+/* Popup thông báo lỗi SportGo */
+.sg-error { --tone: #d64545; --tone-soft: #fde8e8; --tone-ink: #8a1f1f;
+    position: fixed; inset: 0; margin: auto; width: min(26rem, calc(100% - 2rem)); max-height: calc(100dvh - 2rem);
+    padding: 2rem 1.5rem 1.25rem; border: 0; border-radius: 1.4rem; background: #fff; color: var(--sg-ink, #152923);
+    text-align: center; overflow: hidden auto; box-shadow: 0 30px 70px #082d2540, 0 0 0 1px #082d2512;
+    font-family: var(--sg-font, "Be Vietnam Pro", system-ui, sans-serif); }
+.sg-error[data-tone=warn] { --tone: #f0a500; --tone-soft: #fff3d1; --tone-ink: #7a5300; }
+.sg-error[data-tone=info] { --tone: #2f7fd1; --tone-soft: #e3f0fd; --tone-ink: #1b4f86; }
+.sg-error::before { content: ""; position: absolute; inset: 0 0 auto; height: 5px; background: var(--tone); transform-origin: left; animation: sge-bar .5s .15s cubic-bezier(.2,.8,.2,1) both; }
+.sg-error::backdrop { background: #082d2599; backdrop-filter: blur(4px); animation: sge-fade .25s ease both; }
+.sg-error[open] { animation: sge-in .38s cubic-bezier(.2,1.1,.3,1) both; }
+.sg-error[data-closing] { animation: sge-out .2s ease-in both; }
+.sg-error[data-closing]::backdrop { animation: sge-fade .2s ease-in reverse both; }
+
+.sg-error-icon { position: relative; display: grid; place-items: center; width: 76px; height: 76px; margin: .25rem auto 1.1rem; border-radius: 50%; background: var(--tone-soft); animation: sge-pop .45s .1s cubic-bezier(.3,1.6,.5,1) both; }
+.sg-error-icon::after { content: ""; position: absolute; inset: 0; border: 2px solid var(--tone); border-radius: 50%; animation: sge-ripple 1.2s .4s ease-out 2 both; }
+.sg-error-icon svg { width: 52px; height: 52px; fill: none; stroke: var(--tone-ink); stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; animation: sge-shake .5s .55s ease both; }
+.sg-error-icon path, .sg-error-icon circle { stroke-dasharray: 1; animation: sge-draw .5s .3s ease-out both; }
+.sg-error h2 { margin: 0 0 .5rem; font-size: 1.3rem; line-height: 1.35; color: var(--sg-forest, #082d25); animation: sge-up .4s .2s ease both; }
+.sg-error p { margin: 0; color: var(--sg-muted, #50645b); font-size: .95rem; line-height: 1.65; animation: sge-up .4s .28s ease both; }
+.sg-error-actions { display: grid; gap: .5rem; margin-top: 1.5rem; animation: sge-up .4s .36s ease both; }
+.sg-error-btn { display: flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 1.2rem; box-sizing: border-box; border: 1.5px solid transparent; border-radius: .85rem; font: inherit; font-weight: 700; font-size: .95rem; text-decoration: none; cursor: pointer; transition: background .15s, transform .1s; }
+.sg-error-btn:active { transform: translateY(1px) scale(.99); }
+.sg-error-btn--primary { background: var(--sg-green, #096047); color: #fff; }
+.sg-error-btn--primary:hover { background: var(--sg-forest, #082d25); }
+.sg-error-btn--ghost { border-color: var(--sg-line, #d2ded6); background: #fff; color: var(--sg-forest, #082d25); }
+.sg-error-btn--ghost:hover { background: var(--sg-canvas, #f2f6f3); }
+.sg-error-btn--text { min-height: 40px; background: none; color: var(--sg-muted, #50645b); font-weight: 600; }
+.sg-error-btn--text:hover { color: var(--sg-forest, #082d25); }
+.sg-error-btn:focus-visible, .sg-error-x:focus-visible { outline: 3px solid #b7ed62; outline-offset: 2px; box-shadow: 0 0 0 5px var(--sg-forest, #082d25); }
+.sg-error-x { position: absolute; top: .75rem; right: .75rem; width: 36px; height: 36px; border: 0; border-radius: 50%; background: transparent; color: var(--sg-muted, #50645b); font-size: 1.5rem; line-height: 1; cursor: pointer; }
+.sg-error-x:hover { background: var(--sg-canvas, #f2f6f3); }
+
+/* Điện thoại: trượt lên như bottom sheet */
+@media (max-width: 560px) {
+    .sg-error { inset: auto 0 0; width: 100%; max-width: none; max-height: 90dvh; margin: 0; border-radius: 1.4rem 1.4rem 0 0; padding-bottom: calc(1.25rem + env(safe-area-inset-bottom)); }
+    .sg-error[open] { animation-name: sge-sheet; }
+    .sg-error[data-closing] { animation-name: sge-sheet-out; }
+}
+@keyframes sge-in { from { opacity: 0; transform: translateY(18px) scale(.94); } }
+@keyframes sge-out { to { opacity: 0; transform: translateY(10px) scale(.97); } }
+@keyframes sge-sheet { from { transform: translateY(100%); } }
+@keyframes sge-sheet-out { to { transform: translateY(100%); } }
+@keyframes sge-fade { from { opacity: 0; } }
+@keyframes sge-bar { from { transform: scaleX(0); } }
+@keyframes sge-pop { from { transform: scale(.4); opacity: 0; } }
+@keyframes sge-draw { from { stroke-dashoffset: 1; } }
+@keyframes sge-ripple { from { opacity: .7; transform: scale(1); } to { opacity: 0; transform: scale(1.7); } }
+@keyframes sge-shake { 0%, 100% { transform: none; } 20% { transform: translateX(-5px) rotate(-4deg); } 45% { transform: translateX(5px) rotate(4deg); } 70% { transform: translateX(-3px); } }
+@keyframes sge-up { from { opacity: 0; transform: translateY(8px); } }
+@media (prefers-reduced-motion: reduce) { .sg-error, .sg-error *, .sg-error::before, .sg-error::backdrop, .sg-error::after { animation: none !important; } }

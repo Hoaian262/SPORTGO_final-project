@@ -1,4 +1,5 @@
-import { api, query, currency, secured, write, node, field, action, message, link, section, wire, requireSession, run } from './live-pages.js';
+import { api, query, currency, secured, write, venueLink, node, field, action, message, link, section, wire, requireSession, run } from './live-pages.js';
+import { showError } from './error-dialog.js';
 import { confirmAction } from './ui-components.js';
 import { formatShortCode } from './booking-codes.js';
 
@@ -56,6 +57,32 @@ const ERRORS = {
     INVALID_CANCELLATION_REASON: 'Vui lòng nhập lý do hủy từ 1 đến 300 ký tự.'
 };
 const friendly = error => new Error(ERRORS[error?.message] || error?.message || 'Có lỗi xảy ra. Vui lòng thử lại.');
+
+function reportBookingError(error, status, returnFocus, venueId, date) {
+    const options = { returnFocus };
+    switch (error.message) {
+        case 'SLOT_NOT_AVAILABLE':
+        case 'SLOT_UNAVAILABLE':
+        case 'SLOT_NOT_FOUND':
+        case 'SLOT_IN_THE_PAST':
+        case 'BOOKING_EXPIRED':
+            options.backHref = venueLink(venueId) + (date ? '&date=' + encodeURIComponent(date) : '') + '#court-booking';
+            break;
+        case 'COURT_NOT_AVAILABLE':
+        case 'VENUE_NOT_AVAILABLE':
+            options.backHref = 'courts.html';
+            break;
+        case 'PAYMENT_ALREADY_INITIATED':
+        case 'INVALID_BOOKING_STATUS':
+            break;
+        default:
+            if (!(error instanceof TypeError && /failed to fetch|networkerror|load failed/i.test(error.message))) {
+                throw friendly(error);
+            }
+    }
+    status.textContent = '';
+    return showError(error, options);
+}
 
 const STATUS = {
     pending_payment: ['Chờ thanh toán', 'wait'], confirmed: ['Đã xác nhận', 'ok'], completed: ['Hoàn thành', 'ok'],
@@ -205,7 +232,7 @@ async function checkout() {
             try {
                 result = await write('bookings', 'POST', { ...body, venueId, slotIds });
             } catch (error) {
-                throw friendly(error);
+                return reportBookingError(error, status, submit, venueId, pending?.date || query.get('date'));
             }
             sessionStorage.removeItem('sportgoApiPendingBooking');
             location.replace('checkout.html?booking=' + encodeURIComponent(result.booking_id));
@@ -737,7 +764,10 @@ async function checkout() {
                 location.assign(target.href);
             } catch (error) {
                 paymentForm.inert = booking.status !== 'pending_payment' || Date.parse(booking.expiresAt) <= Date.now();
-                throw friendly(error);
+                const day = slots[0]?.startAt && new Intl.DateTimeFormat('sv-SE', {
+                    timeZone: 'Asia/Ho_Chi_Minh'
+                }).format(new Date(slots[0].startAt));
+                return reportBookingError(error, status, pay, booking.venueId, day);
             }
         });
     } else {
