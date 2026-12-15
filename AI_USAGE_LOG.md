@@ -1,5 +1,12 @@
 # Nhật ký sử dụng AI
 
+## 15/12/2026 — Cuộn tới đầu kết quả khi chuyển trang danh sách sân
+
+- **Công cụ** Codex.
+- **Yêu cầu** Khi chuyển sang trang danh sách sân tiếp theo, đưa khách về đầu vùng kết quả để xem các sân từ trên xuống.
+- **Thay đổi** Sau khi tải trang 2 trở đi, cuộn mượt tới thanh thông tin/sắp xếp danh sách; cập nhật phiên bản module để trình duyệt tải mã mới.
+- **Xác minh** Chưa chạy test theo yêu cầu chung; đã rà soát diff và kiểm tra whitespace.
+
 ## 15/12/2026 — Sửa lỗi mở chi tiết đơn từ lịch sử đặt sân
 
 - **Công cụ** Codex.

@@ -586,6 +586,12 @@ async function catalog() {
                 next.addEventListener('click', () => load(pageNumber + 1));
                 pagination?.append(next);
             }
+            if (pageNumber > 1) {
+                document.querySelector('.courts-toolbar')?.scrollIntoView({
+                    behavior: 'smooth',
+                    block: 'start'
+                });
+            }
         } catch (error) {
             if (requestId !== latestLoad) return;
             const text = error instanceof TypeError && /fetch/i.test(error.message)
