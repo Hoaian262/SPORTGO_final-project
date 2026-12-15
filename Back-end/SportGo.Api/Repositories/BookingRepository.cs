@@ -30,6 +30,7 @@ public sealed class BookingRepository(DbConnectionFactory database)
     public async Task<IEnumerable<BookingSummary>> ListAsync(Guid customerId, int page, int pageSize,
         CancellationToken cancellationToken)
     {
+        await CompleteElapsedBookingsAsync(customerId, cancellationToken);
         await using var connection = await database.CreateConnectionAsync(cancellationToken);
         return await connection.QueryAsync<BookingSummary>(new CommandDefinition("""
             SELECT b.id, b.booking_code AS BookingCode, b.venue_id AS VenueId, v.name AS VenueName,
@@ -43,8 +44,10 @@ public sealed class BookingRepository(DbConnectionFactory database)
             """, new { customerId, page, pageSize }, cancellationToken: cancellationToken));
     }
 
-    public Task<JsonElement?> FindAsync(Guid customerId, Guid id, CancellationToken cancellationToken) =>
-        QueryJsonAsync("""
+    public async Task<JsonElement?> FindAsync(Guid customerId, Guid id, CancellationToken cancellationToken)
+    {
+        await CompleteElapsedBookingsAsync(customerId, cancellationToken);
+        return await QueryJsonAsync("""
             SELECT jsonb_build_object(
                 'id', b.id, 'bookingCode', b.booking_code, 'status', b.status,
                 'venueId', b.venue_id, 'venueName', v.name, 'coverImage', v.cover_image,
@@ -63,6 +66,9 @@ public sealed class BookingRepository(DbConnectionFactory database)
                     FROM public.booking_services s WHERE s.booking_id = b.id), '[]'::jsonb),
                 'paymentStatus', (SELECT p.status FROM public.payments p WHERE p.booking_id = b.id
                     ORDER BY p.created_at DESC, p.id DESC LIMIT 1),
+                'review', (SELECT jsonb_build_object('rating', r.rating, 'comment', r.comment,
+                        'createdAt', r.created_at)
+                    FROM public.reviews r WHERE r.booking_id = b.id),
                 'refundStatus', (SELECT r.status FROM public.refunds r WHERE r.booking_id = b.id
                     ORDER BY r.created_at DESC, r.id DESC LIMIT 1),
                 'refundAmount', (SELECT r.amount FROM public.refunds r WHERE r.booking_id = b.id
@@ -73,6 +79,23 @@ public sealed class BookingRepository(DbConnectionFactory database)
             FROM public.bookings b JOIN public.venues v ON v.id = b.venue_id
             WHERE b.id = @id AND b.customer_id = @customerId
             """, new { customerId, id }, cancellationToken);
+    }
+
+    private async Task CompleteElapsedBookingsAsync(Guid customerId, CancellationToken cancellationToken)
+    {
+        await using var connection = await database.CreateConnectionAsync(cancellationToken);
+        await connection.ExecuteAsync(new CommandDefinition("""
+            UPDATE public.bookings b
+            SET status = 'completed'
+            WHERE b.customer_id = @customerId
+              AND b.status = 'confirmed'
+              AND EXISTS (SELECT 1 FROM public.booking_items i WHERE i.booking_id = b.id)
+              AND NOT EXISTS (
+                  SELECT 1 FROM public.booking_items i
+                  WHERE i.booking_id = b.id AND i.end_at > now()
+              )
+            """, new { customerId }, cancellationToken: cancellationToken));
+    }
 
     private async Task<JsonElement?> QueryJsonAsync(string sql, object parameters,
         CancellationToken cancellationToken)

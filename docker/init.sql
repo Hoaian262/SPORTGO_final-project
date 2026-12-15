@@ -14,6 +14,8 @@ SELECT to_regclass('sportgo_mail.outbox') IS NULL AS needs_mail \gset
 \i /migrations/2026121301_transactional_mail.sql
 \endif
 \i /migrations/2026121501_refund_request_flow.sql
+\i /migrations/2026121502_venue_review_notifications.sql
+\i /migrations/2026121503_service_categories.sql
 BEGIN;
 CREATE TABLE IF NOT EXISTS public.dev_seed(version int PRIMARY KEY);
 SELECT NOT EXISTS(SELECT FROM public.dev_seed WHERE version=1) AS seed \gset

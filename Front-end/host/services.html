@@ -14,7 +14,7 @@
 <div class="host-layout">
 <aside class="sidebar" id="sidebar">
     <div class="sidebar-logo"><a href="/host/" class="logo"><img class="logo-image" src="../images/logo-light.png" alt="SportGo"></a><button class="sidebar-toggle" id="sidebarToggle"><i class="fa-solid fa-bars"></i></button></div>
-    <div class="sidebar-label">MENU CHÍNH</div>
+    <div class="sidebar-label">CHỨC NĂNG CHÍNH</div>
     <nav class="sidebar-menu">
         <a href="/host/" class="menu-item"><i class="fa-solid fa-chart-pie"></i><span>Tổng quan</span></a>
         <a href="/host/venues.html" class="menu-item"><i class="fa-solid fa-building"></i><span>Quản lý sân</span></a>
@@ -27,12 +27,12 @@
 </aside>
 <div class="main-area">
 <header class="top-header">
-    <div class="header-left"><button class="mobile-menu-btn" id="mobileMenuBtn"><i class="fa-solid fa-bars"></i></button><div class="breadcrumb"><span>Host</span><i class="fa-solid fa-chevron-right"></i><strong>Dịch vụ bổ trợ</strong></div></div>
+    <div class="header-left"><button class="mobile-menu-btn" id="mobileMenuBtn"><i class="fa-solid fa-bars"></i></button><div class="breadcrumb"><span>Chủ sân</span><i class="fa-solid fa-chevron-right"></i><strong>Dịch vụ bổ trợ</strong></div></div>
     <div class="header-right">
         <button class="header-icon-btn" id="notificationBtn"><i class="fa-regular fa-bell"></i><span class="notification-dot"></span></button>
         <div class="profile-wrapper" id="profileWrapper">
-            <button class="profile-trigger" id="profileTrigger"><img src="https://ui-avatars.com/api/?name=Host+SportGo&background=005B3B&color=fff" class="header-avatar" alt="Avatar"><div class="profile-info"><strong>Host SportGo</strong><span>Chủ sân</span></div><i class="fa-solid fa-chevron-down profile-arrow"></i></button>
-            <div class="profile-dropdown" id="profileDropdown"><div class="dropdown-user"><img src="https://ui-avatars.com/api/?name=Host+SportGo&background=005B3B&color=fff" alt="Avatar"><div><strong>Host SportGo</strong><span>host@sportgo.vn</span></div></div><div class="dropdown-divider"></div><button class="dropdown-item" data-profile-action="profile"><i class="fa-regular fa-user"></i>Thông tin cá nhân</button><button class="dropdown-item" data-profile-action="password"><i class="fa-solid fa-lock"></i>Đổi mật khẩu</button><div class="dropdown-divider"></div><button class="dropdown-item logout-item" id="logoutBtn"><i class="fa-solid fa-right-from-bracket"></i>Đăng xuất</button></div>
+            <button class="profile-trigger" id="profileTrigger"><img src="https://ui-avatars.com/api/?name=Host+SportGo&background=005B3B&color=fff" class="header-avatar" alt="Ảnh đại diện"><div class="profile-info"><strong>Chủ sân SportGo</strong><span>Chủ sân</span></div><i class="fa-solid fa-chevron-down profile-arrow"></i></button>
+            <div class="profile-dropdown" id="profileDropdown"><div class="dropdown-user"><img src="https://ui-avatars.com/api/?name=Host+SportGo&background=005B3B&color=fff" alt="Ảnh đại diện"><div><strong>Chủ sân SportGo</strong><span>host@sportgo.vn</span></div></div><div class="dropdown-divider"></div><button class="dropdown-item" data-profile-action="profile"><i class="fa-regular fa-user"></i>Thông tin cá nhân</button><button class="dropdown-item" data-profile-action="password"><i class="fa-solid fa-lock"></i>Đổi mật khẩu</button><div class="dropdown-divider"></div><button class="dropdown-item logout-item" id="logoutBtn"><i class="fa-solid fa-right-from-bracket"></i>Đăng xuất</button></div>
         </div>
     </div>
 </header>
@@ -40,10 +40,10 @@
     <section class="page-heading"><div><p class="welcome-text">DỊCH VỤ ĐI KÈM</p><h1>Quản lý dịch vụ bổ trợ</h1><p class="page-description">Quản lý các tiện ích và dịch vụ cung cấp cho khách hàng.</p></div><button class="btn btn-primary" id="addServiceBtn"><i class="fa-solid fa-plus"></i>Thêm dịch vụ</button></section>
 
     <section class="stats-grid">
-        <div class="stat-card"><div class="stat-card-top"><div class="stat-icon green"><i class="fa-solid fa-cubes"></i></div><span class="stat-label">TỔNG DỊCH VỤ</span></div><h2 id="serviceCount">05</h2><p>Dịch vụ đã tạo</p></div>
-        <div class="stat-card"><div class="stat-card-top"><div class="stat-icon lime"><i class="fa-solid fa-circle-check"></i></div><span class="stat-label">ĐANG CUNG CẤP</span></div><h2 id="serviceActive">04</h2><p>Dịch vụ đang mở</p></div>
-        <div class="stat-card"><div class="stat-card-top"><div class="stat-icon orange"><i class="fa-solid fa-pause-circle"></i></div><span class="stat-label">TẠM NGƯNG</span></div><h2 id="servicePaused">01</h2><p>Dịch vụ đang tạm ngưng</p></div>
-        <div class="stat-card"><div class="stat-card-top"><div class="stat-icon blue"><i class="fa-solid fa-tags"></i></div><span class="stat-label">LOẠI DỊCH VỤ</span></div><h2 id="serviceTypes">04</h2><p>Nhóm dịch vụ khác nhau</p></div>
+        <div class="stat-card"><div class="stat-card-top"><div class="stat-icon green"><i class="fa-solid fa-cubes"></i></div><span class="stat-label">TỔNG DỊCH VỤ</span></div><h2 id="serviceCount">-</h2><p>Dịch vụ đã tạo</p></div>
+        <div class="stat-card"><div class="stat-card-top"><div class="stat-icon lime"><i class="fa-solid fa-circle-check"></i></div><span class="stat-label">ĐANG CUNG CẤP</span></div><h2 id="serviceActive">-</h2><p>Dịch vụ đang mở</p></div>
+        <div class="stat-card"><div class="stat-card-top"><div class="stat-icon orange"><i class="fa-solid fa-pause-circle"></i></div><span class="stat-label">TẠM NGƯNG</span></div><h2 id="servicePaused">-</h2><p>Dịch vụ đang tạm ngưng</p></div>
+        <div class="stat-card"><div class="stat-card-top"><div class="stat-icon blue"><i class="fa-solid fa-tags"></i></div><span class="stat-label">NHÓM DỊCH VỤ</span></div><h2 id="serviceTypes">-</h2><p>Nhóm đã phân loại</p></div>
     </section>
 
     <section class="content-card">
@@ -54,9 +54,10 @@
                 <select class="form-select filter-select" id="serviceStatusFilter"><option value="">Tất cả trạng thái</option><option>Đang cung cấp</option><option>Tạm ngưng</option></select>
             </div>
         </div>
+        <p class="page-description" style="padding:0 24px">Nhóm dùng để phân loại dịch vụ; đơn vị tính dùng để tính giá. Dịch vụ cũ chưa được phân loại sẽ hiển thị “Chưa phân nhóm”.</p>
         <div class="table-responsive">
             <table class="data-table">
-                <thead><tr><th>TÊN DỊCH VỤ</th><th>NHÓM DỊCH VỤ</th><th>SÂN ÁP DỤNG</th><th>GIÁ</th><th>MÔ TẢ</th><th>TRẠNG THÁI</th><th>THAO TÁC</th></tr></thead>
+                <thead><tr><th>TÊN DỊCH VỤ</th><th>NHÓM DỊCH VỤ</th><th>ĐƠN VỊ TÍNH</th><th>SÂN ÁP DỤNG</th><th>GIÁ</th><th>MÔ TẢ</th><th>TRẠNG THÁI</th><th>THAO TÁC</th></tr></thead>
                 <tbody id="serviceTableBody"></tbody>
             </table>
         </div>
@@ -72,8 +73,9 @@
             <input type="hidden" id="serviceId">
             <div class="form-grid">
                 <div class="form-group"><label>Tên dịch vụ *</label><input class="form-control" id="serviceName" required placeholder="Ví dụ: Thuê vợt"></div>
-                <div class="form-group"><label>Nhóm dịch vụ *</label><select class="form-control" id="serviceCategory" required><option value="">Chọn nhóm</option><option>Thiết bị thể thao</option><option>Đồ uống</option><option>Tiện ích</option><option>Khác</option></select></div>
-                <div class="form-group"><label>Sân áp dụng</label><select class="form-control" id="serviceVenue"><option>Tất cả sân</option><option>Sân cầu lông A</option><option>Sân bóng đá B</option><option>Sân tennis C</option></select></div>
+                <div class="form-group"><label for="serviceCategory">Nhóm dịch vụ *</label><select class="form-control" id="serviceCategory" required><option value="unclassified">Chưa phân nhóm</option><option value="equipment">Dụng cụ thể thao</option><option value="drinks">Đồ uống</option><option value="amenities">Tiện ích</option><option value="other">Khác</option></select></div>
+                <div class="form-group"><label for="serviceUnit">Đơn vị tính *</label><input class="form-control" id="serviceUnit" maxlength="40" required placeholder="Ví dụ: chai, quả, vợt, lượt"></div>
+                <div class="form-group"><label>Sân áp dụng</label><select class="form-control" id="serviceVenue"><option value="">Đang tải dữ liệu…</option></select></div>
                 <div class="form-group"><label>Giá dịch vụ (VNĐ) *</label><input class="form-control" id="servicePrice" type="number" min="0" required></div>
                 <div class="form-group full"><label>Mô tả</label><textarea class="form-control" id="serviceDescription" placeholder="Mô tả dịch vụ..."></textarea></div>
                 <div class="form-group full"><label>Trạng thái</label><select class="form-control" id="serviceStatus"><option>Đang cung cấp</option><option>Tạm ngưng</option></select></div>

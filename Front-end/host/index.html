@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Host Dashboard | SportGo</title>
+    <title>Tổng quan chủ sân | SportGo</title>
     <link rel="icon" type="image/x-icon" href="../images/favicon-sportgo.ico">
 
     <!-- Google Fonts -->
@@ -17,7 +17,7 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
 
     <!-- CSS -->
-    <link rel="stylesheet" href="../CSS/host.css">
+    <link rel="stylesheet" href="../CSS/host.css?v=5">
     <link rel="stylesheet" href="../CSS/host-support.css">
     <link rel="stylesheet" href="../CSS/host-business-advisor.css">
     <link rel="stylesheet" href="../CSS/responsive.css?v=4">
@@ -40,7 +40,7 @@
                 </button>
             </div>
 
-            <div class="sidebar-label">MENU CHÍNH</div>
+            <div class="sidebar-label">CHỨC NĂNG CHÍNH</div>
 
             <nav class="sidebar-menu">
 
@@ -108,7 +108,7 @@
                     </button>
 
                     <div class="breadcrumb">
-                        <span>Host</span>
+                        <span>Chủ sân</span>
                         <i class="fa-solid fa-chevron-right"></i>
                         <strong>Tổng quan</strong>
                     </div>
@@ -131,12 +131,12 @@
 
                             <img
                                 src="https://ui-avatars.com/api/?name=Host+SportGo&background=005B3B&color=fff"
-                                alt="Avatar"
+                                alt="Ảnh đại diện"
                                 class="header-avatar"
                             >
 
                             <div class="profile-info">
-                                <strong>Host SportGo</strong>
+                                <strong>Chủ sân SportGo</strong>
                                 <span>Chủ sân</span>
                             </div>
 
@@ -150,11 +150,11 @@
                             <div class="dropdown-user">
                                 <img
                                     src="https://ui-avatars.com/api/?name=Host+SportGo&background=005B3B&color=fff"
-                                    alt="Avatar"
+                                    alt="Ảnh đại diện"
                                 >
 
                                 <div>
-                                    <strong>Host SportGo</strong>
+                                    <strong>Chủ sân SportGo</strong>
                                     <span>host@sportgo.vn</span>
                                 </div>
                             </div>
@@ -223,7 +223,7 @@
                             <span class="stat-label">TỔNG SỐ SÂN</span>
                         </div>
 
-                        <h2 id="totalVenues">08</h2>
+                        <h2 id="totalVenues">-</h2>
 
                         <p>Sân thuộc quyền quản lý</p>
                     </div>
@@ -238,7 +238,7 @@
                             <span class="stat-label">ĐANG HOẠT ĐỘNG</span>
                         </div>
 
-                        <h2 id="activeVenues">06</h2>
+                        <h2 id="activeVenues">-</h2>
 
                         <p>Sân đang cung cấp dịch vụ</p>
                     </div>
@@ -253,7 +253,7 @@
                             <span class="stat-label">TỔNG LƯỢT ĐẶT</span>
                         </div>
 
-                        <h2 id="totalBookings">124</h2>
+                        <h2 id="totalBookings">-</h2>
 
                         <p>Lượt đặt trong tháng</p>
                     </div>
@@ -268,7 +268,7 @@
                             <span class="stat-label">LƯỢT ĐẶT HÔM NAY</span>
                         </div>
 
-                        <h2 id="todayBookings">12</h2>
+                        <h2 id="todayBookings">-</h2>
 
                         <p>Lượt đặt trong ngày</p>
                     </div>
@@ -280,7 +280,7 @@
                     <div class="advisor-heading">
                         <div><p class="advisor-eyebrow">GÓC NHÌN KINH DOANH</p><h2 id="advisorTitle">Trợ lý kinh doanh</h2>
                             <p class="advisor-subtitle">Từ số liệu của bạn đến những việc nên ưu tiên.</p></div>
-                        <span class="advisor-mode">Phân tích dữ liệu · Bản demo</span>
+                        <span class="advisor-mode">Phân tích dữ liệu</span>
                     </div>
                     <div class="advisor-toolbar">
                         <div><strong id="advisorHost">Dữ liệu riêng của chủ sân</strong><p id="advisorPeriod">Chọn kỳ để xem phân tích.</p></div>
@@ -296,9 +296,8 @@
                             <aside class="advisor-evidence"><h3>Nhìn nhanh vào dữ liệu</h3><div id="advisorBands"></div><div id="advisorVenues"></div></aside>
                         </div>
                         <details class="advisor-method"><summary>Cách đọc số liệu và giới hạn phân tích</summary>
-                            <p>Chỉ sử dụng dữ liệu của tài khoản Host đang đăng nhập, trên toàn bộ bản ghi trong kỳ. Kỳ gồm các ngày đã kết thúc, theo giờ Việt Nam; so sánh với số ngày tương đương ngay trước đó.</p>
+                            <p>Chỉ sử dụng dữ liệu của tài khoản chủ sân đang đăng nhập, trên toàn bộ bản ghi trong kỳ. Kỳ gồm các ngày đã kết thúc, theo giờ Việt Nam; so sánh với số ngày tương đương ngay trước đó.</p>
                             <p>Đơn mới tính theo ngày tạo; thanh toán tính theo ngày giao dịch thành công, chưa trừ hoàn tiền và chi phí. Tỷ lệ khung giờ là số khung có trạng thái đã đặt chia cho tổng khung đã mở bán trong kỳ, không tính khung bị khóa; không phải tỷ lệ sử dụng theo số giờ.</p>
-                            <p>Bản demo dùng quy tắc phân tích minh bạch, chưa gọi mô hình AI. Tín hiệu hủy đơn được xét khi có ít nhất 5 đơn và tỷ lệ hủy từ 20%; gợi ý khung giờ ít đặt cần ít nhất 10 khung và tỷ lệ dưới 40%. Đây là gợi ý để Host xem xét, không tự đổi giá hoặc chính sách.</p>
                         </details>
                     </div>
                 </section>
@@ -310,11 +309,11 @@
 
                         <div class="card-heading">
                             <div>
-                                <h3>Thống kê lượt đặt sân</h3>
-                                <p>Theo dõi tình hình đặt sân theo thời gian</p>
+                                   <h3>Doanh thu theo tháng</h3>
+                                <p>Dữ liệu doanh thu theo tháng</p>
                             </div>
 
-                            <select id="bookingChartFilter" class="form-select">
+         <select id="bookingChartFilter" class="form-select">
                                 <option value="7">7 ngày gần đây</option>
                                 <option value="30">30 ngày gần đây</option>
                             </select>
@@ -322,14 +321,15 @@
 
                         <div class="chart-summary">
                             <div>
-                                <h2>124</h2>
-                                <span>Tổng lượt đặt</span>
+                                <h2 id="chartSummaryValue">-</h2>
+                                <span>Tổng doanh thu</span>
                             </div>
                         </div>
 
                         <div class="chart-container">
                             <canvas id="bookingChart"></canvas>
                         </div>
+                        <p id="bookingChartStatus" class="chart-status" role="status"></p>
 
                     </div>
 
@@ -348,35 +348,38 @@
 
                             <div class="status-item">
                                 <div class="status-item-info">
-                                    <span class="status-dot confirmed"></span>
-                                    <span>Đã thanh toán</span>
+                                    <span class="status-dot booking-status-dot booking-status--confirmed"></span>
+                                    <span>Đã đặt</span>
                                 </div>
-                                <strong>65</strong>
+                                <strong data-booking-status="confirmed">-</strong>
                             </div>
 
                             <div class="status-item">
                                 <div class="status-item-info">
-                                    <span class="status-dot pending"></span>
+                                    <span class="status-dot booking-status-dot booking-status--pending-payment"></span>
                                     <span>Chờ thanh toán</span>
                                 </div>
-                                <strong>25</strong>
+                                <strong data-booking-status="pending_payment">-</strong>
                             </div>
 
                             <div class="status-item">
                                 <div class="status-item-info">
-                                    <span class="status-dot completed"></span>
-                                    <span>Đã hoàn thành</span>
+                                    <span class="status-dot booking-status-dot booking-status--completed"></span>
+                                    <span>Hoàn tất sử dụng sân</span>
                                 </div>
-                                <strong>24</strong>
+                                <strong data-booking-status="completed">-</strong>
                             </div>
 
                             <div class="status-item">
                                 <div class="status-item-info">
-                                    <span class="status-dot cancelled"></span>
-                                    <span>Đã hủy</span>
+                                    <span class="status-dot booking-status-dot booking-status--cancelled"></span>
+                                    <span>Đã hủy đặt sân</span>
                                 </div>
-                                <strong>10</strong>
+                                <strong data-booking-status="cancelled">-</strong>
                             </div>
+
+                            <div class="status-item"><div class="status-item-info"><span class="status-dot booking-status-dot booking-status--expired"></span><span>Đã hết hạn</span></div><strong data-booking-status="expired">-</strong></div>
+                            <div class="status-item"><div class="status-item-info"><span class="status-dot booking-status-dot booking-status--in-progress"></span><span>Đang sử dụng sân</span></div><strong data-booking-status="in_progress">-</strong></div>
 
                         </div>
 
@@ -419,37 +422,7 @@
                                 </tr>
                             </thead>
 
-                            <tbody>
-
-                                <tr>
-                                    <td>#SG00124</td>
-                                    <td>Sân cầu lông A</td>
-                                    <td>Nguyễn Minh Anh</td>
-                                    <td>10/12/2026</td>
-                                    <td>08:00 - 09:00</td>
-                                    <td>120.000đ</td>
-                                    <td><span class="status-badge success">Đã thanh toán</span></td>
-                                </tr>
-
-                                <tr>
-                                    <td>#SG00123</td>
-                                    <td>Sân bóng đá B</td>
-                                    <td>Trần Quốc Bảo</td>
-                                    <td>10/12/2026</td>
-                                    <td>17:00 - 18:00</td>
-                                    <td>350.000đ</td>
-                                    <td><span class="status-badge warning">Chờ thanh toán</span></td>
-                                </tr>
-
-                                <tr>
-                                    <td>#SG00122</td>
-                                    <td>Sân tennis C</td>
-                                    <td>Lê Hoàng Nam</td>
-                                    <td>11/12/2026</td>
-                                    <td>19:00 - 20:00</td>
-                                    <td>200.000đ</td>
-                                    <td><span class="status-badge success">Đã thanh toán</span></td>
-                                </tr>
+                            <tbody id="recentBookingsBody">
 
                             </tbody>
 
@@ -470,58 +443,9 @@
                         </div>
                     </div>
 
-                    <div class="upcoming-list">
+                    <div class="upcoming-list" id="upcomingBookingsList">
 
-                        <div class="upcoming-item">
-
-                            <div class="upcoming-date">
-                                <strong>10</strong>
-                                <span>TH12</span>
-                            </div>
-
-                            <div class="upcoming-info">
-                                <strong>Sân cầu lông A</strong>
-                                <span>Nguyễn Minh Anh · 08:00 - 09:00</span>
-                            </div>
-
-                            <span class="status-badge success">Đã thanh toán</span>
-
-                        </div>
-
-
-                        <div class="upcoming-item">
-
-                            <div class="upcoming-date">
-                                <strong>10</strong>
-                                <span>TH12</span>
-                            </div>
-
-                            <div class="upcoming-info">
-                                <strong>Sân bóng đá B</strong>
-                                <span>Trần Quốc Bảo · 17:00 - 18:00</span>
-                            </div>
-
-                            <span class="status-badge warning">Chờ thanh toán</span>
-
-                        </div>
-
-
-                        <div class="upcoming-item">
-
-                            <div class="upcoming-date">
-                                <strong>11</strong>
-                                <span>TH12</span>
-                            </div>
-
-                            <div class="upcoming-info">
-                                <strong>Sân tennis C</strong>
-                                <span>Lê Hoàng Nam · 19:00 - 20:00</span>
-                            </div>
-
-                            <span class="status-badge success">Đã thanh toán</span>
-
-                        </div>
-
+                        <div class="empty-state"><p>Đang tải dữ liệu…</p></div>
                     </div>
 
                 </section>
@@ -541,9 +465,10 @@
     <script src="../JS/api.js?v=2"></script>
     <script src="../JS/host/host-layout.js"></script>
     <script src="../JS/host/host-support.js"></script>
+    <script src="../JS/host/host-booking-status.js?v=1"></script>
 
     <!-- DASHBOARD JS -->
-    <script src="../JS/host/host-dashboard.js"></script>
+    <script src="../JS/host/host-dashboard.js?v=2"></script>
     <script src="../JS/host/host-business-advisor.js"></script>
 
 </body>

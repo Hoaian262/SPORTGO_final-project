@@ -4,32 +4,33 @@ document.addEventListener("DOMContentLoaded", async () => {
     const body = document.getElementById("bookingTableBody");
     if (!body) return;
 
-    let bookings = [
-        { id: "SG00124", customer: "Nguyễn Minh Anh", phone: "0901234567", venue: "Sân cầu lông A", date: "2026-12-10", time: "08:00 - 09:00", total: 120000, status: "Đã thanh toán", method: "VNPay" },
-        { id: "SG00123", customer: "Trần Quốc Bảo", phone: "0912345678", venue: "Sân bóng đá B", date: "2026-12-10", time: "17:00 - 18:00", total: 350000, status: "Chờ thanh toán", method: "VNPay" },
-        { id: "SG00122", customer: "Lê Hoàng Nam", phone: "0923456789", venue: "Sân tennis C", date: "2026-12-11", time: "19:00 - 20:00", total: 200000, status: "Đã thanh toán", method: "VNPay" },
-        { id: "SG00121", customer: "Phạm Thu Hà", phone: "0934567890", venue: "Sân cầu lông A", date: "2026-12-09", time: "18:00 - 19:00", total: 150000, status: "Đã hoàn thành", method: "VNPay" },
-        { id: "SG00120", customer: "Võ Minh Tuấn", phone: "0945678901", venue: "Sân bóng đá B", date: "2026-12-08", time: "16:00 - 17:00", total: 350000, status: "Đã hủy", method: "VNPay" }
-    ];
+    let bookings = [];
 
     const api = window.sportGoApi;
-    const statusNames = {
-        pending_payment: "Chờ thanh toán", paid: "Đã thanh toán", completed: "Đã hoàn thành",
-        cancelled: "Đã hủy", expired: "Đã hết hạn"
-    };
+    const pageSize = 30;
 
     async function load() {
-        const response = await api.request("host/bookings?page=1", { auth: true });
-        bookings = (response.items || response).map(item => ({
+        const items = [];
+        for (let page = 1; ; page++) {
+            const response = await api.request("host/bookings?page=" + page, { auth: true });
+            const batch = Array.isArray(response) ? response : response.items;
+            if (!Array.isArray(batch)) throw new Error("Dữ liệu đặt sân không đúng định dạng.");
+            items.push(...batch);
+            if (batch.length < pageSize) break;
+        }
+        const uniqueItems = [...new Map(items.map(item => [item.id, item])).values()];
+        bookings = uniqueItems.map(item => ({
             ...item,
+            rawStatus: item.status,
             bookingId: item.id,
             id: item.bookingCode || item.id,
             date: item.startAt ? item.startAt.slice(0, 10) : "",
             time: item.startAt && item.endAt ? `${new Date(item.startAt).toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" })} - ${new Date(item.endAt).toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" })}` : "—",
             total: Number(item.totalAmount || 0),
-            status: statusNames[item.status] || item.status,
+            status: window.hostBookingStatus.label(item.status),
             method: "—"
         }));
+        updateVenueFilter();
         render();
 
 
@@ -42,26 +43,26 @@ document.addEventListener("DOMContentLoaded", async () => {
         }
     }
 
+    function updateVenueFilter() {
+        const filter = document.getElementById("bookingVenueFilter");
+        const current = filter.value;
+        const venues = [...new Set(bookings.map(booking => booking.venue).filter(Boolean))].sort();
+        filter.replaceChildren(new Option(venues.length ? "Tất cả sân" : "Chưa có dữ liệu", ""), ...venues.map(venue => new Option(venue, venue)));
+        filter.value = venues.includes(current) ? current : "";
+    }
+
     function formatDate(date) {
         const [year, month, day] = date.split("-");
         return `${day}/${month}/${year}`;
     }
 
-    function statusBadge(status) {
-        const classes = {
-            "Đã thanh toán": "success",
-            "Chờ thanh toán": "warning",
-            "Đã hoàn thành": "info",
-            "Đã hủy": "danger"
-        };
-        return `<span class="status-badge ${classes[status] || "neutral"}">${status}</span>`;
-    }
+    function statusBadge(status) { return window.hostBookingStatus.badge(status); }
 
     function updateStats() {
         document.getElementById("bookingTotal").textContent = bookings.length;
-        document.getElementById("bookingPending").textContent = bookings.filter(b => b.status === "Chờ thanh toán").length;
-        document.getElementById("bookingPaid").textContent = bookings.filter(b => b.status === "Đã thanh toán").length;
-        document.getElementById("bookingCompleted").textContent = bookings.filter(b => b.status === "Đã hoàn thành").length;
+        document.getElementById("bookingPending").textContent = bookings.filter(b => b.rawStatus === "pending_payment").length;
+        document.getElementById("bookingPaid").textContent = bookings.filter(b => ["confirmed", "in_progress", "paid"].includes(b.rawStatus)).length;
+        document.getElementById("bookingCompleted").textContent = bookings.filter(b => b.rawStatus === "completed").length;
     }
 
     function render() {
@@ -70,10 +71,10 @@ document.addEventListener("DOMContentLoaded", async () => {
         const venue = document.getElementById("bookingVenueFilter").value;
 
         const filtered = bookings.filter(b =>
-            (b.id.toLowerCase().includes(keyword) ||
-                b.customer.toLowerCase().includes(keyword) ||
-                b.venue.toLowerCase().includes(keyword)) &&
-            (!status || b.status === status) &&
+            (String(b.id || "").toLowerCase().includes(keyword) ||
+                String(b.customer || "").toLowerCase().includes(keyword) ||
+                String(b.venue || "").toLowerCase().includes(keyword)) &&
+            (!status || window.hostBookingStatus.key(b.rawStatus) === window.hostBookingStatus.key(status)) &&
             (!venue || b.venue === venue)
         );
 
@@ -85,7 +86,7 @@ document.addEventListener("DOMContentLoaded", async () => {
                 <td>${formatDate(b.date)}</td>
                 <td>${b.time}</td>
                 <td><strong>${b.total.toLocaleString("vi-VN")}đ</strong></td>
-                <td>${statusBadge(b.status)}</td>
+                <td>${statusBadge(b.rawStatus)}</td>
                 <td><button class="icon-action" data-detail="${b.id}" title="Xem chi tiết"><i class="fa-solid fa-eye"></i></button></td>
             </tr>
         `).join("") : `<tr><td colspan="8"><div class="empty-state"><i class="fa-solid fa-clipboard-list"></i><p>Không tìm thấy lượt đặt sân.</p></div></td></tr>`;
@@ -99,7 +100,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         content.innerHTML = `
             <div class="form-grid">
                 <div class="form-group"><label>Mã đặt sân</label><div class="form-control">#${booking.id}</div></div>
-                <div class="form-group"><label>Trạng thái</label><div>${statusBadge(booking.status)}</div></div>
+                <div class="form-group"><label>Trạng thái</label><div>${statusBadge(booking.rawStatus)}</div></div>
                 <div class="form-group"><label>Khách hàng</label><div class="form-control">${booking.customer}</div></div>
                 <div class="form-group"><label>Số điện thoại</label><div class="form-control">${booking.phone}</div></div>
                 <div class="form-group"><label>Tên sân</label><div class="form-control">${booking.venue}</div></div>
@@ -116,6 +117,12 @@ document.addEventListener("DOMContentLoaded", async () => {
         content.querySelector('[data-close-modal="bookingDetailModal"]').addEventListener("click", () => {
             document.getElementById("bookingDetailModal").classList.remove("show");
         });
+    }
+
+    function escapeHTML(value) {
+        return String(value ?? "").replace(/[&<>"']/g, character => ({
+            "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+        }[character]));
     }
 
     body.addEventListener("click", event => {
@@ -167,5 +174,10 @@ document.addEventListener("DOMContentLoaded", async () => {
         }
     });
 
-    load().catch(error => showToast(error.message, "error"));
+    load().catch(() => {
+        bookings = [];
+        updateVenueFilter();
+        render();
+        showToast("Không thể tải dữ liệu đặt sân", "error");
+    });
 });

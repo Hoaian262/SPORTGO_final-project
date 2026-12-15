@@ -32,6 +32,7 @@ URL phát triển là `http://localhost:5292`. OpenAPI hiển thị tại `/swag
 | GET /api/host/revenue | Host | Sáu tháng doanh thu của các địa điểm sở hữu |
 | GET, POST /api/host/venues | Host | Liệt kê hoặc tạo địa điểm bản nháp |
 | PUT /api/host/venues/{id} | Host | Sửa địa điểm draft hoặc rejected thuộc sở hữu |
+| PUT /api/host/venues/{id}/status | Host | Tạm ngưng/mở lại địa điểm thuộc sở hữu; chỉ chuyển approved ↔ suspended |
 | POST /api/host/venues/{id}/submit | Host | Gửi địa điểm thuộc sở hữu để xét duyệt |
 | GET, POST /api/host/venues/{venueId}/courts | Host | Xem hoặc tạo sân thuộc địa điểm sở hữu |
 | PUT /api/host/venues/{venueId}/courts/{courtId} | Host | Chỉnh sửa sân |
@@ -43,13 +44,13 @@ URL phát triển là `http://localhost:5292`. OpenAPI hiển thị tại `/swag
 | PUT /api/host/venues/{venueId}/services/{id} | Host | Chỉnh sửa dịch vụ |
 | GET, POST /api/host/courts/{courtId}/pricing | Host | Liệt kê hoặc thêm quy tắc giá |
 | PUT /api/host/courts/{courtId}/pricing/{id} | Host | Chỉnh sửa quy tắc giá |
-| GET /api/host/bookings | Host | Đơn của các địa điểm thuộc sở hữu |
+| GET /api/host/bookings?page=1.. | Host | Tối đa 30 đơn mỗi trang của địa điểm thuộc sở hữu; trạng thái được chuẩn hóa theo hạn thanh toán và thời gian kết thúc sân khi đọc |
 | GET /api/host/services | Host | Dịch vụ của toàn bộ địa điểm thuộc sở hữu |
 | DELETE /api/host/venues/{venueId}/services/{id} | Host | Xóa dịch vụ thuộc địa điểm sở hữu |
 | GET /api/host/pricing | Host | Quy tắc giá của các sân thuộc sở hữu |
 | DELETE /api/host/courts/{courtId}/pricing/{id} | Host | Xóa quy tắc giá của sân thuộc sở hữu |
 | GET /api/host/calendar?from=...&to=... | Host | Lịch slot thực tế tối đa 31 ngày của các sân thuộc sở hữu |
-| GET /api/host/notifications | Host | Thông báo phát sinh từ booking, review và trạng thái địa điểm sở hữu |
+| GET /api/host/notifications | Host | Thông báo phát sinh từ booking, review và trạng thái địa điểm sở hữu; nếu bảng thông báo lưu trữ chưa được migrate, vẫn trả booking/review |
 | GET /api/host/reviews | Host | Đánh giá trên địa điểm thuộc sở hữu |
 | PUT /api/host/reviews/{id}/reply | Host | Trả lời đánh giá đang hiển thị |
 | GET /api/admin/dashboard | Admin | Thống kê toàn hệ thống |
@@ -88,6 +89,15 @@ Các route trên đều hiện diện trong source. OpenAPI JSON là nguồn ki�
 | Payment · Member 4 | Checkout nhận services/voucherCode và trả JSON RPC. Start trả paymentUrl/transactionRef/expiresAt. IPN dùng query vnp_* đã ký, trả RspCode/Message | payments, bookings, vouchers, voucher_usages; update_booking_checkout, initiate_payment, confirm_booking_payment |
 | Account · Member 5 | Auth theo bảng trên. Me/profile trả id/fullName/phone/avatarUrl/role/isActive. Wishlist trả mảng hoặc 204. Review nhận rating/comment, tạo trả id | Supabase Auth, profiles, wishlists, reviews, bookings |
 | Host · Member 6 | Venue tạo nhận name/slug/address/district. Sửa nhận name/address/district/description/coverImage. Court nhận name/sportId/capacity/indoor/basePrice/active. Schedule nhận opens/closes/slotDuration/active. Slot nhận starts/ends/price hoặc blocked/reason. Pricing nhận name/dayOfWeek/starts/ends/price/priority/effectiveFrom/effectiveTo/active. Service nhận name/description/price/unit/active. Review reply nhận reply. Các thao tác tài nguyên con trả id; danh sách trả mảng | venues, courts, court_schedules, court_slots, pricing_rules, services, bookings, reviews |
+
+### Bộ lọc trang Host · Giá & khung giờ
+
+- `GET /api/host/venues?page=N` trả các sân chính thuộc Host; `GET /api/host/venues/{venueId}/courts` chỉ trả sân con của sân chính đó.
+- `GET /api/host/pricing` yêu cầu `venueId`; nhận thêm `courtId`, `dayOfWeek` (0 Chủ nhật đến 6 Thứ 7) và `status` (`open` hoặc `closed`). Quy tắc `day_of_week IS NULL` áp dụng mọi ngày và vẫn được đưa vào kết quả khi lọc một thứ cụ thể.
+- `GET /api/host/schedules` yêu cầu `venueId`; nhận thêm `courtId` và `dayOfWeek`, trả giờ mở cửa, `basePrice` và cờ `hasPricingRules` theo từng sân con. UI dùng lịch mở cửa/giá cơ sở để hiển thị sân chưa có quy tắc giá riêng; không ghi các dòng dự phòng này thành `pricing_rules`.
+- `GET /api/host/calendar` yêu cầu `from`, `to`, `venueId`; nhận thêm `courtId`, `dayOfWeek` và `status` (`available`, `booked`, `held`, `blocked`, `not_open`). Response bao gồm `venueId`, `courtId`, giờ, giá, trạng thái, `bookingId`, `customerId`, tên khách và thông tin đơn tối thiểu khi có. `not_open` được dựng từ khoảng thời gian không có slot bán; giao diện gộp theo ô một giờ.
+- POST/PUT/DELETE quy tắc giá tiếp tục nhận `courtId` trên route và `dayOfWeek` trong payload; `venueId` query tùy chọn giúp backend kiểm tra sân con thuộc đúng sân chính.
+- Host UI không gọi danh sách giá hoặc lịch nếu chưa chọn sân chính. Khi chọn một sân con, API nhận `courtId` và chỉ trả dữ liệu sân đó.
 | Admin · Member 7 | Review venue nhận approve/reason và trả venue; review details trả hồ sơ đầy đủ; active/visibility nhận active/visible và trả 204. Records trả mảng theo resource/page. Danh sách venue có pendingOnly/page | profiles, venues, courts, sports, amenities, venue_amenities, venue_images, services, bookings, payments, vouchers, reviews, refunds |
 | Dashboard/revenue · Host/Admin | Dashboard trả venues/courts/bookings/successfulPayments; revenue trả mảng month/revenue/transactions | venues, courts, bookings, payments |
 | Voucher · Host/Admin | Tạo nhận venueId/code/name/discountType/discountValue/startsAt/expiresAt/minOrderAmount/maxDiscount/usageLimit/perUserLimit, trả 201 và id. Toggle nhận active và trả 204 | vouchers, venues |

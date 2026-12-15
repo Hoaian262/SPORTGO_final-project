@@ -194,6 +194,24 @@ public sealed class ManagementRepository(DbConnectionFactory database)
             cancellationToken: cancellationToken));
     }
 
+    public async Task<VenueMutationResult?> SetVenueAvailabilityAsync(Guid id, Guid hostId, bool active,
+        CancellationToken cancellationToken)
+    {
+        await using var connection = await database.CreateConnectionAsync(cancellationToken);
+        return await connection.QuerySingleOrDefaultAsync<VenueMutationResult>(new CommandDefinition("""
+            UPDATE public.venues
+            SET status = CASE WHEN @active THEN 'approved'::public.venue_status
+                              ELSE 'suspended'::public.venue_status END
+            WHERE id = @id AND host_id = @hostId
+              AND status IN ('approved'::public.venue_status, 'suspended'::public.venue_status)
+              AND status IS DISTINCT FROM CASE WHEN @active THEN 'approved'::public.venue_status
+                                               ELSE 'suspended'::public.venue_status END
+            RETURNING id AS "Id", name AS "Name", slug AS "Slug", address AS "Address",
+                      district AS "District", status::text AS "Status",
+                      rejection_reason AS "RejectionReason"
+            """, new { id, hostId, active }, cancellationToken: cancellationToken));
+    }
+
     public async Task<IEnumerable<MonthlyRevenue>> RevenueAsync(Guid? hostId, CancellationToken cancellationToken)
     {
         await using var connection = await database.CreateConnectionAsync(cancellationToken);

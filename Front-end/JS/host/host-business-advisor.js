@@ -74,9 +74,16 @@ document.addEventListener('DOMContentLoaded', async () => {
         section.setAttribute('aria-busy', 'true');days.disabled = true;refresh.disabled = true;
         try {
             const data = await api.request('host/business-insights?days=' + encodeURIComponent(days.value), { auth: true });
+            const metrics = data?.metrics || {};
+            const hasData = Number(metrics.bookings || 0) > 0 || Number(metrics.collectedAmount || 0) > 0 || Number(metrics.availableSlots || 0) > 0 || (data?.bands?.length || 0) > 0 || (data?.venues?.length || 0) > 0;
+            if (!hasData) {
+                status.textContent = 'Chưa đủ dữ liệu để phân tích';
+                content.hidden = true;
+                return;
+            }
             render(data);content.hidden = false;
         } catch (error) {
-            status.textContent = error.status === 401 || error.status === 403 ? 'Phiên đăng nhập không còn quyền xem dữ liệu Host. Vui lòng đăng nhập lại.' : 'Chưa tải được dữ liệu tư vấn. Vui lòng thử Làm mới sau ít phút.';
+            status.textContent = error.status === 401 || error.status === 403 ? 'Phiên đăng nhập không còn quyền xem dữ liệu chủ sân. Vui lòng đăng nhập lại.' : 'Chưa đủ dữ liệu để phân tích';
         } finally {
             section.setAttribute('aria-busy', 'false');days.disabled = false;refresh.disabled = false;
         }

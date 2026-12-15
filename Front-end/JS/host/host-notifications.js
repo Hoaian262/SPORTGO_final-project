@@ -33,7 +33,8 @@ document.addEventListener("DOMContentLoaded", async () => {
             return article;
         }));
     } catch (error) {
-        list.innerHTML = `<div class="empty-state"><p>${escapeHtml(error.message)}</p></div>`;
+        console.error("Host notifications could not be loaded", error);
+        list.innerHTML = '<div class="empty-state"><i class="fa-solid fa-triangle-exclamation"></i><p>Không tải được thông báo. Vui lòng tải lại trang.</p></div>';
     }
 
     function escapeHtml(value) {

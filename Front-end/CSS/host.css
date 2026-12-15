@@ -871,6 +871,20 @@ a {
 .status-badge.danger { color: #B84040; background: #FCE8E8; }
 .status-badge.info { color: #28699E; background: #E7F2FC; }
 .status-badge.neutral { color: #68756D; background: #EDF1EE; }
+.status-badge.booking-status--pending-payment { color: #885400; background: #FFF1D2; }
+.status-badge.booking-status--confirmed { color: #205EA9; background: #E3EEFF; }
+.status-badge.booking-status--in-progress { color: #6337A8; background: #EEE6FF; }
+.status-badge.booking-status--completed { color: #087044; background: #DDF4E7; }
+.status-badge.booking-status--cancelled { color: #B42F40; background: #FFE4E7; }
+.status-badge.booking-status--expired { color: #5F6973; background: #E9EEF1; }
+.status-badge.booking-status--unknown { color: #56616B; background: #E9EEF1; }
+.status-dot.booking-status-dot { flex: 0 0 9px; }
+.status-dot.booking-status--pending-payment { background: #D58A14; }
+.status-dot.booking-status--confirmed { background: #3477C5; }
+.status-dot.booking-status--in-progress { background: #8053C7; }
+.status-dot.booking-status--completed { background: #1FAA63; }
+.status-dot.booking-status--cancelled { background: #D34D5B; }
+.status-dot.booking-status--expired { background: #87919A; }
 
 .view-all {
     display: inline-flex;

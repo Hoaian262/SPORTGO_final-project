@@ -1,13 +1,26 @@
 # Nhật ký sử dụng AI
 
-<<<<<<< HEAD
-## 15/12/2026 — Sửa đường dẫn chuyển đến Admin sau đăng nhập
+## 15/12/2026 — Luồng duyệt sân và thông báo Host/Admin
 
 - **Công cụ** Codex.
-- **Yêu cầu** Sau khi đăng nhập tài khoản Admin từ frontend được phục vụ trong thư mục `Front-end`, chuyển đến `/Front-end/admin/index.html`.
-- **Thay đổi** Xác định tiền tố `/Front-end` từ URL trang hiện tại và áp dụng cho đích Admin cũng như đường dẫn Admin được truyền qua tham số `return`; khi frontend chạy ở gốc site, tiếp tục dùng đường dẫn gốc hiện tại.
-- **Xác minh** Chưa chạy kiểm tra hoặc xác minh trên trình duyệt.
-=======
+- **Yêu cầu** Khi Host thêm sân mới, sân phải báo về Admin ở trạng thái chờ duyệt và cập nhật số lượng chờ duyệt; sau khi duyệt hoặc từ chối, Host nhận được thông báo kết quả.
+- **Thay đổi** Tự động gửi sân mới sang trạng thái chờ duyệt; thêm migration bảng thông báo và trigger lưu thông báo duyệt/từ chối; nối API thông báo của Host với dữ liệu đã lưu; cập nhật cấu hình khởi tạo Docker.
+- **Xác minh** `dotnet build` API thành công với 0 cảnh báo/0 lỗi; kiểm tra cú pháp JavaScript các module liên quan; `git diff --check` đạt.
+
+## 15/12/2026 — Thêm lựa chọn định dạng khi xuất dữ liệu Admin
+
+- **Công cụ** Codex.
+- **Yêu cầu** Đổi các nút xuất thành `Xuất`, cho phép chọn CSV hoặc Excel và tải dữ liệu đúng định dạng đã chọn.
+- **Thay đổi** Thêm menu định dạng dùng chung, triển khai xuất CSV và Excel, áp dụng cho báo cáo doanh thu, đơn đặt sân và thanh toán.
+- **Xác minh** `node --check` module Admin, build frontend thành công và `git diff --check` đạt.
+
+## 15/12/2026 — Cập nhật ví dụ mức giảm Voucher
+
+- **Công cụ** Codex.
+- **Yêu cầu** Ví dụ tại trường `Mức giảm` phải thay đổi theo loại giảm: số tiền dùng giá trị tiền, phần trăm dùng giá trị phần trăm.
+- **Thay đổi** Cập nhật placeholder động: `VD: 30000` cho số tiền cố định và `VD: 10` cho phần trăm.
+- **Xác minh** `node --check` module Voucher, build frontend và `git diff --check` đạt.
+
 ## 14/12/2026 — Xác nhận email rồi hoàn tất đăng ký
 
 - **Công cụ** Codex.
@@ -18,10 +31,10 @@
 
 ## 15/12/2026 — Thiết kế email xác nhận đăng ký SportGo
 
+- **Công cụ** Codex.
 - **Yêu cầu** Email xác nhận có bố cục như ảnh: tiêu đề Xác nhận email, lời cảm ơn, nút Mở SportGo để xác nhận và ghi chú về liên kết.
 - **Thay đổi** Thiết kế template HTML tương thích email, đặt subject local là `Xác nhận email · SportGo`; sau khi mở liên kết, trang hiển thị nút Xác nhận email riêng trước khi tới form thông tin.
 - **Xác minh** Chưa xem email render trong Gmail. Production cần nhập cùng subject và nội dung template trong Supabase Auth Email Templates → Magic Link.
->>>>>>> 985d53046077ccc89d13188fd08bc4058b01776a
 
 ## 14/12/2026 — Trạng thái nhấn nút đăng nhập và đăng ký ở header
 
@@ -254,3 +267,95 @@
 - Codex kiểm tra cấu hình, phiên, phân quyền, đặt sân đồng thời trên Docker và đối chiếu cảnh báo thư viện. Kết quả và phạm vi trong docs/technical/SECURITY_REVIEW_2026-12-15.md.
 
 - 2026-12-15 – Codex phân tích Lighthouse trang chủ, tối ưu ảnh WebP, ưu tiên tải banner, đồng bộ URL phông chữ và giảm chi phí 3D. Kiểm tra Chrome headless 390/1366 px với API mô phỏng và chặn CDN, node --check và git diff --check. Chưa đo lại Lighthouse trên Vercel.
+
+## 15/12/2026 — Đánh dấu khung giờ đã có đặt sân
+
+- Codex cập nhật truy vấn lịch sân để đánh dấu `booked` khi slot còn bị trả về `available` nhưng có booking đang chờ thanh toán còn hạn hoặc booking đã xác nhận gắn với slot đó. Khi dữ liệu có nhiều dòng cùng sân/giờ, giao diện ưu tiên trạng thái đã giữ/đặt để không chọn nhầm dòng `available`; cập nhật cache-bust trang chi tiết.
+- Chưa chạy kiểm thử theo yêu cầu tác vụ; cần khởi động lại API và kiểm tra một booking thực tế.
+
+## 15/12/2026 — Hiển thị màu xám cho khung giờ đã đặt
+
+- Codex phát hiện `booking-flow.css` tải sau CSS chính và quy tắc `.booking-slot` ghi đè màu xám của trạng thái `booked`. Thêm selector có độ ưu tiên cao hơn để khung giờ đã đặt hiển thị màu xám trên giao diện responsive.
+- Chưa chạy kiểm thử; cần xác nhận trên Vercel sau khi deploy.
+
+## 15/12/2026 — Cập nhật trực tiếp lịch sân đang được giữ
+
+- Codex rà luồng đặt qua API: thao tác xác nhận thông tin tạo booking `pending_payment`, khóa các dòng slot bằng `FOR UPDATE` và chuyển slot sang `held`; API lịch trả lại `held`/`booked`. Bổ sung polling 5 giây ở trang chi tiết, tô xám/không cho chọn trạng thái bận, bỏ lựa chọn nếu slot vừa bị khách khác giữ và đặt `no-store` cho API lịch để tránh dữ liệu cache.
+- Chưa chạy kiểm thử. Cần deploy backend/frontend và kiểm tra bằng hai tài khoản/trình duyệt khác nhau.
+
+## 15/12/2026 — Tinh gọn màn hình địa điểm yêu thích
+
+- Codex xóa câu hướng dẫn lưu sân khỏi trạng thái danh sách yêu thích đang trống; giữ biểu tượng, tiêu đề và nút khám phá sân. Tăng phiên bản cache module trên trang hồ sơ.
+- Chưa chạy kiểm thử; đã rà diff để xác nhận chỉ thay đổi nội dung này.
+
+## 15/12/2026 — Đánh giá sân từ lịch sử tài khoản
+
+- Codex thêm form chấm 1–5 sao và nhận xét vào đơn hoàn thành, đã thanh toán trong lịch sử đặt sân. Backend chỉ nhận một đánh giá cho mỗi booking nếu đơn thuộc khách đó, đã hoàn thành và có thanh toán thành công; chi tiết booking trả về đánh giá đã gửi để ẩn nút gửi lại. Đánh giá mới dùng trạng thái công khai mặc định và được trang chi tiết sân tải từ API.
+- Chưa chạy kiểm thử; cần kiểm tra bằng đơn đã thanh toán/kết thúc, đơn chưa thanh toán và xem đánh giá công khai.
+- Đồng bộ điều kiện ở trang hóa đơn: chỉ hiện form đánh giá khi booking đã hoàn thành, paymentStatus thành công và chưa có review.
+
+## 15/12/2026 — Làm đẹp bộ sao và form đánh giá tài khoản
+
+- Codex tạo stylesheet riêng cho lịch sử đặt sân, đổi sao sang tông vàng có trạng thái hover/chọn rõ, bọc form thành thẻ trắng bo góc và căn lại nút trên desktop/mobile. Không commit theo yêu cầu của người dùng.
+- Chưa chạy kiểm thử giao diện.
+- Chỉnh lại lịch sử đặt sân theo góp ý: bỏ cột Đánh giá riêng, đặt nút và nhãn đã đánh giá cạnh trạng thái trong cùng hàng booking; hoàn thiện sao vàng và form riêng cho tài khoản. Không commit theo yêu cầu.
+
+## 15/12/2026 — Hoàn thiện giao diện viết đánh giá
+
+- Codex hoàn thiện bộ sao viền xanh đậm, rê chuột/focus tô vàng đến sao tương ứng và bấm chọn giữ mức sao; bỏ hướng dẫn dài và tải ảnh; thay tiêu chí chung bằng gợi ý ngắn như không gian mát mẻ, mặt sân sạch đẹp, phục vụ thân thiện, giá hợp lý, tiện ích đầy đủ và đặt sân thuận tiện. Ô nhận xét bắt buộc.
+- Tăng cache-busting cho module và stylesheet để tránh trình duyệt giữ bản form cũ.
+- Đồng bộ bộ sao ở My Account với form đánh giá trong chi tiết hóa đơn: cùng ký tự sao rỗng/đầy, CSS và cách rê/chọn; bỏ nền vàng dạng ô.
+- Sau khi làm rõ khác biệt giữa form trong My Account và chi tiết hóa đơn, đồng bộ bộ sao ở lịch sử đặt sân dùng đúng glyph, CSS và cách rê/chọn như form đánh giá trong chi tiết hóa đơn.
+- Không commit theo yêu cầu của người dùng.
+- Chưa chạy kiểm thử.
+## 15/12/2026 — Sửa ánh xạ ngày khung giờ Host
+
+- Codex giữ quy ước API/database hiện tại Chủ nhật = 0 đến Thứ 7 = 6, ánh xạ tường minh hai chiều khi đọc, tạo và cập nhật khung giờ. Bản ghi thiếu/sai dayOfWeek giờ hiện “Không xác định”, không bị gán thành Chủ nhật; chặn đổi trạng thái với ngày không hợp lệ.
+- Đã rà controller, repository và schema: API nhận short? dayOfWeek, lưu/đọc nguyên giá trị `pricing_rules.day_of_week`; schema giới hạn 0–6 nhưng cho phép NULL. Không thấy chuyển đổi ngày ở backend.
+- Chưa kiểm tra/chỉnh dữ liệu database hoặc chạy tạo 7 ngày: API/backend và Docker không chạy, Docker CLI và cấu hình `.env` không có trên máy này.
+
+## 15/12/2026 — Rà dữ liệu khung giờ Host trong Supabase development
+
+- Codex truy vấn PostgreSQL trong transaction chỉ đọc: 115 quy tắc giá gồm 114 bản ghi `day_of_week = NULL` và 1 bản ghi `day_of_week = 0`; không thấy các giá trị ngày sai khác. `NULL` được API/website khách dùng cho quy tắc áp dụng mọi ngày, nên không sửa các bản ghi này.
+- Cập nhật bảng Host để hiện “Mọi ngày” cho quy tắc NULL, đưa quy tắc đó vào kết quả lọc từng thứ, và cho phép lưu/chỉnh sửa lại quy tắc áp dụng mọi ngày.
+- Chưa chạy tạo 7 khung giờ qua API: không có phiên hoặc token đăng nhập Host trong môi trường được cung cấp. Không tạo bản ghi giả qua SQL.
+
+## 15/12/2026 — Hiển thị khung giờ cho sân chưa có giá riêng
+
+- Codex kiểm tra dữ liệu development theo sân chính: có sân con đã có lịch tuần/slot thật nhưng chưa có `pricing_rules` (ví dụ Sân Tennis Kỳ Hòa: 1 sân con, 7 lịch tuần, 411 slot tương lai, 0 quy tắc giá). Bảng trước đây chỉ liệt kê quy tắc giá nên hiện trống.
+- API lịch tuần trả thêm giá cơ sở và cờ sân đã có quy tắc giá. Với sân chưa có quy tắc riêng, UI hiển thị giờ mở cửa/giá cơ sở từ dữ liệu thật và cho phép bắt đầu thiết lập giá riêng; không thêm hay giả lập bản ghi giá tự động.
+- Xác minh cú pháp JavaScript, `dotnet build --no-restore` (0 lỗi/0 cảnh báo) và `git diff --check` đạt.
+# 15/12/2026 — Việt hóa Tổng quan và tách nhóm dịch vụ Host
+
+- **Yêu cầu** Người dùng duyệt bản sửa tiếng Việt, tách nhóm dịch vụ khỏi đơn vị tính; sau đó yêu cầu commit, merge main và chụp nghiệm thu bằng cloud browser.
+- **Thay đổi** Bổ sung đầy đủ nhãn trạng thái; loại đơn hủy/hết hạn khỏi lịch sắp tới; thêm category độc lập trong API, SQL, form và bảng dịch vụ; giữ tương thích client cũ và bảo toàn đơn vị/giá.
+- **Kiểm thử** 18 ca hồi quy giao diện/SQL đạt; API build không lỗi/cảnh báo, Frontend 27 trang và quét bí mật đạt. Migration đã áp dụng trên database nhóm với đối chiếu đơn vị/giá trước và sau. Không phân loại tự động hoặc sửa dịch vụ hiện có để tạo ảnh đẹp.
+- **Giới hạn** Cần kiểm tra phiên bản triển khai Backend/Frontend riêng sau merge. Chi tiết tại docs/technical/HOST_VI_SERVICE_CATEGORIES.md. Không đưa cấu hình riêng, mật khẩu hay token lên Git.
+
+
+## 15/12/2026 — Rà soát ba sân Host thiếu lịch vận hành
+
+- Đối chiếu dữ liệu development theo venue: Sân cầu lông Minh Võ hiện không có sân con; Sân cầu lông Chu Văn An có 4 sân con nhưng chưa có lịch tuần, khung giá hoặc slot tương lai; Sân cầu lông Hàng Dương có 1 sân con nhưng chưa có lịch tuần, khung giá hoặc slot tương lai.
+- Không ghi dữ liệu giả vào database vì chưa có giờ mở cửa và giá thực tế được xác nhận. Trang Giá & khung giờ hiện phân biệt rõ sân con chưa có lịch, lịch ngày tạm đóng và ngày đã có lịch nhưng chưa tạo khung bán.
+- Thêm form Host thiết lập lịch hoạt động theo sân con/ngày, dùng API Host hiện có; độ dài mặc định 60 phút và Host phải nhập giờ thật trước khi lưu. Từng sân không có cấu hình có nút mở form phù hợp.
+- Chưa tạo sân con cho Minh Võ hoặc thiết lập lịch cho Chu Văn An/Hàng Dương trong database; cần thông tin sân con/giờ hoạt động thực tế, và không có phiên Host để xác nhận dữ liệu đó.
+
+## 15/12/2026 — Sửa lỗi tải trang Thông báo Host
+
+- Đối chiếu endpoint `GET /api/host/notifications` và xác nhận database development hiện chưa có bảng `public.user_notifications` dù migration đã có trong repository; truy vấn ghép bảng đó với booking/review làm endpoint lỗi toàn trang.
+- Backend nay chỉ chuyển sang truy vấn booking/review khi lỗi PostgreSQL là thiếu đúng bảng `user_notifications`; lỗi khác tiếp tục được báo bình thường. Khi bảng/migration đã có, API vẫn trả đủ thông báo lưu trữ.
+- Frontend hiển thị thông báo lỗi tiếng Việt thay vì nội dung lỗi backend thô; API contract ghi rõ khả năng tương thích database chưa migrate.
+- Chưa áp dụng migration vào database vì quy ước dự án yêu cầu trao đổi Leader trước thay đổi migration/schema. Chưa chạy kiểm thử.
+
+## 15/12/2026 — Thêm thao tác trạng thái địa điểm Host
+
+- Thêm thao tác tạm ngưng/mở lại từ bảng Quản lý sân; backend chỉ cho Host chuyển địa điểm mình sở hữu giữa `approved` và `suspended`, các trạng thái draft/pending/rejected không thể tự đổi.
+- Sửa ánh xạ giao diện: `suspended` là “Tạm ngưng”, `rejected` là “Bị từ chối”; bộ lọc và thống kê phản ánh đúng trạng thái. Schema và hàm công khai hiện có đã hỗ trợ `suspended`; trạng thái này bị loại khỏi trang tìm kiếm và luồng tạo đặt sân vì các luồng đó chỉ nhận `approved`.
+- Chưa đổi trạng thái bản ghi nào trong database.
+
+## 15/12/2026 — Đồng bộ trạng thái và đủ đơn ở Quản lý đặt sân
+
+- Sửa trang Host dùng mã trạng thái API làm giá trị lọc, Việt hóa nhãn theo cùng ánh xạ với Tổng quan (`confirmed` là “Đã xác nhận”); hiển thị “Đã hết hạn” trong danh sách Tất cả nhưng không thêm bộ lọc riêng theo yêu cầu.
+- UI trước đây chỉ gọi `page=1`, trong khi API trả tối đa 30 đơn/trang. Trang nay tải tuần tự các trang và loại trùng theo id. API khi đọc hiển thị `pending_payment` đã quá hạn là `expired`, và `confirmed` có toàn bộ khung sân kết thúc là `completed`, cùng quy tắc với luồng lịch sử Customer; không ghi cập nhật trạng thái vào DB trong truy vấn này.
+- Đối chiếu chỉ đọc database development của SportGo Host 01: 5 đơn (1 confirmed, 1 cancelled, 3 expired); không có pending quá hạn, confirmed đã kết thúc chưa hoàn thành hoặc đơn thiếu chi tiết sân. Tổng 5 nhỏ hơn giới hạn 30 nên dữ liệu hiện tại không thiếu ở trang đầu; lỗi phân trang sẽ gây thiếu nếu sau này vượt 30.
+- Không chỉnh sửa bản ghi booking nào.

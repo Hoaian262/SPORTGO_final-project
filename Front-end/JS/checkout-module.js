@@ -67,8 +67,14 @@ function addSlotTable(container, slots) {
 async function checkout() {
     const bookingId = query.get('booking');
     const panel = section(bookingId ? 'Chi tiết hóa đơn đặt sân' : 'Xác nhận đặt sân');
-    const path = node('nav', null, { class: 'sg-crumbs', 'aria-label': 'Các bước đặt sân' });
-    path.append(node('a', 'Chọn sân', { href: 'courts.html' }), document.createTextNode(' / Xác nhận / Thanh toán'));
+    const path = node('nav', null, { class: 'sg-crumbs', 'aria-label': 'Điều hướng vị trí' });
+    if (bookingId) {
+        path.append(node('a', 'Lịch sử đặt sân', { href: 'booking-history.html' }),
+            document.createTextNode(' / Chi tiết đặt sân'));
+    } else {
+        path.append(node('a', 'Chọn sân', { href: 'courts.html' }),
+            document.createTextNode(' / Xác nhận / Thanh toán'));
+    }
     panel.prepend(path);
     if (!requireSession(panel)) return;
 
@@ -198,21 +204,136 @@ async function checkout() {
         });
     }
 
-    if (booking.status === 'completed') {
-        const reviewAction = node('details', null, { class: 'checkout-record-action' });
-        reviewAction.append(node('summary', 'Đánh giá sân'));
-        const reviewForm = node('form', null, { class: 'checkout-record-action-form' });
-        field(reviewForm, 'Điểm đánh giá', 'rating', { type: 'number', min: 1, max: 5, required: '' });
-        field(reviewForm, 'Nhận xét', 'comment', { maxlength: 2000 }, 'textarea');
-        reviewForm.append(action('Gửi đánh giá'));
-        reviewAction.append(reviewForm);
-        contact.append(reviewAction);
-        wire(reviewForm, status, async values => {
-            await write('customer/reviews/' + bookingId, 'POST', {
-                rating: Number(values.get('rating')), comment: values.get('comment')
+    if (booking.review) {
+        const reviewDisplay = node('section', null, { class: 'account-review-display', 'aria-label': 'Đánh giá của bạn' });
+        const reviewHeading = node('div', null, { class: 'account-review-heading' });
+        reviewHeading.append(node('strong', 'Đánh giá của bạn'), node('span', booking.venueName || 'Sân thể thao'));
+
+        const rating = Math.max(1, Math.min(5, Number(booking.review.rating) || 0));
+        const ratingLine = node('div', null, { class: 'account-review-display-rating', 'aria-label': `${rating} trên 5 sao` });
+        const starList = node('span', null, { class: 'account-review-display-stars', 'aria-hidden': 'true' });
+        for (let score = 1; score <= 5; score++) {
+            starList.append(node('i', null, { class: `${score <= rating ? 'fa-solid' : 'fa-regular'} fa-star` }));
+        }
+        ratingLine.append(starList, node('strong', `${rating}/5`));
+
+        const comment = node('p', booking.review.comment?.trim() || 'Không có nhận xét.', {
+            class: 'account-review-display-comment'
+        });
+        reviewDisplay.append(reviewHeading, ratingLine, comment);
+        contact.append(reviewDisplay);
+    } else if (['confirmed', 'completed'].includes(booking.status)
+        && booking.paymentStatus === 'success' && !booking.review) {
+        const reviewAction = node('div', null, { class: 'checkout-review-action' });
+        const reviewButton = node('button', null, {
+            class: 'checkout-review-cta', type: 'button',
+            'aria-label': 'Mở biểu mẫu đánh giá sân'
+        });
+        reviewButton.append(node('i', null, { class: 'fa-solid fa-star', 'aria-hidden': 'true' }),
+            document.createTextNode(' Đánh giá sân ngay'));
+        const reviewForm = node('form', null, { class: 'checkout-record-action-form account-review-form' });
+        reviewForm.hidden = true;
+        const reviewHeading = node('div', null, { class: 'account-review-heading' });
+        reviewHeading.append(node('strong', 'Đánh giá trải nghiệm'), node('span', booking.venueName || 'Sân thể thao'));
+        reviewForm.append(reviewHeading);
+        const ratingPicker = node('fieldset', null, { class: 'checkout-rating-picker' });
+        ratingPicker.append(node('legend', 'Chọn số sao'));
+        const ratingValue = node('input', null, { type: 'hidden', name: 'rating', value: '0' });
+        const stars = node('div', null, { class: 'checkout-rating-stars', role: 'group', 'aria-label': 'Chọn từ 1 đến 5 sao' });
+        const ratingLabel = node('span', 'Chưa chọn sao', { class: 'checkout-rating-label', 'aria-live': 'polite' });
+        const ratingNames = ['', 'Rất tệ', 'Chưa tốt', 'Bình thường', 'Tốt', 'Tuyệt vời'];
+        const starButtons = [];
+        const paintStars = (value, preview = false) => {
+            starButtons.forEach((star, index) => {
+                const active = index < value;
+                star.textContent = active ? '★' : '☆';
+                star.classList.toggle('is-selected', active);
+                if (!preview) star.setAttribute('aria-pressed', String(active && index === value - 1));
             });
-            reviewAction.remove();
-            status.textContent = 'Đã gửi đánh giá.';
+        };
+        for (let score = 1; score <= 5; score++) {
+            const star = node('button', '☆', {
+                type: 'button', class: 'checkout-rating-star',
+                'aria-label': `${score} sao · ${ratingNames[score]}`, 'aria-pressed': 'false'
+            });
+            star.addEventListener('mouseenter', () => paintStars(score, true));
+            star.addEventListener('focus', () => paintStars(score, true));
+            star.addEventListener('click', () => {
+                ratingValue.value = String(score);
+                ratingLabel.textContent = `${score} sao`;
+                paintStars(score);
+            });
+            starButtons.push(star);
+            stars.append(star);
+        }
+        stars.addEventListener('mouseleave', () => paintStars(Number(ratingValue.value) || 0));
+        stars.addEventListener('focusout', event => {
+            if (!stars.contains(event.relatedTarget)) paintStars(Number(ratingValue.value) || 0);
+        });
+        ratingPicker.append(ratingValue, stars, ratingLabel);
+        reviewForm.append(ratingPicker);
+        const criteriaBox = node('section', null, { class: 'account-review-criteria' });
+        criteriaBox.append(node('h4', 'Gợi ý đánh giá'));
+        const criteria = [
+            'Không gian mát mẻ', 'Mặt sân sạch đẹp', 'Phục vụ thân thiện',
+            'Giá thuê hợp lý', 'Tiện ích đầy đủ', 'Đặt sân thuận tiện'
+        ];
+        const selectedCriteria = new Set();
+        const criteriaList = node('div', null, { class: 'account-review-criteria-list' });
+        for (const criterion of criteria) {
+            const chip = node('button', criterion, {
+                type: 'button', class: 'account-review-criterion', 'aria-pressed': 'false'
+            });
+            chip.addEventListener('click', () => {
+                if (selectedCriteria.has(criterion)) selectedCriteria.delete(criterion);
+                else selectedCriteria.add(criterion);
+                chip.classList.toggle('is-active', selectedCriteria.has(criterion));
+                chip.setAttribute('aria-pressed', String(selectedCriteria.has(criterion)));
+            });
+            criteriaList.append(chip);
+        }
+        criteriaBox.append(criteriaList);
+        reviewForm.append(criteriaBox);
+        const comment = field(reviewForm, 'Chia sẻ trải nghiệm của bạn', 'comment', {
+            maxlength: 2000, placeholder: 'Mặt sân, dịch vụ, tiện ích… Điều gì khiến bạn hài lòng hoặc cần cải thiện?'
+        }, 'textarea');
+        comment.required = true;
+        const reviewSubmit = action('Gửi đánh giá');
+        const reviewCancel = action('Đóng', 'button');
+        reviewCancel.classList.add('account-review-cancel');
+        const reviewResult = message('');
+        reviewCancel.addEventListener('click', () => {
+            reviewForm.hidden = true;
+            reviewButton.hidden = false;
+        });
+        reviewForm.append(reviewSubmit, reviewCancel, reviewResult);
+        reviewButton.addEventListener('click', () => {
+            reviewButton.hidden = true;
+            reviewForm.hidden = false;
+            reviewForm.querySelector('.checkout-rating-star')?.focus();
+        });
+        reviewAction.append(reviewButton, reviewForm);
+        contact.append(reviewAction);
+        reviewForm.addEventListener('click', event => event.stopPropagation());
+        reviewForm.addEventListener('submit', async event => {
+            event.preventDefault();
+            event.stopPropagation();
+            const rating = Number(ratingValue.value);
+            if (rating < 1 || rating > 5) {
+                reviewResult.textContent = 'Vui lòng chọn số sao để đánh giá.';
+                return;
+            }
+            reviewSubmit.disabled = true;
+            try {
+                await write('customer/reviews/' + bookingId, 'POST', {
+                    rating, comment: comment.value.trim()
+                });
+                reviewAction.remove();
+                status.textContent = 'Đã gửi đánh giá.';
+            } catch (error) {
+                reviewResult.textContent = error.message || 'Chưa gửi được đánh giá. Vui lòng thử lại.';
+                reviewSubmit.disabled = false;
+            }
         });
     }
 

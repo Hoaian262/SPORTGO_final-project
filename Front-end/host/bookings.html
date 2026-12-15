@@ -7,7 +7,7 @@
     <link rel="icon" type="image/x-icon" href="../images/favicon-sportgo.ico">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=Montserrat:wght@500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css"><link rel="stylesheet" href="../CSS/host.css"><link rel="stylesheet" href="../CSS/host-support.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css"><link rel="stylesheet" href="../CSS/host.css?v=5"><link rel="stylesheet" href="../CSS/host-support.css">
     <link rel="stylesheet" href="../CSS/responsive.css?v=4">
 </head>
 <body>
@@ -40,10 +40,10 @@
     <section class="page-heading"><div><p class="welcome-text">THEO DÕI GIAO DỊCH</p><h1>Quản lý đặt sân</h1><p class="page-description">Theo dõi các lượt đặt sân phát sinh tại những sân bạn quản lý.</p></div></section>
 
     <section class="stats-grid">
-        <div class="stat-card"><div class="stat-card-top"><div class="stat-icon green"><i class="fa-solid fa-clipboard-list"></i></div><span class="stat-label">TỔNG LƯỢT ĐẶT</span></div><h2 id="bookingTotal">124</h2><p>Tất cả lượt đặt mẫu</p></div>
-        <div class="stat-card"><div class="stat-card-top"><div class="stat-icon orange"><i class="fa-solid fa-hourglass-half"></i></div><span class="stat-label">CHỜ THANH TOÁN</span></div><h2 id="bookingPending">25</h2><p>Đang chờ thanh toán</p></div>
-        <div class="stat-card"><div class="stat-card-top"><div class="stat-icon blue"><i class="fa-solid fa-circle-check"></i></div><span class="stat-label">ĐÃ THANH TOÁN</span></div><h2 id="bookingPaid">65</h2><p>Đã thanh toán thành công</p></div>
-        <div class="stat-card"><div class="stat-card-top"><div class="stat-icon lime"><i class="fa-solid fa-flag-checkered"></i></div><span class="stat-label">ĐÃ HOÀN THÀNH</span></div><h2 id="bookingCompleted">24</h2><p>Đã sử dụng sân</p></div>
+        <div class="stat-card"><div class="stat-card-top"><div class="stat-icon green"><i class="fa-solid fa-clipboard-list"></i></div><span class="stat-label">TỔNG LƯỢT ĐẶT</span></div><h2 id="bookingTotal">-</h2><p>Tất cả lượt đặt</p></div>
+        <div class="stat-card"><div class="stat-card-top"><div class="stat-icon orange"><i class="fa-solid fa-hourglass-half"></i></div><span class="stat-label">CHỜ THANH TOÁN</span></div><h2 id="bookingPending">-</h2><p>Đang chờ thanh toán</p></div>
+        <div class="stat-card"><div class="stat-card-top"><div class="stat-icon blue"><i class="fa-solid fa-circle-check"></i></div><span class="stat-label">ĐÃ THANH TOÁN</span></div><h2 id="bookingPaid">-</h2><p>Đã thanh toán thành công</p></div>
+        <div class="stat-card"><div class="stat-card-top"><div class="stat-icon lime"><i class="fa-solid fa-flag-checkered"></i></div><span class="stat-label">ĐÃ HOÀN THÀNH</span></div><h2 id="bookingCompleted">-</h2><p>Đã sử dụng sân</p></div>
     </section>
 
     <section class="content-card">
@@ -51,8 +51,8 @@
         <div class="page-toolbar">
             <div class="toolbar-left">
                 <div class="search-box"><i class="fa-solid fa-search"></i><input class="form-control" id="bookingSearch" placeholder="Mã đơn, tên khách hàng, tên sân..."></div>
-                <select class="form-select filter-select" id="bookingStatusFilter"><option value="">Tất cả trạng thái</option><option>Chờ thanh toán</option><option>Đã thanh toán</option><option>Đã hoàn thành</option><option>Đã hủy</option></select>
-                <select class="form-select filter-select" id="bookingVenueFilter"><option value="">Tất cả sân</option><option>Sân cầu lông A</option><option>Sân bóng đá B</option><option>Sân tennis C</option></select>
+                <select class="form-select filter-select" id="bookingStatusFilter"><option value="">Tất cả trạng thái</option><option value="pending_payment">Chờ thanh toán</option><option value="confirmed">Đã đặt</option><option value="in_progress">Đang sử dụng sân</option><option value="completed">Hoàn tất sử dụng sân</option><option value="cancelled">Đã hủy đặt sân</option></select>
+                <select class="form-select filter-select" id="bookingVenueFilter"><option value="">Chưa có dữ liệu</option></select>
             </div>
         </div>
         <div class="table-responsive">
@@ -72,6 +72,6 @@
         <div id="bookingDetailContent"></div>
     </div>
 </div>
-<script src="../JS/api.js?v=2"></script><script src="../JS/host/host-layout.js"></script><script src="../JS/host/host-support.js"></script><script src="../JS/host/host-bookings.js"></script>
+<script src="../JS/api.js?v=2"></script><script src="../JS/host/host-layout.js"></script><script src="../JS/host/host-support.js"></script><script src="../JS/host/host-booking-status.js?v=1"></script><script src="../JS/host/host-bookings.js?v=2"></script>
 </body>
 </html>
