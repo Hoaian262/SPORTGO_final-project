@@ -1,4 +1,5 @@
 import { searchRows } from '../search.js';
+import { formatShortCode } from '../booking-codes.js';
 
 document.addEventListener("DOMContentLoaded", async () => {
     if (window.hostReady && !(await window.hostReady)) return;
@@ -24,7 +25,8 @@ document.addEventListener("DOMContentLoaded", async () => {
             ...item,
             rawStatus: item.status,
             bookingId: item.id,
-            id: item.bookingCode || item.id,
+            bookingCode: item.bookingCode || item.id,
+            id: formatShortCode(item.bookingCode || item.id, "SG-"),
             date: item.startAt ? item.startAt.slice(0, 10) : "",
             time: item.startAt && item.endAt ? `${new Date(item.startAt).toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" })} - ${new Date(item.endAt).toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" })}` : "—",
             total: Number(item.totalAmount || 0),
@@ -95,18 +97,18 @@ document.addEventListener("DOMContentLoaded", async () => {
             (period !== "today" || vietnamDate(b.startAt) === today) &&
             (!venue || b.venue === venue)
         );
-        const filtered = searchRows(eligible, searchInput, b => ({ name: b.venue, extra: b.customer, codes: [b.id] }));
+        const filtered = searchRows(eligible, searchInput, b => ({ name: b.venue, extra: b.customer, codes: [b.id, b.bookingCode] }));
 
         body.innerHTML = filtered.length ? filtered.map(b => `
             <tr>
-                <td><strong>#${b.id}</strong></td>
+                <td><strong title="Mã hệ thống: ${b.bookingCode}">#${b.id}</strong></td>
                 <td>${b.customer}</td>
                 <td>${b.venue}</td>
                 <td>${formatDate(b.date)}</td>
                 <td>${b.time}</td>
                 <td><strong>${b.total.toLocaleString("vi-VN")}đ</strong></td>
                 <td>${statusBadge(b.rawStatus)}</td>
-                <td><button class="icon-action" data-detail="${b.id}" title="Xem chi tiết"><i class="fa-solid fa-eye"></i></button></td>
+                <td><button class="icon-action" data-detail="${b.bookingId}" title="Xem chi tiết"><i class="fa-solid fa-eye"></i></button></td>
             </tr>
         `).join("") : `<tr><td colspan="8"><div class="empty-state"><i class="fa-solid fa-clipboard-list"></i><p>Không tìm thấy lượt đặt sân.</p></div></td></tr>`;
 
@@ -118,7 +120,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
         content.innerHTML = `
             <div class="form-grid">
-                <div class="form-group"><label>Mã đặt sân</label><div class="form-control">#${booking.id}</div></div>
+                <div class="form-group"><label>Mã đặt sân</label><div class="form-control" title="Mã hệ thống: ${booking.bookingCode}">#${booking.id}</div></div>
                 <div class="form-group"><label>Trạng thái</label><div>${statusBadge(booking.rawStatus)}</div></div>
                 <div class="form-group"><label>Khách hàng</label><div class="form-control">${booking.customer}</div></div>
                 <div class="form-group"><label>Số điện thoại</label><div class="form-control">${booking.phone}</div></div>
@@ -148,7 +150,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         const button = event.target.closest("[data-detail]");
         if (!button) return;
 
-        const booking = bookings.find(b => b.id === button.dataset.detail);
+        const booking = bookings.find(b => String(b.bookingId) === button.dataset.detail);
         if (booking) openDetail(booking);
     });
 

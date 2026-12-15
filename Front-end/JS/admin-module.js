@@ -1,5 +1,6 @@
 import { searchRows } from './search.js';
 import { confirmAction } from './ui-components.js';
+import { formatShortCode } from './booking-codes.js';
 import { api, currency, dateTime, secured, write, node, field, action, message, wire } from './live-pages.js';
 
 const NAV_GROUPS = [
@@ -58,23 +59,6 @@ async function fetchAllPages(basePath, maxPages = 15) {
         if (batch.length < 30) break;
     }
     return all;
-}
-
-function formatShortCode(raw, prefix = '') {
-    const str = String(raw || '').trim();
-    if (!str) return '—';
-    if (str.toUpperCase().startsWith('SG-')) {
-        const parts = str.split('-');
-        if (parts.length >= 2 && parts[parts.length - 1].length > 8) {
-            return `SG-${parts[parts.length - 1].slice(-6).toUpperCase()}`;
-        }
-        return str.length > 14 ? str.slice(0, 14).toUpperCase() : str;
-    }
-    const clean = str.replace(/[^a-zA-Z0-9]/g, '');
-    if (clean.length > 12) {
-        return `${prefix}${clean.slice(-6).toUpperCase()}`;
-    }
-    return str;
 }
 
 function formatRowDateTime(obj) {
@@ -224,7 +208,7 @@ async function fetchAdminNotifications() {
             icon: 'fa-scale-balanced',
             tone: 'danger',
             title: 'Giao dịch thanh toán cần đối soát',
-            desc: `Mã giao dịch ${formatShortCode(p.reference, 'GD-')} (Đơn ${formatShortCode(p.booking, 'SG-')}) trị giá ${currency.format(p.amount || 0)} ở trạng thái cần rà soát.`,
+            desc: `Mã giao dịch ${formatShortCode(p.reference, 'GD-')} (Đơn ${formatShortCode(p.bookingCode || p.booking, 'SG-')}) trị giá ${currency.format(p.amount || 0)} ở trạng thái cần rà soát.`,
             time: p.paidAt ? dateTime.format(new Date(p.paidAt)) : 'Chờ đối soát',
             ctaText: 'Mở bảng đối soát →',
             onAction: () => {
@@ -1584,6 +1568,7 @@ async function renderBookings(container) {
     async function openDetail(row) {
         const shortOrder = formatShortCode(row.code || row.id, 'SG-');
         const fullCode = row.code || row.id || '';
+        const orderCode = shortOrder;
 
         openQuickModal(`Chi tiết đơn đặt sân ${shortOrder}`, async (body, close) => {
             body.append(message('Đang tải chi tiết đơn đặt sân...'));
@@ -1610,8 +1595,8 @@ async function renderBookings(container) {
 
             const grid = node('dl', null, { class: 'sg-booking-detail-grid' });
             for (const [k, v] of [
-                ['Mã đơn rút gọn', shortOrder],
-                ['Mã đơn hệ thống đầy đủ', fullCode || '—'],
+                ['Mã đặt sân', shortOrder],
+                ['Mã hệ thống', fullCode || '—'],
                 ['Địa điểm', merged.venue?.name || merged.venueName || merged.venue || '—'],
                 ['Sân con', merged.court?.name || merged.courtName || merged.court || 'Theo cấu hình đơn'],
                 ['Khách hàng', customerText],
@@ -1640,7 +1625,7 @@ async function renderBookings(container) {
                 const refundNotice = message('');
                 refundForm.addEventListener('submit', async event => {
                     event.preventDefault();
-                    if (!await confirmAction(`Xác nhận hoàn ${currency.format(refund.amount || merged.amount || 0)} cho đơn ${shortOrder}?`)) return;
+                    if (!await confirmAction(`Xác nhận hoàn ${currency.format(refund.amount || merged.amount || 0)} cho đơn ${orderCode}?`)) return;
                     refundBtn.disabled = true;
                     try {
                         const note = new FormData(refundForm).get('note');
@@ -1648,7 +1633,7 @@ async function renderBookings(container) {
                         refundNotice.textContent = result?.status === 'processing'
                             ? 'VNPay đang xử lý. Đơn chưa được đánh dấu đã hoàn tiền.'
                             : 'Đã hoàn tiền thành công; hệ thống đã cập nhật trạng thái đơn và giao dịch.';
-                        logAdminAction('Xác nhận hoàn tiền', shortOrder);
+                        logAdminAction('Xác nhận hoàn tiền', orderCode);
                         setTimeout(async () => { close(); await showBookings(1); }, 500);
                     } catch (err) {
                         refundNotice.textContent = err.message || 'Không thể thực hiện hoàn tiền.';
@@ -1750,8 +1735,7 @@ async function renderBookings(container) {
             for (const r of filtered) {
                 const tr = tbody.insertRow();
                 const fullCode = r.code || r.id || '—';
-                const shortCode = formatShortCode(fullCode, 'SG-');
-                const tdCode = node('td', shortCode, { title: `Mã đầy đủ: ${fullCode}`, style: 'font-weight:700;' });
+                const tdCode = node('td', formatShortCode(fullCode, 'SG-'), { title: `Mã hệ thống: ${fullCode}`, style: 'font-weight:700;white-space:nowrap;' });
 
                 tr.append(
                     tdCode,
@@ -1819,10 +1803,10 @@ async function renderBookings(container) {
 
         function resolveMappedOrder(r) {
             const rawBooking = r.booking || r.bookingId || '';
-            const mapped = bookingCodeMap.get(String(rawBooking)) || rawBooking;
+            const mapped = r.bookingCode || bookingCodeMap.get(String(rawBooking)) || rawBooking;
             return {
                 full: mapped || '—',
-                short: formatShortCode(mapped, 'SG-')
+                display: formatShortCode(mapped, 'SG-')
             };
         }
 
@@ -1832,7 +1816,7 @@ async function renderBookings(container) {
             const filtered = rows.filter(r => {
                 const order = resolveMappedOrder(r);
                 const shortRef = formatShortCode(r.reference, 'GD-');
-                if (kw && !`${r.reference} ${shortRef} ${order.full} ${order.short}`.toLowerCase().includes(kw)) return false;
+                if (kw && !`${r.reference} ${shortRef} ${order.full} ${formatShortCode(order.full, 'SG-')}`.toLowerCase().includes(kw)) return false;
                 if (st !== 'all' && r.status !== st) return false;
                 return true;
             });
@@ -1844,7 +1828,7 @@ async function renderBookings(container) {
                     ['Mã giao dịch', 'Mã giao dịch gốc', 'Mã đơn', 'Cổng thanh toán', 'Trạng thái', 'Số tiền (VNĐ)'],
                     filtered.map(r => {
                         const order = resolveMappedOrder(r);
-                        return [formatShortCode(r.reference, 'GD-'), r.reference || '', order.short, r.provider || 'VNPay', labelStatus(r.status), r.amount || 0];
+                        return [formatShortCode(r.reference, 'GD-'), r.reference || '', order.display, r.provider || 'VNPay', labelStatus(r.status), r.amount || 0];
                     })
                 );
                 logAdminAction(`Xuất ${format === 'excel' ? 'Excel' : 'CSV'} thanh toán`, `${filtered.length} giao dịch`);
@@ -1870,7 +1854,7 @@ async function renderBookings(container) {
                 const tr = tbody.insertRow();
                 tr.append(
                     node('td', shortRef, { title: `Mã giao dịch gốc: ${fullRef}`, style: 'font-weight:700;' }),
-                    node('td', order.short, { title: `Mã đơn gốc: ${order.full}`, style: 'font-weight:600;' }),
+                    node('td', order.display, { style: 'font-weight:600;' }),
                     node('td', r.provider || 'VNPay'),
                     node('td', null),
                     node('td', currency.format(r.amount || 0))

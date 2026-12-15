@@ -377,3 +377,10 @@
 - Chỉ đơn mới không truyền mã sẵn nhận định dạng mới; mã lịch sử và cấu trúc response API được giữ nguyên. Thêm migration, cập nhật schema Docker, hợp đồng API và ví dụ mã ở form báo sự cố.
 - Chưa áp dụng migration vào database và chưa chạy kiểm thử.
 
+## 15/12/2026 — Dùng chung mã đặt sân giữa Admin và Host
+
+- Rà soát API cho thấy Admin và Host đều đọc `bookings.booking_code`; riêng giao diện Admin tự rút mã còn 6 ký tự cuối, còn Host hiển thị mã đầy đủ.
+- Tách hàm định dạng mã thành tiện ích dùng chung; Admin và Host dùng cùng một quy tắc trên `booking_code` ở danh sách, chi tiết và CSV. Mã legacy dài giữ cách hiển thị 6 ký tự cuối như Admin; mã `SG-YYYYMMDD-NNNN` giữ nguyên để tránh rút mất phần số thứ tự. Host vẫn tìm được bằng cả mã hiển thị và mã database.
+- Bổ sung `bookingCode` vào bản ghi thanh toán/đối soát của Admin để lấy mã chính thức trực tiếp từ booking liên kết, không phụ thuộc ánh xạ UUID ở frontend. Không đổi dữ liệu database.
+- Kiểm tra cú pháp JavaScript và `git diff --check`; tăng phiên bản tài nguyên frontend để tránh trình duyệt dùng file JS cache.
+

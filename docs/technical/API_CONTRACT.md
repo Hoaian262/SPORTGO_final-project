@@ -60,7 +60,7 @@ URL phát triển là `http://localhost:5292`. OpenAPI hiển thị tại `/swag
 | GET /api/admin/venues | Admin | Danh sách chờ duyệt, tùy chọn pendingOnly và page |
 | GET /api/admin/venues/{id}/review-details | Admin | Hồ sơ xét duyệt gồm thông tin địa điểm, chủ sân, ảnh, tiện ích, dịch vụ và toàn bộ sân con |
 | POST /api/admin/venues/{id}/review | Admin | approve cần ít nhất một sân con và môn thể thao đang hoạt động; từ chối nhận reason bắt buộc để Host bổ sung |
-| GET /api/admin/records/{resource} | Admin | Trang dữ liệu users, courts, sports, bookings, payments, reconciliation, vouchers, reviews hoặc refunds |
+| GET /api/admin/records/{resource} | Admin | Trang dữ liệu users, courts, sports, bookings, payments, reconciliation, vouchers, reviews hoặc refunds; bản ghi payments/reconciliation kèm `bookingCode` chính thức của booking liên kết |
 | GET /api/admin/bookings/{id} | Admin | Chi tiết đơn gồm địa điểm, voucher, slot, dịch vụ, trạng thái thanh toán và yêu cầu hoàn tiền |
 | POST /api/admin/bookings/{bookingId}/refunds/{refundId}/process | Admin | Gửi yêu cầu hoàn toàn bộ qua VNPay; chỉ responseCode=00 và transactionStatus=00 mới chuyển refund sang `success` và payment sang `refunded`; trạng thái đang xử lý trả 202 |
 | PUT /api/admin/users/{id}/active | Admin | Bật hoặc tắt tài khoản Customer và Host |
