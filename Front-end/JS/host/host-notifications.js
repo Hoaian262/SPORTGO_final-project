@@ -21,11 +21,15 @@ document.addEventListener("DOMContentLoaded", async () => {
                 article.classList.add("notification-item-link");
                 article.tabIndex = 0;
                 article.setAttribute("role", "link");
-                article.addEventListener("click", () => window.location.assign(bookingLink));
+                article.addEventListener("click", () => {
+                    if (window.hostNavigate) window.hostNavigate(bookingLink);
+                    else window.location.assign(bookingLink);
+                });
                 article.addEventListener("keydown", event => {
                     if (event.key === "Enter" || event.key === " ") {
                         event.preventDefault();
-                        window.location.assign(bookingLink);
+                        if (window.hostNavigate) window.hostNavigate(bookingLink);
+                        else window.location.assign(bookingLink);
                     }
                 });
             }

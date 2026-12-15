@@ -364,4 +364,10 @@
 
 - Biến các thẻ KPI trên Tổng quan, Quản lý sân, Dịch vụ bổ trợ và Quản lý đặt sân thành liên kết bàn phím/click được, dẫn tới khu vực danh sách và áp dụng trạng thái phù hợp.
 - Bổ sung lọc nhóm dịch vụ, lọc đơn đặt hôm nay theo múi giờ Việt Nam; thẻ đã thanh toán lọc cùng nhóm trạng thái mà KPI đang đếm.
-- Xác minh bằng rà soát thay đổi, kiểm tra cú pháp JavaScript và `git diff --check`
+- Xác minh bằng rà soát thay đổi, kiểm tra cú pháp JavaScript và `git diff --check`.
+
+## 15/12/2026 — Giữ trang Host đã mở trong phiên đăng nhập
+
+- Thêm điều hướng theo lịch sử phiên cho các trang Host: khi chuyển tới trang Host đã mở trước đó, quay lại đúng history entry để trình duyệt khôi phục tài liệu, bộ lọc và vị trí cuộn; trang mới vẫn tải lần đầu như trước.
+- Theo dõi liên kết menu, thẻ số liệu, thông báo và thao tác mở Hồ sơ/Đổi mật khẩu; xóa danh sách điều hướng khi đăng xuất và tách theo tài khoản đăng nhập.
+
