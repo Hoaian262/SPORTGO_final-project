@@ -3,6 +3,56 @@ document.addEventListener("DOMContentLoaded", () => {
     const api = window.sportGoApi;
     window.hostReady = authorizeHost();
 
+    // Remember scroll position per history entry so Back restores the previous Host page.
+    const scrollStateProperty = "sportGoHostScrollEntry";
+    let scrollEntryId = history.state?.[scrollStateProperty];
+    if (!scrollEntryId) {
+        scrollEntryId = globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+        try {
+            const previousState = history.state && typeof history.state === "object" ? history.state : {};
+            history.replaceState({ ...previousState, [scrollStateProperty]: scrollEntryId }, "");
+        } catch {
+            scrollEntryId = location.pathname + location.search;
+        }
+    }
+    const scrollStorageKey = "sportGoHostScroll:" + scrollEntryId;
+    let scrollSaveTimer;
+
+    function saveHostScroll() {
+        try {
+            sessionStorage.setItem(scrollStorageKey, JSON.stringify({ x: window.scrollX, y: window.scrollY }));
+        } catch { }
+    }
+
+    window.addEventListener("scroll", () => {
+        clearTimeout(scrollSaveTimer);
+        scrollSaveTimer = setTimeout(saveHostScroll, 100);
+    }, { passive: true });
+    window.addEventListener("pagehide", saveHostScroll);
+    window.addEventListener("pageshow", event => {
+        const navigation = performance.getEntriesByType?.("navigation")?.[0];
+        if (!event.persisted && navigation?.type !== "back_forward") return;
+
+        let position;
+        try {
+            position = JSON.parse(sessionStorage.getItem(scrollStorageKey) || "null");
+        } catch { }
+        if (!position || !Number.isFinite(position.y)) return;
+
+        let attempts = 0;
+        const restore = () => {
+            const maxY = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+            if (maxY >= position.y || attempts >= 50) {
+                window.scrollTo(position.x || 0, Math.min(position.y, maxY));
+                try { sessionStorage.removeItem(scrollStorageKey); } catch { }
+                return;
+            }
+            attempts++;
+            setTimeout(restore, 100);
+        };
+        restore();
+    });
+
     async function authorizeHost() {
         const returnTo = encodeURIComponent((location.pathname === "/host" ? "/host/" : location.pathname) + location.search);
         if (!api?.session()) {
