@@ -253,15 +253,9 @@ async function checkout() {
         ['Họ và tên', booking.contactName || profile.fullName], ['Điện thoại', booking.contactPhone || profile.phone],
         ['Email', booking.contactEmail || sessionEmail]
     ]) {
-        totals.append(node('dt', label), value);
+        info.append(node('dt', label), node('dd', value || 'Chưa cập nhật'));
     }
-    summary.append(totals);
-
-    showContact(contact, {
-        fullName: booking.contactName || profile.fullName,
-        phone: booking.contactPhone || profile.phone,
-        email: booking.contactEmail || sessionEmail,
-    });
+    contact.append(info);
 
     const statusLabel = node('p', 'Trạng thái: ' + booking.status, { class: 'checkout-booking-status' });
     contact.append(statusLabel);
