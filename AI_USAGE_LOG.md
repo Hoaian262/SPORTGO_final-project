@@ -248,3 +248,9 @@
 ## 15/12/2026 — Popup Welcome Offer
 
 - Codex sửa cách đọc discountType và discountValue. Kiểm tra Chrome local với SPORTGO10, tải lại sau khi đóng và voucher cố định giả lập 50.000 đồng. Build và kiểm tra 27 trang thành công.
+
+## 15/12/2026 — Kiểm tra bảo mật SportGo
+
+- Codex kiểm tra cấu hình, phiên, phân quyền, đặt sân đồng thời trên Docker và đối chiếu cảnh báo thư viện. Kết quả và phạm vi trong docs/technical/SECURITY_REVIEW_2026-12-15.md.
+
+- 2026-12-15 – Codex phân tích Lighthouse trang chủ, tối ưu ảnh WebP, ưu tiên tải banner, đồng bộ URL phông chữ và giảm chi phí 3D. Kiểm tra Chrome headless 390/1366 px với API mô phỏng và chặn CDN, node --check và git diff --check. Chưa đo lại Lighthouse trên Vercel.

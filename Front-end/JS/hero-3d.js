@@ -73,7 +73,7 @@ function ball(radius, width, shade, options = {}) {
 
 // ---------- Bóng rổ: 8 múi, rãnh đen, da sần ----------
 function basketball(radius) {
-    return ball(radius, 1024, (x, y, z) => {
+    return ball(radius, 512, (x, y, z) => {
         const side = (y / 0.86) ** 2 + (z / 0.54) ** 2 - 1;
         const gradient = 2 * Math.hypot(y / 0.7396, z / 0.2916) || 1;
         const seam = Math.min(Math.abs(y), Math.abs(z), Math.abs(side) / gradient);
@@ -100,7 +100,7 @@ function soccer(radius) {
     }));
     // Trọng số giữ cạnh ngũ giác đúng tỉ lệ của bóng thật
     const faces = [...pentagons.map(v => [...norm(v), 0.9743, true]), ...hexagons.map(v => [...norm(v), 1, false])];
-    return ball(radius, 1024, (x, y, z) => {
+    return ball(radius, 512, (x, y, z) => {
         let first = -9, second = -9, black = false;
         for (const [a, b, c, weight, isPentagon] of faces) {
             const score = (x * a + y * b + z * c) * weight;
@@ -123,7 +123,7 @@ function tennis(radius) {
         const t = (i / 240) * Math.PI * 2;
         seamPoints.push([a * Math.cos(t) + b * Math.cos(3 * t), c * Math.sin(2 * t), a * Math.sin(t) - b * Math.sin(3 * t)]);
     }
-    return ball(radius, 768, (x, y, z) => {
+    return ball(radius, 384, (x, y, z) => {
         let near = 9;
         for (const [u, v, w] of seamPoints) near = Math.min(near, (x - u) ** 2 + (y - v) ** 2 + (z - w) ** 2);
         const fuzz = pebble(x * 60, y * 60, z * 60) - 0.45;
@@ -144,12 +144,12 @@ function pickleball(radius) {
         return [Math.cos(angle) * r, y, Math.sin(angle) * r];
     });
     const nearest = (x, y, z) => Math.acos(clamp(Math.max(...holes.map(h => x * h[0] + y * h[1] + z * h[2])), -1, 1));
-    const [alpha] = sphereMaps(1024, (x, y, z) => {
+    const [alpha] = sphereMaps(512, (x, y, z) => {
         const solid = nearest(x, y, z) > 0.12 ? 255 : 0;
         return { color: [solid, solid, solid], height: 0 };
     });
     alpha.colorSpace = THREE.NoColorSpace;
-    const outer = ball(radius, 1024, (x, y, z) => {
+    const outer = ball(radius, 512, (x, y, z) => {
         const rim = 1 - smooth(0.125, 0.165, nearest(x, y, z));
         const mould = 1 - smooth(0.004, 0.009, Math.abs(y));
         return { color: mix(mix([232, 244, 56], [176, 190, 30], rim), [190, 205, 36], mould), height: 1 - rim };
@@ -390,7 +390,7 @@ function start(hostEl) {
     kick();
 }
 
-if (host && !reduceMotion && "IntersectionObserver" in window && "ResizeObserver" in window) {
+function loadHero() {
     import("https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js")
         .then(module => {
             THREE = module;
@@ -400,4 +400,15 @@ if (host && !reduceMotion && "IntersectionObserver" in window && "ResizeObserver
             console.warn("Hero 3D đã tắt:", error);
             host.querySelector(".hero-3d-canvas")?.remove();
         });
+}
+
+if (host && !reduceMotion && !navigator.connection?.saveData &&
+    matchMedia("(min-width: 769px) and (pointer: fine)").matches &&
+    "IntersectionObserver" in window && "ResizeObserver" in window) {
+    const schedule = () => {
+        if (window.requestIdleCallback) window.requestIdleCallback(loadHero);
+        else setTimeout(loadHero, 0);
+    };
+    if (document.readyState === "complete") schedule();
+    else window.addEventListener("load", schedule, { once: true });
 }
