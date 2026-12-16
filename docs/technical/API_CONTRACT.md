@@ -113,6 +113,6 @@ Refund toàn bộ qua VNPay Sandbox dùng endpoint Admin ở trên. Hủy đơn 
 
 - Guest hoặc khách không có đơn hợp lệ và không có wishlist xem thứ tự điểm trung bình rồi số đánh giá công khai, giảm dần.
 - Có wishlist nhưng chưa có đơn hợp lệ thì ưu tiên lượt lưu mới nhất, sau đó bổ sung theo số đơn hợp lệ toàn hệ thống. Khi bằng nhau dùng điểm và số đánh giá công khai.
-- Khi có đơn confirmed hoặc completed, danh sách yêu thích không ảnh hưởng đến thứ tự. Xếp địa điểm đã đặt theo số đơn hợp lệ giảm dần, nếu bằng nhau ưu tiên lần tạo đơn gần nhất. Bổ sung địa điểm có môn thường đặt nhất, cuối cùng dùng điểm và số đánh giá công khai. Mỗi đơn chỉ tính một lần cho mỗi môn theo sân con. Khi số đơn theo môn bằng nhau, chọn môn đặt gần nhất rồi ID môn nhỏ nhất.
+- Khi có đơn confirmed hoặc completed, loại toàn bộ địa điểm đã thả tim khỏi gợi ý, kể cả địa điểm từng đặt. Xếp địa điểm đã đặt theo số đơn hợp lệ giảm dần, nếu bằng nhau ưu tiên lần tạo đơn gần nhất. Chỉ bổ sung địa điểm có môn thường đặt nhất, xếp theo điểm và số đánh giá công khai. Có thể trả từ 0 đến 6 sân. Mỗi đơn chỉ tính một lần cho mỗi môn theo sân con. Khi số đơn theo môn bằng nhau, chọn môn đặt gần nhất rồi ID môn nhỏ nhất.
 
 Chạy `node Back-end/tests/recommendations.mjs` với Docker để kiểm tra truy vấn bằng PostgreSQL 17 độc lập.

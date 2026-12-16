@@ -132,6 +132,7 @@ function venueCard(venue, date, featured = false, favoriteIds = new Set()) {
             favorite.setAttribute('aria-label', `${saved ? 'Bỏ' : 'Thêm'} ${venue.name} ${saved ? 'khỏi' : 'vào'} danh sách yêu thích`);
             favorite.title = saved ? 'Bỏ yêu thích' : 'Thêm vào yêu thích';
             heart.className = `${saved ? 'fa-solid' : 'fa-regular'} fa-heart`;
+            if (featured) await loadHomeVenues();
         } catch (error) {
             favoriteStatus.textContent = error.message || 'Không thể cập nhật yêu thích lúc này.';
         } finally {
@@ -684,9 +685,13 @@ async function details() {
 
 async function home() {
     setupBookingDate(document.querySelector('#booking-date'));
+    animateSearchPlaceholder(document.querySelector('#home-search'));
+    await loadHomeVenues();
+}
+
+async function loadHomeVenues() {
     const grid = document.querySelector('.home-court-grid');
     if (!grid) return;
-    animateSearchPlaceholder(document.querySelector('#home-search'));
     grid.replaceChildren(message('Đang tải danh mục…'));
     try {
         const [venues, sports, favorites] = await Promise.all([
@@ -700,6 +705,10 @@ async function home() {
         document.querySelector('[data-live-count="venues"]').textContent = venues.total;
         document.querySelector('[data-live-count="sports"]').textContent = sports.length;
         const favoriteIds = new Set(favorites.map(venue => String(venue.id)));
+        if (!venues.items.length) {
+            grid.replaceChildren(message('Chưa có sân phù hợp để gợi ý. Bạn có thể xem tất cả sân bên dưới.'));
+            return;
+        }
         grid.replaceChildren(...venues.items.map(venue => venueCard(venue, null, true, favoriteIds)));
     } catch (error) {
         const text = error instanceof TypeError && /fetch/i.test(error.message)

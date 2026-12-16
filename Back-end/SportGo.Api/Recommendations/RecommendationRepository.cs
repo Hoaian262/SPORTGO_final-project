@@ -26,12 +26,12 @@ internal static class RecommendationRepository
             LIMIT 1
         ), favorites AS (
             SELECT venue_id, created_at FROM public.wishlists
-            WHERE customer_id = @customerId::uuid AND NOT EXISTS (SELECT FROM history)
+            WHERE customer_id = @customerId::uuid
         ), popular AS (
             SELECT venue_id, count(*) AS orders
             FROM public.bookings
             WHERE status IN ('confirmed', 'completed')
-              AND EXISTS (SELECT FROM favorites)
+              AND NOT EXISTS (SELECT FROM history) AND EXISTS (SELECT FROM favorites)
             GROUP BY venue_id
         ), ratings AS (
             SELECT venue_id, avg(rating)::numeric AS score, count(*)::int AS reviews
@@ -45,14 +45,15 @@ internal static class RecommendationRepository
         )
         SELECT v.id, v.name, v.slug, v.address, v.ward, v.district, v.city,
                v.cover_image AS CoverImage, a.price AS MinimumPrice,
-               r.score AS AverageRating, coalesce(r.reviews, 0) AS ReviewCount,
-               count(*) OVER ()::int AS Total
+               r.score AS AverageRating, coalesce(r.reviews, 0) AS ReviewCount
         FROM public.venues v JOIN active a ON a.venue_id = v.id
         LEFT JOIN favorites f ON f.venue_id = v.id
         LEFT JOIN booked b ON b.venue_id = v.id
         LEFT JOIN popular p ON p.venue_id = v.id
         LEFT JOIN ratings r ON r.venue_id = v.id
         WHERE public.is_public_venue(v.id)
+          AND (NOT EXISTS (SELECT FROM history)
+               OR (f.venue_id IS NULL AND (b.venue_id IS NOT NULL OR a.same_sport)))
         ORDER BY CASE WHEN f.venue_id IS NOT NULL THEN 1
                       WHEN b.venue_id IS NOT NULL THEN 2
                       WHEN a.same_sport THEN 3 ELSE 4 END,
@@ -63,13 +64,21 @@ internal static class RecommendationRepository
         LIMIT 6
         """;
 
+    // The homepage counter covers the full catalog even when no recommendations qualify.
+    private const string CountSql = """
+        SELECT count(*)::int FROM public.venues v
+        WHERE public.is_public_venue(v.id) AND EXISTS (
+            SELECT FROM public.courts c JOIN public.sports s ON s.id = c.sport_id
+            WHERE c.venue_id = v.id AND c.is_active AND s.is_active
+        )
+        """;
+
     internal static async Task<(IEnumerable<VenueSummary> Items, int Total)> GetAsync(
         IDbConnection connection, Guid? customerId, CancellationToken token)
     {
-        var total = 0;
-        var command = new CommandDefinition(Sql, new { customerId }, cancellationToken: token);
-        var items = await connection.QueryAsync<VenueSummary, int, VenueSummary>(command,
-            (venue, count) => { total = count; return venue; }, splitOn: "Total");
-        return (items, total);
+        var command = new CommandDefinition(Sql + ";" + CountSql, new { customerId }, cancellationToken: token);
+        using var results = await connection.QueryMultipleAsync(command);
+        var items = await results.ReadAsync<VenueSummary>();
+        return (items, await results.ReadSingleAsync<int>());
     }
 }

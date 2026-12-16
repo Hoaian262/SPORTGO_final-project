@@ -4,7 +4,8 @@ import { spawnSync } from 'node:child_process';
 import assert from 'node:assert/strict';
 
 const source = readFileSync(new URL('../SportGo.Api/Recommendations/RecommendationRepository.cs', import.meta.url), 'utf8');
-const query = source.split('"""')[1].replaceAll('@customerId', '$1');
+const [, sql, , countSql] = source.split('"""');
+const query = sql.replaceAll('@customerId', '$1');
 const fixture = `
 CREATE TABLE venues AS SELECT id, id AS name, '' AS slug, '' AS address, '' AS ward,
     '' AS district, '' AS city, '' AS cover_image FROM generate_series(1,9) id;
@@ -33,25 +34,31 @@ EXECUTE recommend(md5('a')::uuid);
 EXECUTE recommend(md5('b')::uuid);
 INSERT INTO bookings VALUES (7,md5('a')::uuid,3,0,'confirmed');
 INSERT INTO booking_items VALUES (7,3);
--- Favoriting the less frequently booked venue must not promote it.
+EXECUTE recommend(md5('a')::uuid);
+-- Even a previously booked favorite is excluded.
 INSERT INTO wishlists VALUES (md5('a')::uuid,4,9);
 EXECUTE recommend(md5('a')::uuid);
 INSERT INTO wishlists VALUES (md5('c')::uuid,7,2);
 EXECUTE recommend(md5('c')::uuid);
+INSERT INTO wishlists VALUES (md5('b')::uuid,3,3),(md5('b')::uuid,6,4);
+EXECUTE recommend(md5('b')::uuid);
+${countSql};
 `;
 const result = spawnSync('docker', ['run','--rm','-i','--network','none','-e','POSTGRES_HOST_AUTH_METHOD=trust',
     'postgres:17-alpine','sh','-ec',`
     docker-entrypoint.sh postgres >/dev/null 2>&1 &
     until pg_isready -U postgres -h 127.0.0.1 >/dev/null; do sleep 0.2; done
     psql -XqAt -U postgres -v ON_ERROR_STOP=1
-    `], {input: fixture, encoding:'utf8', timeout:60000});
+    `], {input: fixture.replaceAll('EXECUTE recommend', 'SELECT \'scenario\'; EXECUTE recommend'), encoding:'utf8', timeout:60000});
 assert.equal(result.status, 0, result.stderr);
-const rows = result.stdout.trim().split(/\r?\n/).map(row => row.split('|'));
-assert.ok(rows.every(row => row.at(-1) === '7'));
-// Venue 3 also offers sport 2 through court 10. B has history, so favorite 7 gets no boost. C has only favorites, newest first.
-const expected = ['213456','213456','543216','436215','436215','342157','753421'];
-assert.equal(rows.length, expected.length * 6);
-for (const [index, order] of expected.entries()) {
-    assert.equal(rows.slice(index*6,index*6+6).map(row => row[0]).join(''), order);
+const rows = result.stdout.trim().split(/\r?\n/);
+assert.equal(rows.pop(), '7', 'catalog total is independent of recommendations');
+const actual = [];
+for (const row of rows) {
+    if (row === 'scenario') actual.push('');
+    else actual[actual.length - 1] += row.split('|')[0];
 }
+// B booked and saved 4. Only 3 and 6 offer the same sport, then both are saved too.
+const expected = ['213456','213456','543216','436','36','342157','32157','753421',''];
+assert.deepEqual(actual, expected);
 console.log(`${expected.length} recommendation scenarios passed`);
