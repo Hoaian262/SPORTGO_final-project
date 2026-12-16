@@ -15,7 +15,7 @@ CREATE TABLE courts AS SELECT id, id AS venue_id, 100 AS base_price, id <> 8 AS 
 INSERT INTO courts VALUES (10,3,100,true,2);
 CREATE TABLE court_slots AS SELECT id, id AS court_id FROM courts;
 CREATE TABLE booking_items(booking_id int, slot_id int);
-INSERT INTO booking_items VALUES (1,3),(1,3),(2,4);
+INSERT INTO booking_items VALUES (1,3),(1,3),(2,4),(6,4);
 CREATE TABLE bookings(id int, customer_id uuid, venue_id int, created_at int, status text);
 CREATE TABLE wishlists(customer_id uuid, venue_id int, created_at int);
 CREATE TABLE reviews(venue_id int, rating int, is_visible boolean);
@@ -33,7 +33,11 @@ EXECUTE recommend(md5('a')::uuid);
 EXECUTE recommend(md5('b')::uuid);
 INSERT INTO bookings VALUES (7,md5('a')::uuid,3,0,'confirmed');
 INSERT INTO booking_items VALUES (7,3);
+-- Favoriting the less frequently booked venue must not promote it.
+INSERT INTO wishlists VALUES (md5('a')::uuid,4,9);
 EXECUTE recommend(md5('a')::uuid);
+INSERT INTO wishlists VALUES (md5('c')::uuid,7,2);
+EXECUTE recommend(md5('c')::uuid);
 `;
 const result = spawnSync('docker', ['run','--rm','-i','--network','none','-e','POSTGRES_HOST_AUTH_METHOD=trust',
     'postgres:17-alpine','sh','-ec',`
@@ -44,10 +48,10 @@ const result = spawnSync('docker', ['run','--rm','-i','--network','none','-e','P
 assert.equal(result.status, 0, result.stderr);
 const rows = result.stdout.trim().split(/\r?\n/).map(row => row.split('|'));
 assert.ok(rows.every(row => row.at(-1) === '7'));
-// In the last case sport 1 wins by order count, so venue 7 outranks venue 6.
-const expected = ['213456','213456','543216','436215','742135','342157'];
+// Venue 3 also offers sport 2 through court 10. B has history, so favorite 7 gets no boost. C has only favorites, newest first.
+const expected = ['213456','213456','543216','436215','436215','342157','753421'];
 assert.equal(rows.length, expected.length * 6);
 for (const [index, order] of expected.entries()) {
     assert.equal(rows.slice(index*6,index*6+6).map(row => row[0]).join(''), order);
 }
-console.log('6 recommendation scenarios passed');
+console.log(`${expected.length} recommendation scenarios passed`);

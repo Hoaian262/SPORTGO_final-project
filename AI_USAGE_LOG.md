@@ -484,3 +484,4 @@
 - 2026-12-16 — Đề xuất phân công nhóm phát triển gợi ý sân theo phạm vi module, chưa thay đổi chức năng.
 - 2026-12-16 — Điều chỉnh đề xuất phân công theo hai luồng sân phổ biến và gợi ý gần địa điểm từng đặt.
 - 2026-12-16 — Triển khai API gợi ý và tích hợp trang chủ. Build riêng thành công, 6 ca SQL qua PostgreSQL 17 Docker với dữ liệu giả. Chưa chạy toàn luồng đăng nhập.
+- 2026-12-16 — Điều chỉnh gợi ý ưu tiên số đơn hợp lệ, chỉ dùng yêu thích khi chưa đặt. Cập nhật kiểm thử SQL và tài liệu API.

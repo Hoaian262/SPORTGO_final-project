@@ -25,12 +25,13 @@ internal static class RecommendationRepository
             ORDER BY count(DISTINCT h.id) DESC, max(h.created_at) DESC, c.sport_id
             LIMIT 1
         ), favorites AS (
-            SELECT venue_id, created_at FROM public.wishlists WHERE customer_id = @customerId::uuid
+            SELECT venue_id, created_at FROM public.wishlists
+            WHERE customer_id = @customerId::uuid AND NOT EXISTS (SELECT FROM history)
         ), popular AS (
             SELECT venue_id, count(*) AS orders
             FROM public.bookings
             WHERE status IN ('confirmed', 'completed')
-              AND NOT EXISTS (SELECT FROM history) AND EXISTS (SELECT FROM favorites)
+              AND EXISTS (SELECT FROM favorites)
             GROUP BY venue_id
         ), ratings AS (
             SELECT venue_id, avg(rating)::numeric AS score, count(*)::int AS reviews
@@ -56,8 +57,7 @@ internal static class RecommendationRepository
                       WHEN b.venue_id IS NOT NULL THEN 2
                       WHEN a.same_sport THEN 3 ELSE 4 END,
                  f.created_at DESC NULLS LAST,
-                 CASE WHEN f.venue_id IS NULL THEN b.orders END DESC NULLS LAST,
-                 CASE WHEN f.venue_id IS NULL THEN b.latest END DESC NULLS LAST,
+                 b.orders DESC NULLS LAST, b.latest DESC NULLS LAST,
                  CASE WHEN f.venue_id IS NULL THEN p.orders END DESC NULLS LAST,
                  r.score DESC NULLS LAST, r.reviews DESC NULLS LAST, v.id
         LIMIT 6
