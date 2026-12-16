@@ -40,6 +40,8 @@ INSERT INTO wishlists VALUES (md5('a')::uuid,4,9);
 EXECUTE recommend(md5('a')::uuid);
 INSERT INTO wishlists VALUES (md5('c')::uuid,7,2);
 EXECUTE recommend(md5('c')::uuid);
+DELETE FROM wishlists WHERE customer_id = md5('b')::uuid AND venue_id = 7;
+EXECUTE recommend(md5('b')::uuid);
 INSERT INTO wishlists VALUES (md5('b')::uuid,3,3),(md5('b')::uuid,6,4);
 EXECUTE recommend(md5('b')::uuid);
 ${countSql};
@@ -58,7 +60,7 @@ for (const row of rows) {
     if (row === 'scenario') actual.push('');
     else actual[actual.length - 1] += row.split('|')[0];
 }
-// B booked and saved 4. Only 3 and 6 offer the same sport, then both are saved too.
-const expected = ['213456','213456','543216','436','36','342157','32157','753421',''];
+// B has 5, then 6, then 4 eligible venues. Never reintroduce a saved venue.
+const expected = ['213456','213456','543216','436215','36215','342157','321576','753421','362157','2157'];
 assert.deepEqual(actual, expected);
 console.log(`${expected.length} recommendation scenarios passed`);

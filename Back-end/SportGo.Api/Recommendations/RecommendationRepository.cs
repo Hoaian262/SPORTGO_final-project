@@ -15,15 +15,15 @@ internal static class RecommendationRepository
         ), booked AS (
             SELECT venue_id, count(*) AS orders, max(created_at) AS latest
             FROM history GROUP BY venue_id
-        ), top_sport AS (
-            SELECT c.sport_id
+        ), ranked_sports AS (
+            SELECT c.sport_id, row_number() OVER (
+                ORDER BY count(DISTINCT h.id) DESC, max(h.created_at) DESC, c.sport_id
+            ) AS priority
             FROM history h
             JOIN public.booking_items i ON i.booking_id = h.id
             JOIN public.court_slots slot ON slot.id = i.slot_id
             JOIN public.courts c ON c.id = slot.court_id
             GROUP BY c.sport_id
-            ORDER BY count(DISTINCT h.id) DESC, max(h.created_at) DESC, c.sport_id
-            LIMIT 1
         ), favorites AS (
             SELECT venue_id, created_at FROM public.wishlists
             WHERE customer_id = @customerId::uuid
@@ -38,8 +38,9 @@ internal static class RecommendationRepository
             FROM public.reviews WHERE is_visible GROUP BY venue_id
         ), active AS (
             SELECT c.venue_id, min(c.base_price) AS price,
-                   bool_or(c.sport_id = (SELECT sport_id FROM top_sport)) AS same_sport
+                   min(rs.priority) AS sport_priority
             FROM public.courts c JOIN public.sports s ON s.id = c.sport_id
+            LEFT JOIN ranked_sports rs ON rs.sport_id = c.sport_id
             WHERE c.is_active AND s.is_active
             GROUP BY c.venue_id
         )
@@ -52,13 +53,13 @@ internal static class RecommendationRepository
         LEFT JOIN popular p ON p.venue_id = v.id
         LEFT JOIN ratings r ON r.venue_id = v.id
         WHERE public.is_public_venue(v.id)
-          AND (NOT EXISTS (SELECT FROM history)
-               OR (f.venue_id IS NULL AND (b.venue_id IS NOT NULL OR a.same_sport)))
+          AND (NOT EXISTS (SELECT FROM history) OR f.venue_id IS NULL)
+        -- Keep unrelated public venues eligible to fill unused places by rating.
         ORDER BY CASE WHEN f.venue_id IS NOT NULL THEN 1
-                      WHEN b.venue_id IS NOT NULL THEN 2
-                      WHEN a.same_sport THEN 3 ELSE 4 END,
+                      WHEN b.venue_id IS NOT NULL THEN 2 ELSE 3 END,
                  f.created_at DESC NULLS LAST,
                  b.orders DESC NULLS LAST, b.latest DESC NULLS LAST,
+                 CASE WHEN b.venue_id IS NULL THEN a.sport_priority END NULLS LAST,
                  CASE WHEN f.venue_id IS NULL THEN p.orders END DESC NULLS LAST,
                  r.score DESC NULLS LAST, r.reviews DESC NULLS LAST, v.id
         LIMIT 6
