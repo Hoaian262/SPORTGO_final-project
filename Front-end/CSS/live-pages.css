@@ -165,6 +165,24 @@
 .account-favorite-address { display: -webkit-box; min-height: 2.6em; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; margin: 0; color: #66776e; font-size: .82rem; line-height: 1.4; }
 .account-favorite-rating { display: flex; align-items: center; gap: .25rem; margin: 0; color: #63736b; font-size: .78rem; }
 .account-favorite-rating i { color: #edb52d; }
+.court-card-rating, .account-favorite-rating { flex-wrap: wrap; }
+.venue-booking-count {
+    display: inline-flex;
+    align-items: center;
+    gap: .35em;
+    color: #17634d;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+.venue-booking-count::before {
+    content: "\f274";
+    font: 900 .92em "Font Awesome 6 Free";
+}
+.court-card-rating .venue-booking-count,
+.account-favorite-rating .venue-booking-count { margin-inline-start: auto; }
+.court-profile-bookings { font-size: .88rem; }
+.court-profile-bookings:empty { display: none; }
 .account-favorite-price { color: #32814a; font-size: .9rem; }
 .account-favorite-actions { display: flex; justify-content: flex-end; margin-top: .2rem; }
 .account-favorite-actions a { display: inline-flex; min-height: 2.35rem; align-items: center; padding: .45rem .85rem; border-radius: 99px; background: #07392f; color: #fff; font-size: .8rem; font-weight: 700; text-decoration: none; }

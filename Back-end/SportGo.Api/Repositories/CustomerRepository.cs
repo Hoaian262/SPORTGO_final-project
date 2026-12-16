@@ -4,7 +4,7 @@ using SportGo.Api.Data;
 namespace SportGo.Api.Repositories;
 
 public sealed record FavoriteVenue(Guid Id, string Name, string Address, string? CoverImage,
-    decimal? MinimumPrice, decimal? AverageRating, int ReviewCount);
+    decimal? MinimumPrice, decimal? AverageRating, int ReviewCount, long BookingCount);
 
 public sealed class CustomerRepository(DbConnectionFactory database)
 {
@@ -19,7 +19,9 @@ public sealed class CustomerRepository(DbConnectionFactory database)
                    (SELECT avg(r.rating)::numeric FROM public.reviews r
                     WHERE r.venue_id = v.id AND r.is_visible) AS AverageRating,
                    (SELECT count(*)::int FROM public.reviews r
-                    WHERE r.venue_id = v.id AND r.is_visible) AS ReviewCount
+                    WHERE r.venue_id = v.id AND r.is_visible) AS ReviewCount,
+                   (SELECT count(*) FROM public.bookings b WHERE b.venue_id = v.id
+                    AND b.status IN ('confirmed', 'completed')) AS BookingCount
             FROM public.wishlists w JOIN public.venues v ON v.id = w.venue_id
             WHERE w.customer_id = @customerId AND public.is_public_venue(v.id)
             ORDER BY w.created_at DESC, v.id

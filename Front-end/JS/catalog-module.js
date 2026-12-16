@@ -1,3 +1,4 @@
+import { appendBookingCount } from './venue-bookings.js';
 import { searchVenues } from './search.js';
 import { setupBookingDate } from './booking-date.js';
 import { api, query, currency, dateTime, venueLink, node, field, action, message, link, section, wire, write, run } from './live-pages.js';
@@ -167,8 +168,11 @@ function venueCard(venue, date, featured = false, favoriteIds = new Set()) {
     const ratingText = Number.isFinite(averageRating) && reviewCount > 0
         ? `${new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 1 }).format(averageRating)} (${reviewCount} đánh giá)`
         : 'Chưa có đánh giá';
-    rating.append(node('i', null, { class: 'fa-solid fa-star', 'aria-hidden': 'true' }),
+    const reviews = node('span');
+    reviews.append(node('i', null, { class: 'fa-solid fa-star', 'aria-hidden': 'true' }),
         document.createTextNode(' ' + ratingText));
+    rating.append(reviews);
+    appendBookingCount(rating, venue.bookingCount);
     content.append(rating, bottom);
     card.append(image, content);
     return card;

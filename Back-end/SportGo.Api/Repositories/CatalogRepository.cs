@@ -8,7 +8,7 @@ public sealed record Sport(long Id, string Name, string Slug, string? IconUrl);
 public sealed record CatalogAmenity(long Id, string Name, string? Icon);
 public sealed record VenueSummary(Guid Id, string Name, string Slug, string Address, string? Ward,
     string? District, string? City, string? CoverImage, decimal MinimumPrice,
-    decimal? AverageRating, int ReviewCount);
+    decimal? AverageRating, int ReviewCount, long BookingCount);
 public sealed record Slot(Guid Id, DateTime StartAt, DateTime EndAt, decimal Price, string Status);
 public sealed record VenueSearch(string? Search, long? SportId, string? City, string[] DistrictTerms,
     decimal? MinPrice, decimal? MaxPrice, bool? Indoor, long[] AmenityIds,
@@ -101,7 +101,9 @@ public sealed class CatalogRepository(DbConnectionFactory database)
         var sql = $"""
             SELECT v.id, v.name, v.slug, v.address, v.ward, v.district, v.city,
                    v.cover_image AS CoverImage, matching.minimum_price AS MinimumPrice,
-                   rating.average_rating AS AverageRating, rating.review_count AS ReviewCount
+                   rating.average_rating AS AverageRating, rating.review_count AS ReviewCount,
+                   (SELECT count(*) FROM public.bookings b WHERE b.venue_id = v.id
+                    AND b.status IN ('confirmed', 'completed')) AS BookingCount
             {matches}
             ORDER BY CASE WHEN @Search::text IS NOT NULL AND
                                     strpos(lower(v.name), lower(trim(@Search))) > 0 THEN 0 ELSE 1 END,
@@ -130,6 +132,8 @@ public sealed class CatalogRepository(DbConnectionFactory database)
                 'address', v.address, 'ward', v.ward, 'district', v.district, 'city', v.city,
                 'coverImage', v.cover_image, 'phone', v.phone,
                 'latitude', v.latitude, 'longitude', v.longitude,
+                'bookingCount', (SELECT count(*) FROM public.bookings b WHERE b.venue_id = v.id
+                                 AND b.status IN ('confirmed', 'completed')),
                 'courts', COALESCE((SELECT jsonb_agg(jsonb_build_object(
                     'id', c.id, 'name', c.name, 'sportId', c.sport_id, 'sport', s.name,
                     'description', c.description, 'surfaceType', c.surface_type,

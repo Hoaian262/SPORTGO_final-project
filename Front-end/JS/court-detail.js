@@ -1,3 +1,4 @@
+import { appendBookingCount } from './venue-bookings.js';
 // =====================================
 // 1. LẤY MÃ SÂN TỪ URL
 // =====================================
@@ -248,6 +249,7 @@ async function loadApiVenue() {
     }
     if (mainImage) { mainImage.src = localImage(venue.coverImage); mainImage.alt = venue.name; }
     text('.court-profile-info h1', venue.name);
+    appendBookingCount(document.querySelector('.court-profile-bookings'), venue.bookingCount);
     text('.court-profile-address span', address);
     text('.court-profile-description', venue.description);
     text('.information-item .information-value', address);

@@ -1,3 +1,4 @@
+import { appendBookingCount } from './venue-bookings.js';
 
 import {
     api, query, venueLink, secured, write, node, field,
@@ -499,12 +500,15 @@ async function renderWishlist(panel, status) {
         body.append(node('h3', venue.name));
         body.append(node('p', venue.address || 'Địa chỉ đang cập nhật', { class: 'account-favorite-address' }));
         const rating = node('p', null, { class: 'account-favorite-rating' });
+        const reviews = node('span');
         if (Number(venue.reviewCount) > 0 && venue.averageRating != null && Number.isFinite(Number(venue.averageRating))) {
-            rating.append(node('i', null, { class: 'fa-solid fa-star', 'aria-hidden': 'true' }),
+            reviews.append(node('i', null, { class: 'fa-solid fa-star', 'aria-hidden': 'true' }),
                 document.createTextNode(` ${Number(venue.averageRating).toLocaleString('vi-VN', { maximumFractionDigits: 1 })} (${venue.reviewCount})`));
         } else {
-            rating.textContent = 'Chưa có đánh giá';
+            reviews.textContent = 'Chưa có đánh giá';
         }
+        rating.append(reviews);
+        appendBookingCount(rating, venue.bookingCount);
         body.append(rating);
         const price = Number(venue.minimumPrice || Math.min(...(venue.courts || []).map(court => Number(court.basePrice)).filter(Number.isFinite)));
         const priceLabel = Number.isFinite(price) && price > 0

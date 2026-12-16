@@ -487,3 +487,4 @@
 - 2026-12-16 — Điều chỉnh gợi ý ưu tiên số đơn hợp lệ, chỉ dùng yêu thích khi chưa đặt. Cập nhật kiểm thử SQL và tài liệu API.
 - 2026-12-16 — Loại sân yêu thích và sân không liên quan khỏi gợi ý khi có đơn hợp lệ. Làm mới khi thả tim. Build và 9 ca SQL đạt, chưa thử trên bản triển khai.
 - 2026-12-16 — Bổ sung đủ 6 sân khi có đủ địa điểm hợp lệ, ưu tiên môn từng đặt rồi đánh giá công khai. Build và 10 ca SQL đạt.
+- 2026-12-16 — Hiển thị tổng lượt đặt theo địa điểm trên trang chủ, danh sách, chi tiết và yêu thích. Build thành công, 10 ca SQL và 12 bố cục thẻ mẫu qua Chrome headless đạt. Chưa chạy toàn luồng trên môi trường triển khai.

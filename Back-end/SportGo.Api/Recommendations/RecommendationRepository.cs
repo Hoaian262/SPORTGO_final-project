@@ -31,7 +31,6 @@ internal static class RecommendationRepository
             SELECT venue_id, count(*) AS orders
             FROM public.bookings
             WHERE status IN ('confirmed', 'completed')
-              AND NOT EXISTS (SELECT FROM history) AND EXISTS (SELECT FROM favorites)
             GROUP BY venue_id
         ), ratings AS (
             SELECT venue_id, avg(rating)::numeric AS score, count(*)::int AS reviews
@@ -46,7 +45,8 @@ internal static class RecommendationRepository
         )
         SELECT v.id, v.name, v.slug, v.address, v.ward, v.district, v.city,
                v.cover_image AS CoverImage, a.price AS MinimumPrice,
-               r.score AS AverageRating, coalesce(r.reviews, 0) AS ReviewCount
+               r.score AS AverageRating, coalesce(r.reviews, 0) AS ReviewCount,
+               coalesce(p.orders, 0) AS BookingCount
         FROM public.venues v JOIN active a ON a.venue_id = v.id
         LEFT JOIN favorites f ON f.venue_id = v.id
         LEFT JOIN booked b ON b.venue_id = v.id
@@ -60,7 +60,8 @@ internal static class RecommendationRepository
                  f.created_at DESC NULLS LAST,
                  b.orders DESC NULLS LAST, b.latest DESC NULLS LAST,
                  CASE WHEN b.venue_id IS NULL THEN a.sport_priority END NULLS LAST,
-                 CASE WHEN f.venue_id IS NULL THEN p.orders END DESC NULLS LAST,
+                 CASE WHEN f.venue_id IS NULL AND NOT EXISTS (SELECT FROM history)
+                           AND EXISTS (SELECT FROM favorites) THEN p.orders END DESC NULLS LAST,
                  r.score DESC NULLS LAST, r.reviews DESC NULLS LAST, v.id
         LIMIT 6
         """;

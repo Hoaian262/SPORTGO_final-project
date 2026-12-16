@@ -58,7 +58,14 @@ assert.equal(rows.pop(), '7', 'catalog total is independent of recommendations')
 const actual = [];
 for (const row of rows) {
     if (row === 'scenario') actual.push('');
-    else actual[actual.length - 1] += row.split('|')[0];
+    else {
+        const fields = row.split('|');
+        const id = fields[0];
+        actual[actual.length - 1] += id;
+        // Venue 4 has two customers. Multiple slots on one order at 3 still count once.
+        const total = id === '4' ? 2 : id === '3' ? (actual.length >= 6 ? 2 : 1) : 0;
+        assert.equal(Number(fields.at(-1)), total, 'global booking count at venue ' + id);
+    }
 }
 // B has 5, then 6, then 4 eligible venues. Never reintroduce a saved venue.
 const expected = ['213456','213456','543216','436215','36215','342157','321576','753421','362157','2157'];

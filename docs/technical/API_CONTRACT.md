@@ -117,3 +117,7 @@ Refund toàn bộ qua VNPay Sandbox dùng endpoint Admin ở trên. Hủy đơn 
 - Với mọi người xem, bổ sung các vị trí còn thiếu theo điểm trung bình rồi số đánh giá công khai, sau cùng đến sân chưa có đánh giá. Trả đủ 6 địa điểm khác nhau nếu có đủ sân hợp lệ sau khi lọc.
 
 Chạy `node Back-end/tests/recommendations.mjs` với Docker để kiểm tra truy vấn bằng PostgreSQL 17 độc lập.
+
+### Tổng lượt đặt theo địa điểm
+
+Các API recommendations, catalog/venues, catalog/venues/{id} và customer/wishlist trả bookingCount cho từng địa điểm. Tổng này tính mỗi đơn confirmed hoặc completed một lần, gồm mọi khách hàng và toàn bộ thời gian, độc lập với bộ lọc tìm sân và số khung giờ.
