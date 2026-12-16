@@ -35,7 +35,7 @@ EXECUTE recommend(md5('b')::uuid);
 INSERT INTO bookings VALUES (7,md5('a')::uuid,3,0,'confirmed');
 INSERT INTO booking_items VALUES (7,3);
 EXECUTE recommend(md5('a')::uuid);
--- Even a previously booked favorite is excluded.
+-- Saving an already booked venue must not duplicate it or override order count.
 INSERT INTO wishlists VALUES (md5('a')::uuid,4,9);
 EXECUTE recommend(md5('a')::uuid);
 INSERT INTO wishlists VALUES (md5('c')::uuid,7,2);
@@ -44,6 +44,14 @@ DELETE FROM wishlists WHERE customer_id = md5('b')::uuid AND venue_id = 7;
 EXECUTE recommend(md5('b')::uuid);
 INSERT INTO wishlists VALUES (md5('b')::uuid,3,3),(md5('b')::uuid,6,4);
 EXECUTE recommend(md5('b')::uuid);
+UPDATE wishlists SET created_at = 4 WHERE customer_id = md5('b')::uuid AND venue_id = 3;
+EXECUTE recommend(md5('b')::uuid);
+-- Two reviews beat one. For identical ratings and review counts, more orders win.
+UPDATE reviews SET rating = 5 WHERE venue_id = 4;
+EXECUTE recommend(NULL);
+EXECUTE recommend(md5('new')::uuid);
+UPDATE reviews SET is_visible = false WHERE venue_id = 4;
+EXECUTE recommend(NULL);
 ${countSql};
 `;
 const result = spawnSync('docker', ['run','--rm','-i','--network','none','-e','POSTGRES_HOST_AUTH_METHOD=trust',
@@ -67,7 +75,10 @@ for (const row of rows) {
         assert.equal(Number(fields.at(-1)), total, 'global booking count at venue ' + id);
     }
 }
-// B has 5, then 6, then 4 eligible venues. Never reintroduce a saved venue.
-const expected = ['213456','213456','543216','436215','36215','342157','321576','753421','362157','2157'];
+const expected = [
+    '213456','213456','543216','436215','473621',
+    '342157','342157','753421','436215','463215',
+    '436215','241356','241356','213567'
+];
 assert.deepEqual(actual, expected);
 console.log(`${expected.length} recommendation scenarios passed`);

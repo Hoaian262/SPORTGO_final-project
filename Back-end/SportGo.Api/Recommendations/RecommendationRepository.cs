@@ -53,16 +53,19 @@ internal static class RecommendationRepository
         LEFT JOIN popular p ON p.venue_id = v.id
         LEFT JOIN ratings r ON r.venue_id = v.id
         WHERE public.is_public_venue(v.id)
-          AND (NOT EXISTS (SELECT FROM history) OR f.venue_id IS NULL)
-        -- Keep unrelated public venues eligible to fill unused places by rating.
-        ORDER BY CASE WHEN f.venue_id IS NOT NULL THEN 1
-                      WHEN b.venue_id IS NOT NULL THEN 2 ELSE 3 END,
-                 f.created_at DESC NULLS LAST,
+        -- A venue keeps only its highest priority. A heart never breaks a booking tie.
+        ORDER BY CASE WHEN b.venue_id IS NOT NULL THEN 1
+                      WHEN f.venue_id IS NOT NULL THEN 2
+                      WHEN a.sport_priority IS NOT NULL THEN 3 ELSE 4 END,
                  b.orders DESC NULLS LAST, b.latest DESC NULLS LAST,
-                 CASE WHEN b.venue_id IS NULL THEN a.sport_priority END NULLS LAST,
+                 CASE WHEN b.venue_id IS NULL THEN f.created_at END DESC NULLS LAST,
+                 CASE WHEN b.venue_id IS NULL AND f.venue_id IS NULL
+                      THEN a.sport_priority END NULLS LAST,
                  CASE WHEN f.venue_id IS NULL AND NOT EXISTS (SELECT FROM history)
                            AND EXISTS (SELECT FROM favorites) THEN p.orders END DESC NULLS LAST,
-                 r.score DESC NULLS LAST, r.reviews DESC NULLS LAST, v.id
+                 r.score DESC NULLS LAST, r.reviews DESC NULLS LAST,
+                 CASE WHEN NOT EXISTS (SELECT FROM history) AND NOT EXISTS (SELECT FROM favorites)
+                      THEN p.orders END DESC NULLS LAST, v.id
         LIMIT 6
         """;
 

@@ -111,10 +111,12 @@ Refund toàn bộ qua VNPay Sandbox dùng endpoint Admin ở trên. Hủy đơn 
 
 `GET /api/recommendations` nhận Bearer token tùy chọn, trả `{ items, total }` với tối đa 6 VenueSummary và tổng số địa điểm công khai có sân con và môn hoạt động. Phản hồi không lưu cache. Token không hợp lệ trả 401 để client làm mới phiên.
 
-- Guest hoặc khách không có đơn hợp lệ và không có wishlist xem thứ tự điểm trung bình rồi số đánh giá công khai, giảm dần.
-- Có wishlist nhưng chưa có đơn hợp lệ thì ưu tiên lượt lưu mới nhất, sau đó bổ sung theo số đơn hợp lệ toàn hệ thống. Khi bằng nhau dùng điểm và số đánh giá công khai.
-- Khi có đơn confirmed hoặc completed, loại toàn bộ địa điểm đã thả tim khỏi gợi ý, kể cả địa điểm từng đặt. Xếp địa điểm đã đặt theo số đơn hợp lệ giảm dần, nếu bằng nhau ưu tiên lần tạo đơn gần nhất. Tiếp theo xếp địa điểm theo môn từng đặt, ưu tiên môn có nhiều đơn hơn. Trong cùng nhóm môn, ưu tiên điểm và số đánh giá công khai. Mỗi đơn chỉ tính một lần cho mỗi môn theo sân con. Khi số đơn theo môn bằng nhau, chọn môn đặt gần nhất rồi ID môn nhỏ nhất.
-- Với mọi người xem, bổ sung các vị trí còn thiếu theo điểm trung bình rồi số đánh giá công khai, sau cùng đến sân chưa có đánh giá. Trả đủ 6 địa điểm khác nhau nếu có đủ sân hợp lệ sau khi lọc.
+- Chỉ tính đơn `confirmed` và `completed`. Chỉ dùng đánh giá công khai. Thứ tự theo đánh giá là điểm trung bình giảm dần, sau đó số lượt đánh giá giảm dần, sân chưa có đánh giá xếp cuối nhóm.
+- Guest và tài khoản không có đơn hợp lệ lẫn sân yêu thích xếp theo đánh giá, sau đó theo tổng số đơn hợp lệ toàn hệ thống giảm dần.
+- Khách có sân yêu thích nhưng chưa có đơn hợp lệ xem sân yêu thích trước, sau đó là sân phổ biến theo tổng số đơn hợp lệ giảm dần rồi theo đánh giá.
+- Khách có đơn hợp lệ xem địa điểm đã đặt trước, theo số đơn cá nhân giảm dần rồi thời điểm tạo đơn mới nhất. Tiếp theo là sân yêu thích, sân cùng môn từng đặt, cuối cùng là các sân còn lại theo đánh giá.
+- Trong nhóm yêu thích của chính khách, ưu tiên lần lưu mới nhất rồi xét đánh giá. Trong nhóm cùng môn, đếm mỗi đơn một lần cho từng môn của sân con đã đặt. Ưu tiên môn có nhiều đơn hơn, rồi lần đặt mới nhất, rồi ID môn tăng dần. Các sân cùng mức ưu tiên môn xếp theo đánh giá.
+- Mỗi địa điểm chỉ xuất hiện một lần ở nhóm ưu tiên cao nhất. Nếu vẫn hòa thì xếp theo ID địa điểm tăng dần. Trả đủ 6 địa điểm khi có đủ sân hợp lệ.
 
 Chạy `node Back-end/tests/recommendations.mjs` với Docker để kiểm tra truy vấn bằng PostgreSQL 17 độc lập.
 
