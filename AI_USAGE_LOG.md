@@ -477,3 +477,10 @@
 - Docker QA mới khởi tạo thành công (init 0, backend healthy, rolcanlogin false). Smoke đạt hai lần liên tiếp, gồm hai khách tranh một slot. 8/8 test Node đạt. Đã dọn Docker QA. Chưa kiểm tra hủy đơn đã thanh toán.
 
 - 2026-12-15 — Thêm chuyển trang 180 ms và ổn định vị trí thanh cuộn trong responsive.css. Chrome headless xác nhận hiệu ứng khi đi từ about đến courts và quay lại, tự tắt khi giảm chuyển động.
+- 2026-12-16 — Đọc mã Host Dashboard để giải thích cách tính và hiển thị tổng doanh thu, phân biệt với số đơn đặt sân. Chưa chạy API.
+- 2026-12-16 — Rà soát luồng VNPay Sandbox khi API gián đoạn, IPN và đối soát. Chưa mô phỏng sự cố.
+- 2026-12-16 — Kiểm tra mã hết hạn VNPay và hủy đơn chờ thanh toán. Chưa xác minh lịch chạy trên database.
+- 2026-12-16 — Kiểm tra mục gợi ý sân trang chủ cho Guest và Customer qua mã Catalog, chưa chạy giao diện.
+- 2026-12-16 — Đề xuất phân công nhóm phát triển gợi ý sân theo phạm vi module, chưa thay đổi chức năng.
+- 2026-12-16 — Điều chỉnh đề xuất phân công theo hai luồng sân phổ biến và gợi ý gần địa điểm từng đặt.
+- 2026-12-16 — Triển khai API gợi ý và tích hợp trang chủ. Build riêng thành công, 6 ca SQL qua PostgreSQL 17 Docker với dữ liệu giả. Chưa chạy toàn luồng đăng nhập.

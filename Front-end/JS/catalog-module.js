@@ -690,7 +690,10 @@ async function home() {
     grid.replaceChildren(message('Đang tải danh mục…'));
     try {
         const [venues, sports, favorites] = await Promise.all([
-            api.request('catalog/venues?pageSize=6'),
+            api.request('recommendations', { auth: true }).catch(error => {
+                if (error.status === 401) return api.request('recommendations');
+                throw error;
+            }),
             api.request('catalog/sports'),
             api.session() ? api.request('customer/wishlist', { auth: true }).catch(() => []) : Promise.resolve([])
         ]);

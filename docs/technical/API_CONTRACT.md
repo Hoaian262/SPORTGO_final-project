@@ -106,3 +106,13 @@ Các route trên đều hiện diện trong source. OpenAPI JSON là nguồn ki�
 Status chung cho route bảo vệ là 401 khi thiếu hoặc sai token và 403 khi sai role. Validation trả 400. Tài nguyên không thấy hoặc ngoài phạm vi thường trả 404 hoặc mảng rỗng cho danh sách. Xung đột slot, mã trùng và booking hết hạn có thể trả 409. Voucher không hợp lệ khi checkout trả 422. Lỗi RPC nghiệp vụ đã ánh xạ dùng mã trong `ProblemDetails.title`, ví dụ `SLOT_NOT_AVAILABLE`, `BOOKING_EXPIRED` và `INVALID_VOUCHER`. IPN dùng mã riêng của VNPay.
 
 Refund toàn bộ qua VNPay Sandbox dùng endpoint Admin ở trên. Hủy đơn đã thanh toán giữ booking ở trạng thái `cancelled`; refund chỉ chuyển `pending` sang `success` và payment sang `refunded` khi phản hồi có chữ ký hợp lệ, `responseCode=00` và `transactionStatus=00`. Trạng thái đang xử lý không được coi là hoàn tất. Cần cấu hình `VNP_API_URL` thành `https://sandbox.vnpayment.vn/merchant_webapi/api/transaction`. Hoàn từng phần và truy vấn trạng thái refund đang xử lý chưa được triển khai. [Module Ownership](MODULE_OWNERSHIP.md)
+
+### Gợi ý trang chủ
+
+`GET /api/recommendations` nhận Bearer token tùy chọn, trả `{ items, total }` với tối đa 6 VenueSummary và tổng số địa điểm công khai có sân con và môn hoạt động. Phản hồi không lưu cache. Token không hợp lệ trả 401 để client làm mới phiên.
+
+- Guest hoặc khách không có đơn hợp lệ và không có wishlist xem thứ tự điểm trung bình rồi số đánh giá công khai, giảm dần.
+- Có wishlist nhưng chưa có đơn hợp lệ thì ưu tiên lượt lưu mới nhất, sau đó bổ sung theo số đơn hợp lệ toàn hệ thống. Khi bằng nhau dùng điểm và số đánh giá công khai.
+- Có đơn confirmed hoặc completed thì ưu tiên wishlist, địa điểm đã đặt theo số đơn rồi ngày tạo đơn mới nhất, địa điểm có môn thường đặt nhất, cuối cùng là điểm và số đánh giá công khai. Mỗi đơn chỉ tính một lần cho mỗi môn theo sân con. Khi số đơn theo môn bằng nhau, chọn môn đặt gần nhất rồi ID môn nhỏ nhất.
+
+Chạy `node Back-end/tests/recommendations.mjs` với Docker để kiểm tra truy vấn bằng PostgreSQL 17 độc lập.
