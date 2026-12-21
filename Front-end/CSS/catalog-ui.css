@@ -131,8 +131,13 @@
 .court-filters .filter-reset { background: #edf3ef; color: #315245; }
 .court-filters .filter-reset:hover { background: #e1ebe3; }
 .filters-toggle { display: none; }
-.courts-content .sport-categories { gap: .35rem; padding: .4rem; border-color: #e2e9e4; border-radius: .8rem; background: #f8faf8; }
-.courts-content .sport-category { padding: .58rem .9rem; border-radius: 99px; font-size: .86rem; }
+.courts-content .sport-categories { width: 100%; justify-content: space-between; gap: .4rem; padding: .4rem; border-color: #e3ebe5; border-radius: 999px; background: #f3f7f4; }
+.courts-content .sport-category { display: inline-flex; flex: 1 1 0; align-items: center; justify-content: center; gap: .5rem; min-height: 2.75rem; padding: .65rem .8rem; border: 1px solid transparent; border-radius: 999px; color: #40564b; font-size: .86rem; transition: color .2s ease, background-color .2s ease, box-shadow .2s ease, transform .2s ease; }
+.courts-content .sport-category:hover { transform: translateY(-1px); background: #e6efe8; color: #082d25; }
+.courts-content .sport-category.sport-category--active,
+.courts-content .sport-category.sport-category--active:hover { border-color: #082d25; background: #082d25; color: #fff; box-shadow: 0 3px 8px #082d2520; }
+.courts-content .sport-category.sport-category--active::before { width: 7px; height: 7px; border-radius: 50%; background: #b7ed62; content: ""; }
+.courts-content .sport-category:focus-visible { outline: 3px solid #096047; outline-offset: 2px; }
 .courts-content .courts-toolbar { margin-bottom: .6rem; padding: .65rem .85rem; border-color: #e2e9e4; border-radius: .75rem; background: #fff; }
 .courts-content .courts-toolbar p { color: #53645a; font-size: .84rem; font-weight: 600; }
 .courts-content .courts-sort { gap: .5rem; font-size: .8rem; }
@@ -177,9 +182,8 @@
     .district-picker-option:hover, .district-picker-option[aria-selected="true"] { background: #edf5ee; color: #0b6048; }
     .court-filters .filter-actions { padding-top: .75rem; }
     .court-filters .filter-submit, .court-filters .filter-reset { min-height: 2.55rem; padding: .55rem .65rem; font-size: .76rem; }
-    .courts-content .sport-categories { margin-bottom: .5rem; padding: .3rem; overflow-x: auto; flex-wrap: nowrap; scrollbar-width: thin; }
-    .courts-content .sport-category { flex: 0 0 auto; }
-    .courts-content .sport-category { padding: .48rem .72rem; font-size: .8rem; }
+    .courts-content .sport-categories { margin-bottom: .5rem; padding: .3rem; overflow-x: auto; flex-wrap: nowrap; justify-content: flex-start; scrollbar-width: thin; }
+    .courts-content .sport-category { flex: 0 0 auto; min-height: 2.55rem; padding: .48rem .72rem; font-size: .8rem; }
     .courts-content .courts-toolbar { align-items: flex-start; gap: .5rem; padding: .55rem .7rem; }
     .courts-content .courts-toolbar p { font-size: .76rem; }
     .courts-content .courts-sort { width: 100%; justify-content: space-between; }

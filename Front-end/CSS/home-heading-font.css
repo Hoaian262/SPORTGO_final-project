@@ -1,0 +1,152 @@
+/* Keep home section titles consistent with the login and registration display title. */
+.home-category-section .home-section-heading h2,
+.home-featured-section .home-section-heading h2,
+.home-booking-section .home-section-heading h2 {
+    font-family: 'Anton', 'Be Vietnam Pro', sans-serif;
+    font-weight: 400;
+    letter-spacing: .005em;
+    font-size: clamp(1.9rem, 3.6vw, 2.6rem);
+    line-height: 1.2;
+}
+
+@media (max-width: 720px) {
+    .home-category-section .home-section-heading h2,
+    .home-featured-section .home-section-heading h2,
+    .home-booking-section .home-section-heading h2 {
+        font-size: clamp(1.6rem, 6vw, 2.2rem);
+    }
+}
+
+@media (min-width: 769px) {
+    .home-category-section {
+        margin-top: 1.25rem;
+        padding: clamp(1.75rem, 3vw, 2.5rem) clamp(1.25rem, 3.5vw, 3.5rem);
+        border: 1px solid #e2ebe4;
+        border-radius: 1.5rem;
+        background: radial-gradient(ellipse at 50% 0%, #ffffff 0%, #f7faf7 70%);
+        box-shadow: 0 12px 34px #082d2508;
+    }
+
+    .home-category-list {
+        width: 100%;
+        justify-content: space-between;
+        gap: .75rem;
+    }
+
+    .home-category-list .home-category-link {
+        flex: 1 1 0;
+        justify-content: center;
+    }
+
+    .home-category-section .home-section-heading { margin-bottom: 1.5rem; }
+}
+
+.home-category-list .home-category-link {
+    border-color: #dce7de;
+    background: #fff;
+    box-shadow: 0 2px 5px #082d2508;
+    transition: transform .2s ease, color .2s ease, background-color .2s ease, border-color .2s ease, box-shadow .2s ease;
+}
+
+.home-category-list .home-category-link:hover {
+    transform: translateY(-2px);
+    border-color: #a9cbb5;
+    background: #edf6ef;
+    color: #082d25;
+    box-shadow: 0 7px 16px #082d2512;
+}
+
+.home-category-list .home-category-link--active,
+.home-category-list .home-category-link--active:hover {
+    border-color: #082d25;
+    background: #082d25;
+    color: #fff;
+    box-shadow: 0 5px 13px #082d2524;
+}
+
+.home-category-list .home-category-link:focus-visible {
+    outline: 3px solid #096047;
+    outline-offset: 3px;
+}
+
+.home-booking-section .home-container {
+    padding: clamp(1.35rem, 3vw, 2.5rem);
+    border: 1px solid #e2ebe4;
+    border-radius: 1.5rem;
+    background: radial-gradient(ellipse at 50% 0%, #fff 0%, #f7faf7 72%);
+    box-shadow: 0 12px 34px #082d2508;
+}
+
+@media (max-width: 768px) {
+    .home-booking-section .home-container {
+        padding: 1.2rem .9rem;
+        border-radius: 1.1rem;
+    }
+}
+
+.home-promo-section { margin-block: 1.5rem 3.5rem; }
+.home-promo-card {
+    position: relative;
+    isolation: isolate;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 2rem;
+    min-height: 13rem;
+    overflow: hidden;
+    padding: clamp(1.5rem, 4vw, 3rem);
+    border: 1px solid #dce9df;
+    border-radius: 1.5rem;
+    background: linear-gradient(115deg, #082d25, #0b6048);
+    box-shadow: 0 14px 36px #082d2517;
+}
+.home-promo-card::before {
+    position: absolute;
+    z-index: -1;
+    top: -10rem;
+    right: 12%;
+    width: 25rem;
+    aspect-ratio: 1;
+    border: 1px solid #ffffff12;
+    border-radius: 50%;
+    box-shadow: 0 0 0 1.5rem #ffffff05, 0 0 0 3rem #ffffff04;
+    content: "";
+}
+.home-promo-copy { position: relative; z-index: 1; }
+.home-promo-copy h2 {
+    margin: 0;
+    color: #b7ed62;
+    font-family: 'Anton', 'Be Vietnam Pro', sans-serif;
+    font-size: clamp(2.2rem, 5vw, 4rem);
+    font-weight: 400;
+    line-height: 1.1;
+}
+.home-promo-copy p { margin: .55rem 0 0; color: #e1eee6; font-size: clamp(.9rem, 1.5vw, 1.1rem); }
+.home-promo-cta {
+    position: relative;
+    z-index: 1;
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    gap: .7rem;
+    min-height: 3.25rem;
+    padding: .8rem 1.35rem;
+    border: 1px solid #b7ed62;
+    border-radius: 999px;
+    background: #b7ed62;
+    color: #082d25;
+    font-weight: 700;
+    text-decoration: none;
+    transition: transform .2s ease, background-color .2s ease, box-shadow .2s ease;
+}
+.home-promo-cta:hover { transform: translateY(-2px); background: #c8f481; box-shadow: 0 8px 20px #041a1430; }
+.home-promo-cta:focus-visible { outline: 3px solid #fff; outline-offset: 4px; }
+
+@media (max-width: 768px) {
+    .home-promo-section { margin-block: 1rem 2rem; }
+    .home-promo-card { align-items: flex-start; flex-direction: column; gap: 1.1rem; min-height: 0; padding: 1.35rem; border-radius: 1.1rem; }
+    .home-promo-card::before { top: -8rem; right: -5rem; width: 18rem; }
+    .home-promo-copy h2 { font-size: clamp(2rem, 8vw, 3rem); }
+}
+

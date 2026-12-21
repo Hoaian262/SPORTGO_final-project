@@ -11,6 +11,7 @@
     <link rel="icon" type="image/x-icon" href="images/favicon-sportgo.ico">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Anton&display=swap" rel="stylesheet">
     <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
     <link rel="stylesheet" href="CSS/style.css?v=4">
@@ -18,6 +19,7 @@
     <link rel="stylesheet" href="CSS/live-pages.css?v=7">
     <link rel="stylesheet" href="CSS/design-system.css">
     <link rel="stylesheet" href="CSS/responsive.css?v=6">
+    <link rel="stylesheet" href="CSS/home-heading-font.css?v=11">
 </head>
 <body>
 
@@ -60,15 +62,13 @@
             <div class="home-stat"><strong data-live-count="venues">–</strong><span>Địa điểm thể thao</span></div>
             <div class="home-stat"><strong data-live-count="sports">–</strong><span>Môn thể thao</span></div>
             <div class="home-stat"><strong data-count>8</strong><span>Khu vực trong bộ lọc</span></div>
-            <div class="home-stat"><strong data-count>24</strong><span>Giờ đặt sân trực tuyến (24/7)</span></div>
+            <div class="home-stat"><strong>24/7</strong><span>đặt sân trực tuyến</span></div>
         </section>
 
         <!-- 2. DANH MỤC MÔN THỂ THAO -->
         <section class="home-category-section home-container">
             <div class="home-section-heading">
-                <span class="home-eyebrow">CHỌN MÔN THỂ THAO</span>
                 <h2>KHÁM PHÁ THEO MÔN THỂ THAO</h2>
-                <p>Tìm sân phù hợp với bộ môn bạn yêu thích.</p>
             </div>
 
             <nav class="home-category-list" aria-label="Danh mục môn thể thao">
@@ -84,9 +84,7 @@
         <!-- 3. SÂN NỔI BẬT -->
         <section class="home-featured-section home-container">
             <div class="home-section-heading">
-                <span class="home-eyebrow">GỢI Ý DÀNH CHO BẠN</span>
-                <h2>ĐỊA ĐIỂM THỂ THAO</h2>
-                <p>Khám phá địa điểm và xem giờ trống.</p>
+                <h2>ĐỊA ĐIỂM NỔI BẬT</h2>
             </div>
 
             <div class="home-court-grid"></div>
@@ -100,9 +98,7 @@
         <section class="home-booking-section">
             <div class="home-container">
                 <div class="home-section-heading">
-                    <span class="home-eyebrow">ĐẶT SÂN TRỰC TUYẾN</span>
                     <h2>ĐẶT SÂN NHANH CHÓNG</h2>
-                    <p>Chọn sân, chọn lịch và sẵn sàng cho trận đấu của bạn.</p>
                 </div>
 
                 <div class="home-booking-steps">
@@ -126,12 +122,16 @@
                     </div>
                 </div>
 
-                <section class="home-promo-banner" aria-label="Banner đặt sân SportGo">
-                    <a href="courts.html" class="home-promo-link">
-                        <img src="images/home/promo.webp" width="800" height="450" decoding="async" alt="Khám phá và đặt sân thể thao cùng SportGo" loading="lazy">
-                        <span class="visually-hidden">Khám phá danh sách sân SportGo</span>
-                    </a>
-                </section>
+            </div>
+        </section>
+
+        <section class="home-promo-section home-container" aria-labelledby="home-promo-title">
+            <div class="home-promo-card">
+                <div class="home-promo-copy">
+                    <h2 id="home-promo-title">ĐẶT SÂN NGAY!</h2>
+                    <p>Tìm sân dễ dàng, sẵn sàng cho cuộc vui.</p>
+                </div>
+                <a class="home-promo-cta" href="courts.html">Khám phá sân <i class="fa-solid fa-arrow-right" aria-hidden="true"></i></a>
             </div>
         </section>
     </main>

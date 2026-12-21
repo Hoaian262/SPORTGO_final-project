@@ -1,5 +1,12 @@
 # Nhật ký sử dụng AI
 
+## 21/12/2026 — Đồng bộ font heading trang chủ
+
+- **Công cụ** Codex.
+- **Yêu cầu** Chỉnh font các heading trên trang chủ theo màn hình đăng nhập/đăng ký.
+- **Thay đổi** Nạp font Anton và áp dụng cho heading trang chủ, điều chỉnh cỡ chữ; dàn đều button danh mục trên desktop, thêm nền panel và trạng thái hover/focus, chuyển thanh danh mục nền nhạt sang trang danh sách sân, tinh gọn heading, cập nhật số liệu “24/7”, thêm panel cho hướng dẫn đặt sân và tách banner CTA ra section riêng, thay ảnh bằng thiết kế CSS dùng font Anton.
+- **Xác minh** Chưa chạy test; đã rà soát selector chỉ nhắm các heading trang chủ.
+
 ## 15/12/2026 — Xem thông tin chi tiết voucher
 
 - **Công cụ** Codex.
