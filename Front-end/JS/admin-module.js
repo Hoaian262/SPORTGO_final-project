@@ -1138,11 +1138,24 @@ async function renderVenues(container) {
     notice.className = 'sg-portal-notice';
     container.append(notice);
 
-    const modeBar = node('div', null, { style: 'display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px;' });
-    const btnVenues = action('Địa điểm & Kiểm duyệt', 'button');
-    const btnCourts = action('Danh sách sân con', 'button');
-    const btnReviews = action('Kiểm duyệt đánh giá', 'button');
-    [btnVenues, btnCourts, btnReviews].forEach(b => { b.className = 'sg-button-secondary'; });
+    const modeBar = node('div', null, { class: 'sg-venue-modebar', role: 'group', 'aria-label': 'Chọn nội dung quản lý' });
+    const btnVenues = action('', 'button');
+    const btnCourts = action('', 'button');
+    const btnReviews = action('', 'button');
+    const modeItems = [
+        [btnVenues, 'fa-building', 'Địa điểm', 'Quản lý & kiểm duyệt'],
+        [btnCourts, 'fa-table-cells-large', 'Sân con', 'Danh sách sân'],
+        [btnReviews, 'fa-star', 'Đánh giá', 'Kiểm duyệt nội dung']
+    ];
+    for (const [button, icon, label, description] of modeItems) {
+        const iconBox = node('span', null, { class: 'sg-venue-mode-icon' });
+        iconBox.append(node('i', null, { class: `fa-solid ${icon}`, 'aria-hidden': 'true' }));
+        const copy = node('span', null, { class: 'sg-venue-mode-copy' });
+        copy.append(node('strong', label), node('small', description));
+        button.className = 'sg-venue-mode-btn';
+        button.setAttribute('aria-pressed', 'false');
+        button.replaceChildren(iconBox, copy, node('span', '0', { class: 'sg-venue-mode-count' }));
+    }
     modeBar.append(btnVenues, btnCourts, btnReviews);
     container.append(modeBar);
 
@@ -1157,6 +1170,17 @@ async function renderVenues(container) {
     ]);
 
     const venuesRaw = venuesAll.filter(v => v.status !== 'draft');
+    [venuesRaw.length, courtsRaw.length, reviewsRaw.length].forEach((count, index) => {
+        modeItems[index][0].querySelector('.sg-venue-mode-count').textContent = String(count);
+    });
+
+    function activateMode(activeButton) {
+        for (const [button] of modeItems) {
+            const active = button === activeButton;
+            button.classList.toggle('active', active);
+            button.setAttribute('aria-pressed', String(active));
+        }
+    }
 
     const enrichedVenues = venuesRaw.map(v => {
         const subCourts = courtsRaw.filter(c => String(c.venue || '').trim().toLowerCase() === String(v.name || '').trim().toLowerCase());
@@ -1249,13 +1273,14 @@ async function renderVenues(container) {
     }
 
     async function showVenuesView() {
-        [btnVenues, btnCourts, btnReviews].forEach(b => b.classList.remove('active'));
-        btnVenues.classList.add('active');
+        activateMode(btnVenues);
 
         const allDistricts = [...new Set(enrichedVenues.map(v => v.district))].sort((a, b) => a.localeCompare(b, 'vi'));
         const allSports = [...new Set(enrichedVenues.flatMap(v => v.sports))].sort((a, b) => a.localeCompare(b, 'vi'));
 
+        const statusBar = node('div', null, { class: 'sg-venue-statusbar' });
         const chipsBar = node('div', null, { class: 'sg-venue-chips' });
+        statusBar.append(node('span', 'Trạng thái địa điểm', { class: 'sg-venue-status-label' }), chipsBar);
         const statusCounts = {
             all: enrichedVenues.length,
             pending: enrichedVenues.filter(v => v.status === 'pending').length,
@@ -1336,7 +1361,7 @@ async function renderVenues(container) {
 
         const summaryLine = node('p', '', { style: 'margin:0 0 10px;font-size:13px;color:#6E7E75;font-weight:600;' });
         const tableWrap = node('div');
-        workspace.replaceChildren(chipsBar, toolbar, summaryLine, tableWrap);
+        workspace.replaceChildren(statusBar, toolbar, summaryLine, tableWrap);
 
         function drawTable() {
             const distVal = districtSelect.value;
@@ -1457,8 +1482,7 @@ async function renderVenues(container) {
     }
 
     function showCourtsView() {
-        [btnVenues, btnCourts, btnReviews].forEach(b => b.classList.remove('active'));
-        btnCourts.classList.add('active');
+        activateMode(btnCourts);
         if (!courtsRaw.length) {
             workspace.replaceChildren(node('p', 'Chưa có dữ liệu sân con.', { class: 'sg-state' }));
             return;
@@ -1520,8 +1544,7 @@ async function renderVenues(container) {
     }
 
     async function showReviewsView() {
-        [btnVenues, btnCourts, btnReviews].forEach(b => b.classList.remove('active'));
-        btnReviews.classList.add('active');
+        activateMode(btnReviews);
         if (!reviewsRaw.length) {
             workspace.replaceChildren(node('p', 'Chưa có đánh giá nào trên hệ thống.', { class: 'sg-state' }));
             return;

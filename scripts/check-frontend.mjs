@@ -35,11 +35,19 @@ for (const page of pages) {
     const html = readFileSync(join(dist, page), 'utf8');
     assert.doesNotMatch(html, /data-layout=|src="(?:\.\.\/)?JS\/layout\.js"/, page);
     const customer = !page.includes('/') && !['contact.html', 'payment-result.html'].includes(page);
-    if (customer || ['host/profile.html', 'host/change-password.html'].includes(page)) {
+    if (customer) {
         assert.equal(html.match(/class="header-container"/g)?.length, 1, page);
         assert.equal(html.match(/class="site-footer"/g)?.length ?? 0, Number(customer), page);
         assert.equal(html.match(/src="(?:\.\.\/)?JS\/api\.js/g)?.length, 1, page);
         assert.equal(html.match(/src="JS\/home-header\.js/g)?.length ?? 0, Number(customer), page);
+    }
+    if (['host/profile.html', 'host/change-password.html'].includes(page)) {
+        assert.equal(html.match(/class="host-layout"/g)?.length, 1, page);
+        assert.equal(html.match(/class="top-header"/g)?.length, 1, page);
+        assert.equal(html.match(/class="site-footer"/g)?.length ?? 0, 0, page);
+        assert.equal(html.match(/src="\.\.\/JS\/api\.js/g)?.length, 1, page);
+        assert.equal(html.match(/src="\.\.\/JS\/host\/host-layout\.js/g)?.length, 1, page);
+        assert.equal(html.match(/src="JS\/home-header\.js/g)?.length ?? 0, 0, page);
     }
     assert.ok(html.includes(`<meta name="sportgo-api-url" content="${api}">`), `${page}: API origin missing`);
     for (const [, target] of html.matchAll(/\b(?:href|src)=["']([^"']+)["']/gi)) checkTarget(target, page);

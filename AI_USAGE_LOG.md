@@ -515,3 +515,7 @@
 - 2026-12-22 — Rà soát tải frontend toàn site: thay CSS @import lồng bằng stylesheet link song song, chuyển Google Fonts ra khỏi CSS import, gộp font request home/profile, preconnect CDN biểu đồ Host; tối ưu Admin bằng gộp request danh sách đang chạy, tải trang theo batch và bỏ refresh thông báo trùng. Đã kiểm tra link stylesheet, cú pháp JS Admin và git diff --check; chưa đo Lighthouse/LCP production.
 
 - 2026-12-22 — Đưa bộ lọc trang Host Quản lý đặt sân lên cùng một hàng trên màn hình rộng; tự chuyển thành hai cột và một cột ở kích thước nhỏ. Kiểm tra git diff --check; chưa kiểm tra trực tiếp trên trình duyệt.
+
+- 2026-12-22 — Cập nhật frontend checker để kiểm tra host/profile.html và host/change-password.html theo Host shell thay vì header Customer. Build frontend với API origin production và chạy scripts/check-frontend.mjs: 27 trang đạt; git diff --check đạt.
+
+- 2026-12-22 — Thiết kế lại điều hướng trong Admin > Quản lý sân bằng thẻ mục có icon, mô tả, số lượng và trạng thái chọn; gom chip trạng thái vào thanh riêng responsive. Kiểm tra cú pháp admin-module.js và git diff --check; chưa kiểm tra trực tiếp trên trình duyệt.
