@@ -594,104 +594,123 @@ function buildHostLikeShell(user) {
    TAB THÔNG BÁO
 ===================================================== */
 async function renderNotifications(container, bellDot) {
+    const CATEGORY_LABEL = { venue: 'Duyệt sân', payment: 'Đối soát tiền', voucher: 'Khuyến mãi' };
+
     const header = node('div', null, { class: 'sg-host-style-header' });
     const titleBox = node('div');
+    const subtitle = node('p', 'Các việc cần quản trị viên xử lý: duyệt địa điểm, đối soát giao dịch, theo dõi voucher.');
     titleBox.append(
         node('p', 'TRUNG TÂM CẢNH BÁO QUẢN TRỊ', { class: 'sg-eyebrow' }),
-        node('h1', 'Thông báo hệ thống')
+        node('h1', 'Thông báo quản trị'),
+        subtitle
     );
 
-    const markAllBtn = action('Đánh dấu tất cả đã đọc', 'button');
-    markAllBtn.className = 'sg-button-secondary';
+    const markAllBtn = node('button', null, { type: 'button', class: 'sg-button-secondary sg-notif-markall' });
+    markAllBtn.append(node('i', null, { class: 'fa-solid fa-check-double', 'aria-hidden': 'true' }), document.createTextNode(' Đánh dấu tất cả đã đọc'));
     header.append(titleBox, markAllBtn);
     container.append(header);
 
-    const workspace = node('section', null, { class: 'sg-card' });
+    const workspace = node('section', null, { class: 'sg-notif-panel' });
     workspace.append(message('Đang đồng bộ cảnh báo quản trị từ hệ thống SportGo...'));
     container.append(workspace);
 
     const notifications = await fetchAdminNotifications();
-    const readSet = getReadNotifIds();
-    const unreadCount = notifications.filter(n => !readSet.has(n.id)).length;
-    if (bellDot) bellDot.hidden = unreadCount === 0;
-
-    markAllBtn.addEventListener('click', () => {
-        markNotifRead(notifications.map(n => n.id));
-        if (bellDot) bellDot.hidden = true;
-        drawList();
-    });
+    if (bellDot) bellDot.hidden = notifications.every(n => getReadNotifIds().has(n.id));
 
     let activeFilter = 'all';
-    const filterBar = node('div', null, { class: 'sg-venue-chips' });
-    const filterDefs = [
-        ['all', `Tất cả (${notifications.length})`],
-        ['venue', `Duyệt sân (${notifications.filter(n => n.category === 'venue').length})`],
-        ['payment', `Đối soát tiền (${notifications.filter(n => n.category === 'payment').length})`],
-        ['voucher', `Khuyến mãi (${notifications.filter(n => n.category === 'voucher').length})`]
-    ];
+    let unreadOnly = false;
 
-    for (const [key, label] of filterDefs) {
-        const chip = node('button', label, { type: 'button', class: 'sg-chip' + (key === 'all' ? ' active' : '') });
-        chip.addEventListener('click', () => {
-            activeFilter = key;
-            filterBar.querySelectorAll('.sg-chip').forEach(c => c.classList.remove('active'));
-            chip.classList.add('active');
-            drawList();
-        });
-        filterBar.append(chip);
+    const toolbar = node('div', null, { class: 'sg-notif-toolbar' });
+    const filterBar = node('div', null, { class: 'sg-notif-tabs', role: 'tablist', 'aria-label': 'Lọc thông báo' });
+    const unreadToggle = node('button', null, { type: 'button', class: 'sg-notif-toggle', 'aria-pressed': 'false' });
+    toolbar.append(filterBar, unreadToggle);
+
+    const listWrap = node('div', null, { class: 'sg-notif-list', 'aria-live': 'polite' });
+    workspace.replaceChildren(toolbar, listWrap);
+
+    function drawTabs() {
+        const read = getReadNotifIds();
+        const defs = [['all', 'Tất cả'], ['venue', CATEGORY_LABEL.venue], ['payment', CATEGORY_LABEL.payment], ['voucher', CATEGORY_LABEL.voucher]];
+        filterBar.replaceChildren();
+        for (const [key, label] of defs) {
+            const items = key === 'all' ? notifications : notifications.filter(n => n.category === key);
+            const unread = items.filter(n => !read.has(n.id)).length;
+            const tab = node('button', null, {
+                type: 'button', role: 'tab', class: 'sg-notif-tab' + (key === activeFilter ? ' is-active' : ''),
+                'aria-selected': String(key === activeFilter)
+            });
+            tab.append(document.createTextNode(label), node('span', String(items.length), { class: 'sg-notif-count' }));
+            if (unread) tab.append(node('span', null, { class: 'sg-notif-dot', title: `${unread} chưa đọc` }));
+            tab.addEventListener('click', () => { activeFilter = key; drawAll(); });
+            filterBar.append(tab);
+        }
+        const totalUnread = notifications.filter(n => !read.has(n.id)).length;
+        unreadToggle.replaceChildren(document.createTextNode(`Chỉ chưa đọc (${totalUnread})`));
+        unreadToggle.classList.toggle('is-on', unreadOnly);
+        unreadToggle.setAttribute('aria-pressed', String(unreadOnly));
+        markAllBtn.disabled = totalUnread === 0;
     }
 
-    const listWrap = node('div', null, { class: 'sg-notif-list' });
-    workspace.replaceChildren(filterBar, listWrap);
+    function emptyState() {
+        const box = node('div', null, { class: 'sg-notif-empty' });
+        const ic = node('div', null, { class: 'sg-notif-empty-icon' });
+        ic.append(node('i', null, { class: 'fa-solid fa-bell-slash', 'aria-hidden': 'true' }));
+        box.append(ic,
+            node('strong', unreadOnly ? 'Bạn đã đọc hết thông báo' : 'Chưa có cảnh báo nào'),
+            node('p', unreadOnly ? 'Không còn thông báo chưa đọc trong mục này.' : 'Khi có hồ sơ cần duyệt hoặc giao dịch cần đối soát, chúng sẽ hiện ở đây.'));
+        return box;
+    }
 
     function drawList() {
-        const currentRead = getReadNotifIds();
-        const filtered = activeFilter === 'all'
-            ? notifications
-            : notifications.filter(n => n.category === activeFilter);
+        const read = getReadNotifIds();
+        let filtered = activeFilter === 'all' ? notifications : notifications.filter(n => n.category === activeFilter);
+        if (unreadOnly) filtered = filtered.filter(n => !read.has(n.id));
 
         listWrap.replaceChildren();
-        if (!filtered.length) {
-            listWrap.append(node('p', 'Không có cảnh báo quản trị nào trong mục này.', { class: 'sg-state' }));
-            return;
-        }
+        if (!filtered.length) { listWrap.append(emptyState()); return; }
 
         for (const item of filtered) {
-            const isUnread = !currentRead.has(item.id);
+            const isUnread = !read.has(item.id);
             const card = node('article', null, {
-                class: `sg-notif-card ${isUnread ? 'is-unread' : ''}`,
-                role: 'button',
-                tabindex: '0'
+                class: `sg-notif-card tone-${item.tone}${isUnread ? ' is-unread' : ''}`,
+                role: 'button', tabindex: '0'
             });
 
             const iconBox = node('div', null, { class: `sg-notif-icon tone-${item.tone}` });
-            iconBox.append(node('i', null, { class: `fa-solid ${item.icon}` }));
+            iconBox.append(node('i', null, { class: `fa-solid ${item.icon}`, 'aria-hidden': 'true' }));
 
-            const content = node('div', null, { class: 'sg-notif-body' });
-            const topRow = node('div', null, { class: 'sg-notif-title-row' });
-            topRow.append(node('strong', item.title));
-            if (isUnread) topRow.append(node('span', 'Mới', { class: 'sg-notif-badge' }));
-
-            content.append(
-                topRow,
-                node('p', item.desc),
+            const body = node('div', null, { class: 'sg-notif-body' });
+            const titleRow = node('div', null, { class: 'sg-notif-title-row' });
+            titleRow.append(node('strong', item.title));
+            if (isUnread) titleRow.append(node('span', 'Mới', { class: 'sg-notif-badge' }));
+            const meta = node('div', null, { class: 'sg-notif-meta' });
+            meta.append(
+                node('span', CATEGORY_LABEL[item.category] || 'Hệ thống', { class: `sg-notif-tag tone-${item.tone}` }),
                 node('time', item.time)
             );
+            body.append(titleRow, node('p', item.desc), meta);
 
-            const cta = node('span', item.ctaText, { class: 'sg-notif-cta' });
-            card.append(iconBox, content, cta);
+            const cta = node('span', item.ctaText.replace(/\s*→\s*$/, ''), { class: 'sg-notif-cta' });
+            cta.append(node('i', null, { class: 'fa-solid fa-arrow-right', 'aria-hidden': 'true' }));
 
-            const handleOpen = () => {
-                markNotifRead([item.id]);
-                item.onAction();
-            };
-            card.addEventListener('click', handleOpen);
-            card.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') handleOpen(); });
+            card.append(iconBox, body, cta);
+            const open = () => { markNotifRead([item.id]); drawTabs(); if (bellDot) bellDot.hidden = notifications.every(n => getReadNotifIds().has(n.id)); item.onAction(); };
+            card.addEventListener('click', open);
+            card.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); } });
             listWrap.append(card);
         }
     }
 
-    drawList();
+    function drawAll() { drawTabs(); drawList(); }
+
+    unreadToggle.addEventListener('click', () => { unreadOnly = !unreadOnly; drawAll(); });
+    markAllBtn.addEventListener('click', () => {
+        markNotifRead(notifications.map(n => n.id));
+        if (bellDot) bellDot.hidden = true;
+        drawAll();
+    });
+
+    drawAll();
 }
 
 /* =====================================================

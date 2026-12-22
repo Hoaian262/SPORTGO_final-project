@@ -1466,3 +1466,123 @@ body.sg-voucher-modal-open {
         gap: 10px !important;
     }
 }
+
+/* =====================================================
+   TRANG THÔNG BÁO QUẢN TRỊ
+===================================================== */
+.sg-notif-markall { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; }
+.sg-notif-markall:disabled { opacity: .45; cursor: default; }
+
+.sg-notif-panel {
+    background: var(--admin-surface);
+    border: 1px solid var(--admin-border);
+    border-radius: var(--admin-radius);
+    box-shadow: var(--admin-shadow);
+    overflow: hidden;
+}
+
+.sg-notif-toolbar {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+    padding: 14px 18px;
+    border-bottom: 1px solid var(--admin-border);
+}
+.sg-notif-tabs { display: flex; flex-wrap: wrap; gap: 6px; }
+.sg-notif-tab {
+    display: inline-flex; align-items: center; gap: 7px;
+    padding: 7px 12px; border-radius: 99px; border: 1px solid transparent;
+    background: transparent; color: var(--admin-muted);
+    font-family: inherit; font-size: 13px; font-weight: 600; line-height: 1; cursor: pointer;
+    transition: background .15s, color .15s;
+}
+.sg-notif-tab:hover { background: var(--admin-bg); color: var(--admin-text); }
+.sg-notif-tab.is-active { background: var(--admin-primary); color: #fff; }
+.sg-notif-count {
+    min-width: 20px; padding: 2px 6px; border-radius: 99px; text-align: center;
+    background: var(--admin-bg); color: var(--admin-text); font-size: 11.5px; font-weight: 700;
+}
+.sg-notif-tab.is-active .sg-notif-count { background: rgba(255,255,255,.2); color: #fff; }
+.sg-notif-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--admin-danger); }
+.sg-notif-tab.is-active .sg-notif-dot { background: var(--admin-accent); }
+
+.sg-notif-toggle {
+    padding: 7px 12px; border-radius: 8px; border: 1px solid var(--admin-border);
+    background: #fff; color: var(--admin-text); font-family: inherit; font-size: 12.5px; font-weight: 600; line-height: 1; cursor: pointer;
+}
+.sg-notif-toggle:hover { border-color: var(--admin-primary); }
+.sg-notif-toggle.is-on { background: #E6F4EA; border-color: var(--admin-primary); color: var(--admin-primary); }
+
+.sg-notif-list { display: flex; flex-direction: column; }
+
+.sg-notif-card {
+    position: relative;
+    display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; align-items: center; gap: 14px;
+    padding: 16px 18px 16px 22px;
+    border-bottom: 1px solid var(--admin-border);
+    background: #fff; cursor: pointer;
+    transition: background .15s;
+}
+.sg-notif-card:last-child { border-bottom: 0; }
+.sg-notif-card:hover { background: #F8FAF9; }
+.sg-notif-card:active { background: #F1F5F3; }
+.sg-notif-card:focus-visible { outline: 2px solid var(--admin-primary); outline-offset: -2px; }
+.sg-notif-card.is-unread { background: #FBFDF8; }
+.sg-notif-card.is-unread::before {
+    content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: var(--admin-primary);
+}
+.sg-notif-card.is-unread.tone-danger::before { background: var(--admin-danger); }
+.sg-notif-card.is-unread.tone-amber::before { background: #D98A0B; }
+
+.sg-notif-icon {
+    width: 40px; height: 40px; border-radius: 11px;
+    display: grid; place-items: center; font-size: 16px;
+}
+.sg-notif-icon.tone-amber { background: #FFF4DB; color: #B45309; }
+.sg-notif-icon.tone-danger { background: #FDECEC; color: var(--admin-danger); }
+.sg-notif-icon.tone-green { background: #E6F4EA; color: var(--admin-primary); }
+
+.sg-notif-body { min-width: 0; }
+.sg-notif-title-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.sg-notif-title-row strong { font-size: 14.5px; font-weight: 700; color: var(--admin-text); }
+.sg-notif-card:not(.is-unread) .sg-notif-title-row strong { font-weight: 600; color: #3b4d44; }
+.sg-notif-badge {
+    padding: 2px 8px; border-radius: 99px; background: var(--admin-accent); color: var(--admin-accent-text);
+    font-size: 11px; font-weight: 800;
+}
+.sg-notif-body > p { margin: 3px 0 8px; font-size: 13.5px; color: var(--admin-muted); line-height: 1.5; }
+.sg-notif-meta { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 12px; color: var(--admin-muted); }
+.sg-notif-tag { padding: 2px 8px; border-radius: 6px; font-weight: 700; font-size: 11.5px; }
+.sg-notif-tag.tone-amber { background: #FFF4DB; color: #B45309; }
+.sg-notif-tag.tone-danger { background: #FDECEC; color: var(--admin-danger); }
+.sg-notif-tag.tone-green { background: #E6F4EA; color: var(--admin-primary); }
+
+.sg-notif-cta {
+    display: inline-flex; align-items: center; gap: 7px; white-space: nowrap;
+    padding: 8px 13px; border-radius: 9px; border: 1px solid var(--admin-border);
+    color: var(--admin-primary); background: #fff; font-size: 13px; font-weight: 700;
+    transition: background .15s, color .15s, border-color .15s;
+}
+.sg-notif-cta i { font-size: 11px; transition: transform .15s; }
+.sg-notif-card:active .sg-notif-cta { transform: scale(.97); }
+@media (hover: hover) {
+    .sg-notif-card:hover .sg-notif-cta { background: var(--admin-primary); border-color: var(--admin-primary); color: #fff; }
+    .sg-notif-card:hover .sg-notif-cta i { transform: translateX(3px); }
+}
+
+.sg-notif-empty { text-align: center; padding: 48px 20px; }
+.sg-notif-empty-icon {
+    width: 52px; height: 52px; margin: 0 auto 12px; border-radius: 14px;
+    display: grid; place-items: center; background: #E6F4EA; color: var(--admin-primary); font-size: 20px;
+}
+.sg-notif-empty strong { display: block; font-size: 15px; color: var(--admin-text); }
+.sg-notif-empty p { margin: 4px 0 0; font-size: 13px; color: var(--admin-muted); }
+
+@media (max-width: 720px) {
+    .sg-notif-toolbar { padding: 12px; }
+    .sg-notif-card { grid-template-columns: 36px minmax(0, 1fr); padding: 14px 14px 14px 18px; gap: 12px; }
+    .sg-notif-icon { width: 36px; height: 36px; font-size: 14px; }
+    .sg-notif-cta { grid-column: 2; justify-self: start; }
+    .sg-notif-toggle { width: 100%; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .sg-notif-card, .sg-notif-cta, .sg-notif-cta i, .sg-notif-tab { transition: none; }
+}
