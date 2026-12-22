@@ -6,19 +6,23 @@ SELECT '00000000-0000-0000-0000-000000000000',gen_random_uuid(),'authenticated',
  r||'@sportgo.test',crypt(:'demo', gen_salt('bf',10)),now(),
  '{"provider":"email","providers":["email"]}',jsonb_build_object('full_name','Demo '||r),
  now(),now(),'','','',''
-FROM unnest(ARRAY['admin','host','customer']) r;
+FROM unnest(ARRAY['admin','host01','host02','customer01','customer02']) r;
 
 INSERT INTO auth.identities(provider_id,user_id,identity_data,provider,created_at,updated_at)
 SELECT id::text,id,jsonb_build_object('sub',id::text,'email',email,'email_verified',true),'email',now(),now()
-FROM auth.users WHERE email IN ('admin@sportgo.test','host@sportgo.test','customer@sportgo.test');
+FROM auth.users WHERE email IN ('admin@sportgo.test','host01@sportgo.test','host02@sportgo.test','customer01@sportgo.test','customer02@sportgo.test');
 
-UPDATE public.profiles p SET role=split_part(u.email,'@',1)::public.user_role
-FROM auth.users u WHERE p.id=u.id AND u.email IN ('admin@sportgo.test','host@sportgo.test');
+UPDATE public.profiles p SET role=CASE
+    WHEN u.email LIKE 'host%@sportgo.test' THEN 'host'::public.user_role
+    WHEN u.email LIKE 'admin%@sportgo.test' THEN 'admin'::public.user_role
+    ELSE 'customer'::public.user_role
+END
+FROM auth.users u WHERE p.id=u.id AND u.email IN ('admin@sportgo.test','host01@sportgo.test','host02@sportgo.test','customer01@sportgo.test','customer02@sportgo.test');
 
 INSERT INTO public.sports(name,slug) VALUES ('Cầu lông','badminton') RETURNING id AS sport \gset
 INSERT INTO public.venues(host_id,name,slug,address,status)
 SELECT id,'SportGo Demo','sportgo-demo','123 Đường Demo','approved' FROM auth.users
-WHERE email='host@sportgo.test' RETURNING id AS venue \gset
+WHERE email='host02@sportgo.test' RETURNING id AS venue \gset
 INSERT INTO public.courts(venue_id,sport_id,name,base_price)
 VALUES (:'venue',:sport,'Sân demo 01',150000) RETURNING id AS court \gset
 INSERT INTO public.court_slots(court_id,start_at,end_at,price)

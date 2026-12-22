@@ -1,5 +1,12 @@
 # Nhật ký sử dụng AI
 
+## 22/12/2026 — Đồng bộ giao diện tài khoản Host
+
+- **Công cụ** Codex.
+- **Yêu cầu** Đồng bộ trang thông tin cá nhân Host với theme Host vì giao diện hiện tại dùng chung kiểu trình bày customer.
+- **Thay đổi** Chuyển trang thông tin cá nhân và đổi mật khẩu sang sidebar, header, breadcrumb và content card của dashboard Host; bỏ stylesheet customer trên hai trang; giữ nguyên luồng cập nhật hồ sơ và mật khẩu.
+- **Xác minh** Chưa chạy test theo yêu cầu mặc định; đã rà soát cấu trúc trang và diff.
+
 ## 21/12/2026 — Đồng bộ font heading trang chủ
 
 - **Công cụ** Codex.
