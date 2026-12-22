@@ -63,6 +63,32 @@
     const loadedPageScripts = new Set([...document.querySelectorAll('script[src*="/JS/host/"]')]
         .map(script => new URL(script.getAttribute("src"), location.href).pathname.split("/").pop())
         .filter(name => !/host-layout|host-support|host-navigation-cache/.test(name)));
+    const sharedStyle = href => /(?:^|\/)(?:host\.css|host-support\.css|responsive\.css|all\.min\.css)$/.test(new URL(href, location.href).pathname) ||
+        new URL(href, location.href).hostname === "fonts.googleapis.com";
+    document.querySelectorAll('link[rel~="stylesheet"][href]').forEach(link => {
+        if (!sharedStyle(link.href)) link.dataset.hostRouteStyle = "";
+    });
+
+    async function syncRouteStyles(next, target) {
+        const wanted = [...next.querySelectorAll('link[rel~="stylesheet"][href]')]
+            .map(source => new URL(source.getAttribute("href"), target.href))
+            .filter(url => url.origin === location.origin && !sharedStyle(url.href));
+        const current = [...document.querySelectorAll("link[data-host-route-style]")];
+        const currentUrls = new Set(current.map(link => link.href));
+        const additions = wanted.filter(url => !currentUrls.has(url.href));
+
+        await Promise.all(additions.map(url => new Promise(resolve => {
+            const link = document.createElement("link");
+            link.rel = "stylesheet";
+            link.href = url.href;
+            link.dataset.hostRouteStyle = "";
+            link.onload = resolve;
+            link.onerror = resolve;
+            document.head.append(link);
+            setTimeout(resolve, 4000);
+        })));
+        for (const link of current) if (!wanted.some(url => url.href === link.href)) link.remove();
+    }
 
     async function renderRoute(target, push = true) {
         const sequence = ++navigationSequence;
@@ -72,6 +98,8 @@
         const html = await response.text();
         if (sequence !== navigationSequence) return;
         const next = new DOMParser().parseFromString(html, "text/html");
+        await syncRouteStyles(next, target);
+        if (sequence !== navigationSequence) return;
         const currentArea = document.querySelector(".main-area");
         const nextArea = next.querySelector(".main-area");
         if (!currentArea || !nextArea) throw new Error("Trang Host đích không có layout hợp lệ.");

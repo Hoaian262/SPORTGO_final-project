@@ -507,3 +507,5 @@
 - 2026-12-22 — Cập nhật điều hướng Host sang tải nội dung bằng fetch và History API, khởi chạy lại module theo trang, hỗ trợ back/forward; kiểm tra cú pháp JavaScript và whitespace. Chưa kiểm thử tương tác trên trình duyệt.
 
 - 2026-12-22 — Tích hợp riêng thiết kế trung tâm thông báo Admin từ SPORTGO_admin_notifications.zip: tab theo loại, lọc chưa đọc, trạng thái trống và đánh dấu đã đọc; bỏ qua các thay đổi ngoài phạm vi trong ZIP. Kiểm tra cú pháp admin-module.js và git diff --check; chưa kiểm thử tương tác trên trình duyệt.
+
+- 2026-12-22 — Sửa bộ định tuyến SPA Host để tải stylesheet riêng của trang đích khi chuyển mục; khắc phục host-profile.css/host-schedules.css bị thiếu sau khi chuyển trang không reload. Đã kiểm tra cú pháp và whitespace, chưa kiểm thử browser.
