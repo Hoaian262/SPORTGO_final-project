@@ -1,4 +1,4 @@
-document.addEventListener('DOMContentLoaded', async () => {
+const initHostChangePassword = async () => {
     const api = window.sportGoApi;
     const form = document.getElementById('passwordForm');
     const status = document.getElementById('passwordStatus');
@@ -67,4 +67,6 @@ document.addEventListener('DOMContentLoaded', async () => {
             submit.disabled = false;
         }
     });
-});
+};
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initHostChangePassword, { once: true });
+window.addEventListener('host:page-load', event => { if (event.detail?.script === 'host-change-password.js') initHostChangePassword(); });

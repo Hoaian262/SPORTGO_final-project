@@ -1,4 +1,4 @@
-document.addEventListener('DOMContentLoaded', async () => {
+const initHostBusinessAdvisor = async () => {
     const section = document.getElementById('businessAdvisor');
     if (!section || !window.hostReady || !(await window.hostReady)) return;
     const api = window.sportGoApi;
@@ -90,4 +90,6 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
     days.addEventListener('change', load);refresh.addEventListener('click', load);
     await load();
-});
+};
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initHostBusinessAdvisor, { once: true });
+window.addEventListener('host:page-load', event => { if (event.detail?.script === 'host-business-advisor.js') initHostBusinessAdvisor(); });

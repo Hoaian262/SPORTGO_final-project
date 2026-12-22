@@ -1,6 +1,6 @@
 import { formatShortCode } from '../booking-codes.js';
 
-document.addEventListener("DOMContentLoaded", async () => {
+const initHostDashboard = async () => {
     if (window.hostReady && !(await window.hostReady)) return;
 
     const canvas = document.getElementById("bookingChart");
@@ -98,4 +98,6 @@ document.addEventListener("DOMContentLoaded", async () => {
     function escapeHtml(value) {
         return String(value ?? "").replace(/[&<>"']/g, character => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[character]));
     }
-});
+};
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initHostDashboard, { once: true });
+window.addEventListener('host:page-load', event => { if (event.detail?.script === 'host-dashboard.js') initHostDashboard(); });

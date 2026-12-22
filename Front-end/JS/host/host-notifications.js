@@ -1,4 +1,4 @@
-document.addEventListener("DOMContentLoaded", async () => {
+const initHostNotifications = async () => {
     if (window.hostReady && !(await window.hostReady)) return;
     const list = document.getElementById("notificationList");
     const api = window.sportGoApi;
@@ -46,4 +46,6 @@ document.addEventListener("DOMContentLoaded", async () => {
             "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
         }[character]));
     }
-});
+};
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initHostNotifications, { once: true });
+window.addEventListener('host:page-load', event => { if (event.detail?.script === 'host-notifications.js') initHostNotifications(); });

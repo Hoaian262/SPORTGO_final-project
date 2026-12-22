@@ -1,4 +1,4 @@
-document.addEventListener("DOMContentLoaded", async () => {
+const initHostSchedules = async () => {
     if (window.hostReady && !(await window.hostReady)) return;
 
     const api = window.sportGoApi;
@@ -459,4 +459,6 @@ document.addEventListener("DOMContentLoaded", async () => {
     [slotModal, detailModal].forEach(overlay => overlay.addEventListener("click", event => { if (event.target === overlay) overlay.classList.remove("show"); }));
 
     dateInput.value = today(); clearData("Chọn sân chính để xem khung giờ."); await loadVenues(); setScope();
-});
+};
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initHostSchedules, { once: true });
+window.addEventListener('host:page-load', event => { if (event.detail?.script === 'host-schedules.js') initHostSchedules(); });

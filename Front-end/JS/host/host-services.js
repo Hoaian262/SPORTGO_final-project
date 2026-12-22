@@ -1,6 +1,6 @@
 import { searchRows } from '../search.js';
 
-document.addEventListener("DOMContentLoaded", async () => {
+const initHostServices = async () => {
     if (window.hostReady && !(await window.hostReady)) return;
     const body = document.getElementById("serviceTableBody");
     if (!body) return;
@@ -177,4 +177,6 @@ document.addEventListener("DOMContentLoaded", async () => {
     });
 
     load().catch(error => showToast(error.message, "error"));
-});
+};
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initHostServices, { once: true });
+window.addEventListener('host:page-load', event => { if (event.detail?.script === 'host-services.js') initHostServices(); });

@@ -1,7 +1,7 @@
 import { searchRows } from '../search.js';
 import { formatShortCode } from '../booking-codes.js';
 
-document.addEventListener("DOMContentLoaded", async () => {
+const initHostBookings = async () => {
     if (window.hostReady && !(await window.hostReady)) return;
     const body = document.getElementById("bookingTableBody");
     if (!body) return;
@@ -202,4 +202,6 @@ document.addEventListener("DOMContentLoaded", async () => {
         render();
         showToast("Không thể tải dữ liệu đặt sân", "error");
     });
-});
+};
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initHostBookings, { once: true });
+window.addEventListener('host:page-load', event => { if (event.detail?.script === 'host-bookings.js') initHostBookings(); });

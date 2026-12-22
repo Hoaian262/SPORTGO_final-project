@@ -59,7 +59,65 @@
     }
     window.hostNavigationCache = { clear };
 
-    function navigate(value) {
+    let navigationSequence = 0;
+    const loadedPageScripts = new Set([...document.querySelectorAll('script[src*="/JS/host/"]')]
+        .map(script => new URL(script.getAttribute("src"), location.href).pathname.split("/").pop())
+        .filter(name => !/host-layout|host-support|host-navigation-cache/.test(name)));
+
+    async function renderRoute(target, push = true) {
+        const sequence = ++navigationSequence;
+        if (window.hostReady && !(await window.hostReady)) return;
+        const response = await fetch(target.href, { headers: { "X-Requested-With": "SportGo-Host" } });
+        if (!response.ok) throw new Error(`Không thể mở trang Host (${response.status}).`);
+        const html = await response.text();
+        if (sequence !== navigationSequence) return;
+        const next = new DOMParser().parseFromString(html, "text/html");
+        const currentArea = document.querySelector(".main-area");
+        const nextArea = next.querySelector(".main-area");
+        if (!currentArea || !nextArea) throw new Error("Trang Host đích không có layout hợp lệ.");
+
+        const nextHeader = nextArea.querySelector(".top-header");
+        const currentHeader = currentArea.querySelector(".top-header");
+        if (nextHeader && currentHeader) currentHeader.replaceWith(nextHeader);
+        for (const child of [...currentArea.children]) if (!child.matches(".top-header")) child.remove();
+        for (const child of [...nextArea.children]) if (!child.matches(".top-header")) currentArea.append(child);
+        document.querySelectorAll("body > :not(.host-layout):not(script):not(.toast-container):not(.support-contact-overlay)").forEach(node => node.remove());
+        for (const child of [...next.body.children]) {
+            if (child.matches(".host-layout, script")) continue;
+            document.body.append(document.importNode(child, true));
+        }
+        document.title = next.title;
+        document.querySelectorAll("#sidebar .menu-item").forEach(item => {
+            const itemUrl = new URL(item.href, location.href);
+            item.classList.toggle("active", itemUrl.pathname === target.pathname);
+        });
+        if (push) history.pushState({ ...(history.state || {}), sportGoHostSpa: true }, "", target.href);
+        window.scrollTo(0, 0);
+
+        const pageScripts = [...next.querySelectorAll('script[src*="/JS/host/"]')]
+            .filter(script => !/host-layout|host-support|host-navigation-cache/.test(script.getAttribute("src")));
+        for (const script of pageScripts) {
+            const sourceUrl = new URL(script.getAttribute("src"), target.href);
+            const name = sourceUrl.pathname.split("/").pop();
+            if (!loadedPageScripts.has(name)) {
+                if (script.type === "module") await import(sourceUrl.href);
+                else await new Promise((resolve, reject) => {
+                    const loaded = document.createElement("script");
+                    loaded.src = sourceUrl.href;
+                    loaded.onload = resolve;
+                    loaded.onerror = reject;
+                    document.body.append(loaded);
+                });
+                loadedPageScripts.add(name);
+            }
+            if (sequence !== navigationSequence) return;
+            window.dispatchEvent(new CustomEvent("host:page-load", {
+                detail: { script: name }
+            }));
+        }
+    }
+
+    function navigate(value, push = true) {
         const target = new URL(value, location.href);
         const targetRoute = routeKey(target.href);
 
@@ -69,34 +127,23 @@
         }
 
         if (isHostRoute(target.href)) {
-            let destinationIndex = -1;
-            for (let index = entries.length - 1; index >= 0; index--) {
-                if (entries[index] === targetRoute) {
-                    destinationIndex = index;
-                    break;
-                }
-            }
-
-            if (destinationIndex >= 0 && destinationIndex !== currentIndex) {
-                history.go(destinationIndex - currentIndex);
-                return;
-            }
-
-            entries = entries.slice(0, currentIndex + 1);
-            const nextIndex = currentIndex + 1;
-            entries[nextIndex] = targetRoute;
-            saveEntries();
-            write(pendingKey, JSON.stringify({ route: targetRoute, index: nextIndex }));
-            const stateNow = history.state && typeof history.state === "object" ? history.state : {};
-            try { history.replaceState({ ...stateNow, [historyOwnerKey]: owner, [historyIndexKey]: currentIndex }, ""); } catch { }
-        } else {
-            clear();
+            renderRoute(target, push).catch(error => {
+                console.error("SportGo Host navigation", error);
+                window.showToast?.("Không thể tải trang. Vui lòng thử lại.", "error");
+            });
+            return;
         }
-
+        clear();
         location.assign(target.href);
     }
 
     window.hostNavigate = navigate;
+    window.addEventListener("popstate", () => {
+        if (isHostRoute(location.href)) renderRoute(new URL(location.href), false).catch(error => {
+            console.error("SportGo Host navigation", error);
+            window.showToast?.("Không thể tải trang. Vui lòng thử lại.", "error");
+        });
+    });
     document.addEventListener("click", event => {
         if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
         const eventElement = event.target instanceof Element ? event.target : event.target.parentElement;
@@ -109,4 +156,27 @@
         event.preventDefault();
         navigate(target.href);
     });
+    document.addEventListener("click", event => {
+        const element = event.target instanceof Element ? event.target : event.target.parentElement;
+        if (!element?.closest("#profileTrigger, #profileDropdown")) document.getElementById("profileDropdown")?.classList.remove("show");
+        if (element?.closest("#mobileMenuBtn")) document.getElementById("sidebar")?.classList.toggle("mobile-open");
+        if (element?.closest("#notificationBtn")) { event.preventDefault(); navigate("/host/notifications.html"); }
+        if (element?.closest("[data-profile-action='profile']")) { event.preventDefault(); navigate("/host/profile.html"); }
+        if (element?.closest("[data-profile-action='password']")) { event.preventDefault(); navigate("/host/change-password.html"); }
+        if (element?.closest("#profileTrigger")) {
+            const dropdown = document.getElementById("profileDropdown");
+            dropdown?.classList.toggle("show");
+        }
+        if (element?.closest("#logoutBtn")) {
+            if (!confirm("Bạn có chắc chắn muốn đăng xuất?")) return;
+            const api = window.sportGoApi;
+            Promise.resolve(api?.session() ? api.request("auth/logout", { method: "POST", auth: true }) : null)
+                .catch(() => {})
+                .finally(() => {
+                    window.hostNavigationCache?.clear?.();
+                    api?.save(null);
+                    location.replace("../index.html");
+                });
+        }
+    }, true);
 })();

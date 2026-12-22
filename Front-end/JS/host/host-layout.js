@@ -137,10 +137,6 @@ document.addEventListener("DOMContentLoaded", () => {
 
     // Avatar Dropdown
     if (profileTrigger && profileDropdown) {
-        profileTrigger.addEventListener("click", (event) => {
-            event.stopPropagation();
-            profileDropdown.classList.toggle("show");
-        });
 
         // Hỗ trợ rê chuột trên Desktop
         if (window.matchMedia("(hover: hover)").matches) {
@@ -153,69 +149,5 @@ document.addEventListener("DOMContentLoaded", () => {
             });
         }
 
-        document.addEventListener("click", (event) => {
-            if (!profileWrapper.contains(event.target)) {
-                profileDropdown.classList.remove("show");
-            }
-        });
     }
-
-    document.querySelectorAll("[data-profile-action]").forEach(button => {
-        button.addEventListener("click", event => {
-            event.preventDefault();
-            const action = button.dataset.profileAction;
-            if (action === "profile") {
-                if (window.hostNavigate) window.hostNavigate("/host/profile.html");
-                else window.location.href = "/host/profile.html";
-            } else if (action === "password") {
-                if (window.hostNavigate) window.hostNavigate("/host/change-password.html");
-                else window.location.href = "/host/change-password.html";
-            }
-            else profileDropdown?.classList.remove("show");
-        });
-    });
-
-    // Thông báo
-    const notificationBtn = document.getElementById("notificationBtn");
-
-    if (notificationBtn) {
-        notificationBtn.addEventListener("click", () => {
-            if (window.hostNavigate) window.hostNavigate("/host/notifications.html");
-            else window.location.href = "/host/notifications.html";
-        });
-    }
-
-    // Đăng xuất
-if (logoutBtn) {
-    logoutBtn.addEventListener("click", async () => {
-        const confirmed = confirm("Bạn có chắc chắn muốn đăng xuất?");
-
-        if (!confirmed) return;
-
-        const api = window.sportGoApi;
-
-        try {
-            // Gọi API đăng xuất nếu đang có phiên đăng nhập
-            if (api && api.session()) {
-                await api.request("auth/logout", {
-                    method: "POST",
-                    auth: true
-                });
-            }
-        } catch (error) {
-            console.error("Lỗi khi gọi API đăng xuất:", error);
-        } finally {
-            window.hostNavigationCache?.clear?.();
-            // Xóa phiên đăng nhập trên trình duyệt
-            if (api) {
-                api.save(null);
-            } else {
-                sessionStorage.removeItem("sportgoAuthSession");
-            }
-
-            // Trở về giao diện chính SportGo
-            window.location.replace("../index.html");
-        }
-    });
-}
 });

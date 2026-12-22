@@ -1,4 +1,4 @@
-document.addEventListener('DOMContentLoaded', async () => {
+const initHostProfile = async () => {
     const api = window.sportGoApi;
     const status = document.getElementById('profileStatus');
     const info = document.getElementById('profileInfo');
@@ -95,4 +95,6 @@ document.addEventListener('DOMContentLoaded', async () => {
             saveButton.disabled = false;
         }
     });
-});
+};
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initHostProfile, { once: true });
+window.addEventListener('host:page-load', event => { if (event.detail?.script === 'host-profile.js') initHostProfile(); });

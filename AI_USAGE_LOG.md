@@ -503,3 +503,5 @@
 - 2026-12-16 — Bổ sung đủ 6 sân khi có đủ địa điểm hợp lệ, ưu tiên môn từng đặt rồi đánh giá công khai. Build và 10 ca SQL đạt.
 - 2026-12-16 — Hiển thị tổng lượt đặt theo địa điểm trên trang chủ, danh sách, chi tiết và yêu thích. Build thành công, 10 ca SQL và 12 bố cục thẻ mẫu qua Chrome headless đạt. Chưa chạy toàn luồng trên môi trường triển khai.
 - 2026-12-16 — Chốt thứ tự đã đặt, yêu thích, cùng môn, đánh giá. Cập nhật tiêu chí phân hạng Guest và tài liệu API. Build thành công và 14 ca SQL đạt trên PostgreSQL Docker riêng.
+
+- 2026-12-22 — Cập nhật điều hướng Host sang tải nội dung bằng fetch và History API, khởi chạy lại module theo trang, hỗ trợ back/forward; kiểm tra cú pháp JavaScript và whitespace. Chưa kiểm thử tương tác trên trình duyệt.
