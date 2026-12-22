@@ -82,18 +82,23 @@ const initHostDashboard = async () => {
         });
     }
 
-    try {
-        const results = await Promise.allSettled([
-            api.request("host/dashboard", { auth: true }), api.request("host/bookings?page=1", { auth: true }),
-            api.request("host/revenue", { auth: true }), api.request("host/business-insights?days=30", { auth: true })
-        ]);
-        const [dashboard, bookingResponse, revenue] = results;
-        renderDashboard(dashboard.status === "fulfilled" ? dashboard.value : null);
-        const bookings = bookingResponse.status === "fulfilled" ? (bookingResponse.value.items || bookingResponse.value || []) : [];
-        renderBookings(bookings); renderStatuses(bookings); renderChart(revenue.status === "fulfilled" ? revenue.value : []);
-    } catch {
-        renderDashboard(null); renderBookings([]); renderStatuses([]); renderChart([]);
-    }
+    const reportFailure = (section, error) => console.error(`Host dashboard: ${section} failed`, error);
+    const tasks = [
+        api.request("host/dashboard", { auth: true })
+            .then(renderDashboard)
+            .catch(error => { reportFailure("summary", error); renderDashboard(null); }),
+        api.request("host/bookings?page=1", { auth: true })
+            .then(response => {
+                const bookings = response?.items || response || [];
+                renderBookings(bookings);
+                renderStatuses(bookings);
+            })
+            .catch(error => { reportFailure("bookings", error); renderBookings([]); renderStatuses([]); }),
+        api.request("host/revenue", { auth: true })
+            .then(renderChart)
+            .catch(error => { reportFailure("revenue", error); renderChart([]); })
+    ];
+    await Promise.all(tasks);
 
     function escapeHtml(value) {
         return String(value ?? "").replace(/[&<>"']/g, character => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[character]));

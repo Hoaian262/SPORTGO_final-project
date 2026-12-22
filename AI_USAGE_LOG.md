@@ -519,3 +519,9 @@
 - 2026-12-22 — Cập nhật frontend checker để kiểm tra host/profile.html và host/change-password.html theo Host shell thay vì header Customer. Build frontend với API origin production và chạy scripts/check-frontend.mjs: 27 trang đạt; git diff --check đạt.
 
 - 2026-12-22 — Thiết kế lại điều hướng trong Admin > Quản lý sân bằng thẻ mục có icon, mô tả, số lượng và trạng thái chọn; gom chip trạng thái vào thanh riêng responsive. Kiểm tra cú pháp admin-module.js và git diff --check; chưa kiểm tra trực tiếp trên trình duyệt.
+
+- 2026-12-22 — Sửa trang tổng quan Host: chuyển host-dashboard.js từ ES module sang script thường và bỏ import module helper để khắc phục các chỉ số giữ nguyên dấu gạch khi script không khởi chạy. Kiểm tra cú pháp JavaScript; chưa xác minh trực tiếp trên Vercel.
+
+- 2026-12-22 — Kiểm tra lại lỗi trang tổng quan Host theo ảnh người dùng. Ảnh cho thấy dashboard KPI còn ở giá trị khởi tạo, chưa đủ chứng minh lỗi database; đối chiếu SQL /api/host/dashboard với docker/schema.sql chưa thấy sai khác cấu trúc rõ ràng. Sửa frontend để KPI, đặt sân và doanh thu render độc lập theo từng API, tránh bị chặn bởi request khác; bật log lỗi theo request. Chưa kiểm tra được API database trên production vì môi trường không có quyền truy cập Docker Engine và mạng tới Vercel bị chặn. Kiểm tra cú pháp JavaScript đạt.
+
+- 2026-12-22 — Đính chính: chưa có bằng chứng host-dashboard.js là ES module không khởi chạy; giữ nguyên cơ chế module. Nguyên nhân frontend đã xác định là KPI chỉ render sau khi Promise.allSettled chờ cả các API không liên quan hoàn tất. Đã tách render từng request và log lỗi riêng để quan sát endpoint hỏng.
