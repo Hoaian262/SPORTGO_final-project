@@ -60,16 +60,33 @@ const labelRefundStatus = val => REFUND_STATUS_MAP[val] || labelStatus(val);
 /* =====================================================
    HÀM HỖ TRỢ DỮ LIỆU, ĐỊNH DẠNG NGÀY GIỜ & RÚT GỌN MÃ
 ===================================================== */
-async function fetchAllPages(basePath, maxPages = 15) {
-    const all = [];
-    for (let p = 1; p <= maxPages; p++) {
-        const sep = basePath.includes('?') ? '&' : '?';
-        const batch = await api.request(`${basePath}${sep}page=${p}`, secured).catch(() => []);
-        if (!Array.isArray(batch) || !batch.length) break;
-        all.push(...batch);
-        if (batch.length < 30) break;
-    }
-    return all;
+const pendingAdminLists = new Map();
+function fetchAllPages(basePath, maxPages = 15) {
+    const key = `${basePath}|${maxPages}`;
+    if (pendingAdminLists.has(key)) return pendingAdminLists.get(key);
+
+    const task = (async () => {
+        const pageSize = 30;
+        const getPage = async page => {
+            const sep = basePath.includes('?') ? '&' : '?';
+            const result = await api.request(`${basePath}${sep}page=${page}`, secured).catch(() => []);
+            return Array.isArray(result) ? result : [];
+        };
+
+        const all = await getPage(1);
+        for (let firstPage = 2; all.length >= pageSize && firstPage <= maxPages; firstPage += 3) {
+            const pageNumbers = [firstPage, firstPage + 1, firstPage + 2].filter(page => page <= maxPages);
+            const pages = await Promise.all(pageNumbers.map(getPage));
+            for (const page of pages) all.push(...page);
+            if (pages.some(page => page.length < pageSize)) break;
+        }
+        return all;
+    })();
+
+    pendingAdminLists.set(key, task);
+    return task.finally(() => {
+        if (pendingAdminLists.get(key) === task) pendingAdminLists.delete(key);
+    });
 }
 
 function formatRowDateTime(obj) {
@@ -745,6 +762,7 @@ async function renderDashboard(container, user, bellDot) {
     const loading = message('Đang tổng hợp số liệu toàn hệ thống...');
     container.append(loading);
 
+    const bellRefresh = refreshAdminBellDot(bellDot);
     const [totals, revenueRows, allVenues, allCourts] = await Promise.all([
         api.request('admin/dashboard', secured),
         api.request('admin/revenue', secured),
@@ -757,7 +775,7 @@ async function renderDashboard(container, user, bellDot) {
     const pendingList = submittedVenues.filter(v => v.status === 'pending');
     const approvedCount = submittedVenues.filter(v => v.status === 'approved').length;
 
-    await refreshAdminBellDot(bellDot);
+    await bellRefresh;
 
     const kpiGrid = node('div', null, { class: 'sg-host-kpi-grid' });
     const cards = [
@@ -2343,7 +2361,6 @@ async function initAdmin() {
     }
 
     const { nav, main: workspaceMain, currentTabLabel, bellDot } = buildHostLikeShell(user);
-    await refreshAdminBellDot(bellDot);
 
     async function route() {
         const rawHash = location.hash.replace('#', '');
@@ -2365,6 +2382,7 @@ async function initAdmin() {
         });
         currentTabLabel.textContent = currentTab.label;
         workspaceMain.replaceChildren();
+        if (currentTab.id !== 'dashboard') refreshAdminBellDot(bellDot);
 
         try {
             if (currentTab.id === 'dashboard') await renderDashboard(workspaceMain, user, bellDot);

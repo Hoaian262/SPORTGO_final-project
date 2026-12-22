@@ -511,3 +511,5 @@
 - 2026-12-22 — Sửa bộ định tuyến SPA Host để tải stylesheet riêng của trang đích khi chuyển mục; khắc phục host-profile.css/host-schedules.css bị thiếu sau khi chuyển trang không reload. Đã kiểm tra cú pháp và whitespace, chưa kiểm thử browser.
 
 - 2026-12-22 — Đồng bộ thẻ KPI Dashboard Admin bằng cách bỏ hiệu ứng hover đẩy thẻ lên và đổi viền, giữ lại thay đổi bóng nhẹ không làm xê dịch bố cục. Kiểm tra git diff --check; chưa kiểm thử trực tiếp trên trình duyệt.
+
+- 2026-12-22 — Rà soát tải frontend toàn site: thay CSS @import lồng bằng stylesheet link song song, chuyển Google Fonts ra khỏi CSS import, gộp font request home/profile, preconnect CDN biểu đồ Host; tối ưu Admin bằng gộp request danh sách đang chạy, tải trang theo batch và bỏ refresh thông báo trùng. Đã kiểm tra link stylesheet, cú pháp JS Admin và git diff --check; chưa đo Lighthouse/LCP production.
