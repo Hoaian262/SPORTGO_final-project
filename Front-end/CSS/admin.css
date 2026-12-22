@@ -645,7 +645,7 @@ textarea:focus {
     display: flex;
     flex-direction: column;
     gap: 6px;
-    transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+    transition: box-shadow 0.16s ease;
 }
 
 .sg-host-kpi-card.is-clickable {
@@ -653,9 +653,7 @@ textarea:focus {
 }
 
 .sg-host-kpi-card.is-clickable:hover {
-    transform: translateY(-2px);
-    border-color: #B9D4C4;
-    box-shadow: 0 10px 24px rgba(3, 87, 51, 0.08);
+    box-shadow: 0 8px 20px rgba(3, 87, 51, 0.07);
 }
 
 .sg-host-kpi-top {

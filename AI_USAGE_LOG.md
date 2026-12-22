@@ -509,3 +509,5 @@
 - 2026-12-22 — Tích hợp riêng thiết kế trung tâm thông báo Admin từ SPORTGO_admin_notifications.zip: tab theo loại, lọc chưa đọc, trạng thái trống và đánh dấu đã đọc; bỏ qua các thay đổi ngoài phạm vi trong ZIP. Kiểm tra cú pháp admin-module.js và git diff --check; chưa kiểm thử tương tác trên trình duyệt.
 
 - 2026-12-22 — Sửa bộ định tuyến SPA Host để tải stylesheet riêng của trang đích khi chuyển mục; khắc phục host-profile.css/host-schedules.css bị thiếu sau khi chuyển trang không reload. Đã kiểm tra cú pháp và whitespace, chưa kiểm thử browser.
+
+- 2026-12-22 — Đồng bộ thẻ KPI Dashboard Admin bằng cách bỏ hiệu ứng hover đẩy thẻ lên và đổi viền, giữ lại thay đổi bóng nhẹ không làm xê dịch bố cục. Kiểm tra git diff --check; chưa kiểm thử trực tiếp trên trình duyệt.
